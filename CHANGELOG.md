@@ -8,3 +8,4 @@
 - `unfold`: `deconvolve`, `deconvolve_u`, `deconvolve_scratch_len` (circular deconvolution by spectral division; returns the largest over the smallest spectral size of `h`; exact variances through the inverse kernel).
 
 - `capi`: C99 exports, checked header, fixture parity, concurrent calls, and C examples.
+- `wasm`: WebAssembly package `@ricemath/xprec-fft` (not published), with a JavaScript module, types, a Node replay of the fixtures and the uncertainty cases.
