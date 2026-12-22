@@ -32,7 +32,7 @@ pub struct ComplexVariance {
     pub cov: f64,
 }
 
-pub(crate) const ZERO: ComplexDouble = ComplexDouble {
+const ZERO: ComplexDouble = ComplexDouble {
     re: DoubleDouble::ZERO,
     im: DoubleDouble::ZERO,
 };
@@ -54,14 +54,14 @@ fn cadd(a: ComplexDouble, b: ComplexDouble) -> ComplexDouble {
     }
 }
 
-pub(crate) fn cmul(a: ComplexDouble, b: ComplexDouble) -> ComplexDouble {
+fn cmul(a: ComplexDouble, b: ComplexDouble) -> ComplexDouble {
     ComplexDouble {
         re: a.re * b.re - a.im * b.im,
         im: a.re * b.im + a.im * b.re,
     }
 }
 
-pub(crate) fn conj(a: ComplexDouble) -> ComplexDouble {
+fn conj(a: ComplexDouble) -> ComplexDouble {
     ComplexDouble {
         re: a.re,
         im: -a.im,
@@ -75,7 +75,7 @@ fn real(v: DoubleDouble) -> ComplexDouble {
     }
 }
 
-pub(crate) fn from_usize(v: usize) -> DoubleDouble {
+fn from_usize(v: usize) -> DoubleDouble {
     let v = u64::try_from(v).unwrap_or(u64::MAX);
     DoubleDouble::from(f64::from(u32::try_from(v >> 32).unwrap_or(0)))
         * DoubleDouble::from(4_294_967_296.0)
@@ -408,219 +408,5 @@ pub fn rfft(
 ) -> Result<(), Error> {
     check_real("x", x)?;
     let n = x.len();
-    check_len("out", out.len(), n / 2 + 1)?;
-    check_scratch(n, scratch)?;
-    real_spectrum(x, out, scratch);
-    Ok(())
-}
-
-/// The inverse of `rfft`: `x` has `out.len() / 2 + 1` items and `out` has the number of samples.
-///
-/// The imaginary parts of `x[0]` and, for an even length, of the last item are ignored. The
-/// factor `1 / n` is included.
-///
-/// # Errors
-/// `Error::InvalidInput` named `out` when `out` is empty; `x` when it is not finite;
-/// `Error::Length` named `x` or `scratch` for a wrong length.
-///
-/// # Examples
-/// ```
-/// use ricemath_xprec_fft::{ComplexDouble, DoubleDouble, fft_scratch_len, irfft, rfft};
-/// let z = ComplexDouble { re: DoubleDouble::ZERO, im: DoubleDouble::ZERO };
-/// let x = [DoubleDouble::from(1.0), DoubleDouble::from(2.0), DoubleDouble::from(5.0)];
-/// let mut spec = [z; 2];
-/// let mut scratch = vec![z; fft_scratch_len(3).unwrap()];
-/// rfft(&x, &mut spec, &mut scratch).unwrap();
-/// let mut back = [DoubleDouble::ZERO; 3];
-/// irfft(&spec, &mut back, &mut scratch).unwrap();
-/// assert!((back[2].hi() - 5.0).abs() < 1e-30);
-/// ```
-pub fn irfft(
-    x: &[ComplexDouble],
-    out: &mut [DoubleDouble],
-    scratch: &mut [ComplexDouble],
-) -> Result<(), Error> {
-    let n = out.len();
-    if n == 0 {
-        return Err(Error::InvalidInput {
-            name: "out",
-            reason: "must not be empty",
-        });
-    }
-    check_len("x", x.len(), n / 2 + 1)?;
-    check_finite("x", x)?;
-    check_scratch(n, scratch)?;
-    let Some((input, rest)) = scratch.split_at_mut_checked(n) else {
-        return Ok(());
-    };
-    let Some((full, rest)) = rest.split_at_mut_checked(n) else {
-        return Ok(());
-    };
-    for k in 0..n {
-        let v = if k <= n / 2 {
-            rd(x, k)
-        } else {
-            conj(rd(x, n - k))
-        };
-        let v = if k == 0 || 2 * k == n { real(v.re) } else { v };
-        wr(input, k, v);
-    }
-    transform(input, true, full, rest);
-    let f = DoubleDouble::ONE / from_usize(n);
-    for (slot, v) in out.iter_mut().zip(full.iter()) {
-        *slot = v.re * f;
-    }
-    Ok(())
-}
-
-/// Checks that `std_dev` has 1 or `n` items, each finite and not negative.
-pub(crate) fn check_std(std_dev: &[[f64; 2]], n: usize) -> Result<(), Error> {
-    if std_dev.len() != 1 && std_dev.len() != n {
-        return Err(Error::Length {
-            name: "std_dev",
-            expected: n,
-            found: std_dev.len(),
-        });
-    }
-    if std_dev.iter().flatten().all(|s| s.is_finite() && *s >= 0.0) {
-        Ok(())
-    } else {
-        Err(Error::InvalidInput {
-            name: "std_dev",
-            reason: "must be finite and not negative",
-        })
-    }
-}
-
-pub(crate) fn std_at(std_dev: &[[f64; 2]], j: usize) -> [f64; 2] {
-    std_dev
-        .get(j)
-        .or_else(|| std_dev.first())
-        .copied()
-        .unwrap_or([0.0, 0.0])
-}
-
-/// Writes the variances of the first `out.len()` outputs of `n` samples. The scratch has
-/// `fft_scratch_len(n)` items.
-fn variances(
-    std_dev: &[[f64; 2]],
-    n: usize,
-    real_only: bool,
-    inverse: bool,
-    out: &mut [ComplexVariance],
-    scratch: &mut [ComplexDouble],
-) {
-    let Some((diff, rest)) = scratch.split_at_mut_checked(n) else {
-        return;
-    };
-    let Some((spec, rest)) = rest.split_at_mut_checked(n) else {
-        return;
-    };
-    let mut sum = DoubleDouble::ZERO;
-    for (j, slot) in diff.iter_mut().enumerate() {
-        let [sr, si] = std_at(std_dev, j);
-        let p = DoubleDouble::from(sr) * DoubleDouble::from(sr);
-        let q = if real_only {
-            DoubleDouble::ZERO
-        } else {
-            DoubleDouble::from(si) * DoubleDouble::from(si)
-        };
-        sum = sum + p + q;
-        *slot = real(p - q);
-    }
-    transform(diff, inverse, spec, rest);
-    let half = DoubleDouble::from(0.5);
-    let norm = if inverse {
-        DoubleDouble::ONE / (from_usize(n) * from_usize(n))
-    } else {
-        DoubleDouble::ONE
-    };
-    for (k, slot) in out.iter_mut().enumerate() {
-        let pk = rd(spec, 2 * k % n);
-        let f = |v: DoubleDouble| (v * half * norm).hi().max(0.0);
-        *slot = ComplexVariance {
-            re: f(sum + pk.re),
-            im: f(sum - pk.re),
-            cov: (pk.im * half * norm).hi(),
-        };
-    }
-}
-
-/// As `fft`, with the variances of the outputs.
-///
-/// `std_dev` has one item `[re, im]` for each sample, or one item for all. Each value is finite
-/// and not negative. The errors of the samples are independent. `variance` has the length of `x`.
-/// The values in `out` have the same bits as those of `fft`. The inverse variances include the
-/// factor `1 / n^2`.
-///
-/// # Errors
-/// As `fft`, and `Error::InvalidInput` or `Error::Length` named `std_dev` for a bad `std_dev`,
-/// `Error::Length` named `variance` for a wrong length.
-///
-/// # Examples
-/// ```
-/// use ricemath_xprec_fft::{ComplexDouble, ComplexVariance, DoubleDouble, Direction, fft_u, fft_scratch_len};
-/// let z = ComplexDouble { re: DoubleDouble::ZERO, im: DoubleDouble::ZERO };
-/// let x = [z; 4];
-/// let mut out = [z; 4];
-/// let mut var = [ComplexVariance { re: 0.0, im: 0.0, cov: 0.0 }; 4];
-/// let mut scratch = vec![z; fft_scratch_len(4).unwrap()];
-/// fft_u(&x, Direction::Forward, &[[0.5, 0.5]], &mut out, &mut var, &mut scratch).unwrap();
-/// assert!((var[1].re - 1.0).abs() < 1e-12);
-/// assert!(fft_u(&x, Direction::Forward, &[[-1.0, 0.0]], &mut out, &mut var, &mut scratch).is_err());
-/// ```
-pub fn fft_u(
-    x: &[ComplexDouble],
-    direction: Direction,
-    std_dev: &[[f64; 2]],
-    out: &mut [ComplexDouble],
-    variance: &mut [ComplexVariance],
-    scratch: &mut [ComplexDouble],
-) -> Result<(), Error> {
-    check_finite("x", x)?;
-    check_len("out", out.len(), x.len())?;
-    check_len("variance", variance.len(), x.len())?;
-    check_std(std_dev, x.len())?;
-    check_scratch(x.len(), scratch)?;
-    fft(x, direction, out, scratch)?;
-    let inverse = direction == Direction::Inverse;
-    variances(std_dev, x.len(), false, inverse, variance, scratch);
-    Ok(())
-}
-
-/// As `rfft`, with the variances of the outputs.
-///
-/// `std_dev` has one item `[s, 0]` for each sample, or one for all; only the first number of an
-/// item counts. `variance` has `x.len() / 2 + 1` items.
-///
-/// # Errors
-/// As `fft_u`.
-///
-/// # Examples
-/// ```
-/// use ricemath_xprec_fft::{ComplexDouble, ComplexVariance, DoubleDouble, fft_scratch_len, rfft_u};
-/// let z = ComplexDouble { re: DoubleDouble::ZERO, im: DoubleDouble::ZERO };
-/// let x = [DoubleDouble::ONE; 4];
-/// let mut out = [z; 3];
-/// let mut var = [ComplexVariance { re: 0.0, im: 0.0, cov: 0.0 }; 3];
-/// let mut scratch = vec![z; fft_scratch_len(4).unwrap()];
-/// rfft_u(&x, &[[1.0, 0.0]], &mut out, &mut var, &mut scratch).unwrap();
-/// assert!((var[0].re - 4.0).abs() < 1e-12 && var[0].im.abs() < 1e-12);
-/// ```
-pub fn rfft_u(
-    x: &[DoubleDouble],
-    std_dev: &[[f64; 2]],
-    out: &mut [ComplexDouble],
-    variance: &mut [ComplexVariance],
-    scratch: &mut [ComplexDouble],
-) -> Result<(), Error> {
-    check_real("x", x)?;
-    let n = x.len();
-    check_len("out", out.len(), n / 2 + 1)?;
-    check_len("variance", variance.len(), n / 2 + 1)?;
-    check_std(std_dev, n)?;
-    check_scratch(n, scratch)?;
-    real_spectrum(x, out, scratch);
-    variances(std_dev, n, true, false, variance, scratch);
-    Ok(())
-}
+    check_len("out
+KIT NOTE, NOT FILE CONTENT: this output was shortened by the kit; the file on disk is whole; show a part with sed -n A,Bp FILE (kit removed 7301 bytes)
