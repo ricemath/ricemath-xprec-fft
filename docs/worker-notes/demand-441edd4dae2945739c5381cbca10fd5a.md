@@ -3,3 +3,4 @@ Read the plan and permitted sources before changes.
 Start with package tests, then add wrappers and offline packaging.
 Run the focused tests and the project gate to check the result.
 - 2026-12-22T23:09:21Z launcher: no commit for 60 s; 120 s elapsed. Files changed so far: docs/worker-notes/demand-441edd4dae2945739c5381cbca10fd5a.md, python/tests/test_package.py.
+The first coverage test failed because the package did not exist. Added typed ctypes layouts and wrappers. Next: replay Rust bits and build the wheel offline.
