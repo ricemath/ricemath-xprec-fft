@@ -1,3 +1,4 @@
+// Reuse the Rust suites with C comparison functions under the Rust crate name.
 pub use bridge::{
     convolve, convolve_u, czt, czt_u, deconvolve, deconvolve_u, fft, fft_u, irfft, rfft, rfft_u,
 };
