@@ -11,7 +11,5 @@ mod turn;
 
 pub use double::DoubleDouble;
 pub use error::Error;
-pub use fourier::{
-    ComplexVariance, Direction, fft, fft_scratch_len, fft_u, irfft, rfft, rfft_u,
-};
+pub use fourier::{ComplexVariance, Direction, fft, fft_scratch_len, fft_u, irfft, rfft, rfft_u};
 pub use turn::{ComplexDouble, unit};
