@@ -210,7 +210,7 @@ function build(ex) {
   const binary = (op, a, b) => {
     const x = flat(a, 2, 'a');
     const y = flat(b, 2, 'b');
-    const out = scalar(op, [x[0] ?? 0, x[1] ?? 0, y[0] ?? 0, y[1] ?? 0, 0n], 2, 4);
+    const out = scalar(op, [x[0] ?? 0, x[1] ?? 0, y[0] ?? 0, y[1] ?? 0, 0n, 1n], 2, 4);
     return Array.from(out);
   };
   /**
@@ -444,7 +444,7 @@ function build(ex) {
       if (v.length !== 4 || w.length !== 3) {
         throw invalid(v.length !== 4 ? 'value' : 'variance', 'wrong length');
       }
-      const desc = [v[0] ?? 0, v[1] ?? 0, v[2] ?? 0, v[3] ?? 0, w[0] ?? 0, w[1] ?? 0, w[2] ?? 0, 0n];
+      const desc = [v[0] ?? 0, v[1] ?? 0, v[2] ?? 0, v[3] ?? 0, w[0] ?? 0, w[1] ?? 0, w[2] ?? 0, 0n, 2n];
       const out = scalar(40, desc, 2, 7);
       return { amplitude: out[0] ?? Number.NaN, phase: out[1] ?? Number.NaN };
     },
