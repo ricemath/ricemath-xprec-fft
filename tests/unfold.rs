@@ -38,7 +38,11 @@ fn kernel(n: usize, seed: u64) -> Vec<DoubleDouble> {
     let mut s = seed;
     (0..n)
         .map(|i| {
-            let v = if i == 0 { 3.0 * n as f64 } else { 0.0 };
+            let v = if i == 0 {
+                3.0 * f64::from(u32::try_from(n).unwrap())
+            } else {
+                0.0
+            };
             DoubleDouble::new(v + random(&mut s), random(&mut s) * 1e-17)
         })
         .collect()
@@ -87,7 +91,7 @@ fn convolution_of_the_result_with_h_gives_y_back() {
         let mut out = vec![DoubleDouble::ZERO; n];
         let factor = deconvolve(&y, &h, &mut out, &mut scratch(n)).unwrap();
         let back = circular(&h, &out);
-        let lim = factor * 2.0_f64.powi(-95) * n as f64 * 4.0 * n as f64;
+        let lim = factor * 2.0_f64.powi(-95) * 4.0 * f64::from(u32::try_from(n * n).unwrap());
         for (k, (b, w)) in back.iter().zip(&y).enumerate() {
             assert!(gap(*b, w.hi(), w.lo()) <= lim, "n {n} k {k}");
         }
@@ -143,7 +147,7 @@ fn a_zero_in_the_spectrum_of_h_names_h() {
     let mut out = vec![DoubleDouble::from(7.0); 4];
     let e = deconvolve(&y, &zero, &mut out, &mut scratch(4)).unwrap_err();
     assert!(matches!(e, Error::InvalidInput { name: "h", .. }));
-    assert!(out.iter().all(|v| v.hi() == 7.0));
+    assert!(out.iter().all(|v| v.hi().to_bits() == 7.0_f64.to_bits()));
     let ones = vec![DoubleDouble::ONE; 4];
     let e = deconvolve(&y, &ones, &mut out, &mut scratch(4)).unwrap_err();
     assert!(matches!(e, Error::InvalidInput { name: "h", .. }));

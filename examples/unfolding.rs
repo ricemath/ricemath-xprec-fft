@@ -1,5 +1,6 @@
 //! A smeared histogram that the same method in f64 cannot recover.
-#![expect(clippy::print_stdout, reason = "an example prints its result")]
+
+use std::io::Write;
 
 use ricemath_xprec_fft::{ComplexDouble, DoubleDouble, deconvolve, deconvolve_scratch_len};
 
@@ -8,7 +9,7 @@ fn main() {
     let width = 3.0_f64;
     let h: Vec<DoubleDouble> = (0..n)
         .map(|i| {
-            let d = i.min(n - i) as f64;
+            let d = f64::from(u32::try_from(i.min(n - i)).unwrap_or(0));
             DoubleDouble::from((-d * d / (2.0 * width * width)).exp())
         })
         .collect();
@@ -19,7 +20,11 @@ fn main() {
         .map(|k| {
             let mut acc = DoubleDouble::ZERO;
             for (i, t) in truth.iter().enumerate() {
-                acc = acc + h[(k + n - i) % n] * DoubleDouble::from(*t);
+                let w = h
+                    .get((k + n - i) % n)
+                    .copied()
+                    .unwrap_or(DoubleDouble::ZERO);
+                acc = acc + w * DoubleDouble::from(*t);
             }
             acc
         })
@@ -37,8 +42,13 @@ fn main() {
                 .zip(&truth)
                 .map(|(v, t)| (v.hi() - t).abs())
                 .fold(0.0_f64, f64::max);
-            println!("spectral size ratio {factor:e}, largest error {worst:e}");
+            let _ = writeln!(
+                std::io::stdout(),
+                "spectral size ratio {factor:e}, largest error {worst:e}"
+            );
         }
-        Err(e) => println!("error: {e}"),
+        Err(e) => {
+            let _ = writeln!(std::io::stdout(), "error: {e}");
+        }
     }
 }
