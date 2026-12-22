@@ -6,3 +6,4 @@ Run the focused tests and the project gate to check the result.
 The first coverage test failed because the package did not exist. Added typed ctypes layouts and wrappers. Next: replay Rust bits and build the wheel offline.
 Coverage passes. Added fixture and uncertainty bit replay, concurrent calls, error checks and a wheel extraction test. Checking strict lint and package examples next.
 Rust transform and uncertainty bit comparisons pass, including four threads. The wheel test needed its user page; added the page with every function and error rules. Finishing strict lint and gate integration.
+The focused package suite passes in under one second. Added offline gate integration. Next: check the full gate and improve scalar fixture coverage.

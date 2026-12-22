@@ -32,3 +32,5 @@ MIT OR Apache-2.0. See `PROVENANCE.md` for the sources.
 The C99 library is in `capi/`. See [the C API](docs/c-api.md) for build steps and a complete example.
 
 The WebAssembly package for JavaScript and TypeScript is in `wasm/`. See [its page](wasm/js/README.md).
+
+The Python package `pyrmathxprecfft` is in `python/`. See [its page](python/README.md).

@@ -92,6 +92,31 @@ class PackageTests(unittest.TestCase):
         for result in [api.convolve(a, b, std_dev=(0, 0))[1], api.deconvolve(y, h, std_dev=0)[2]]:
             assert all(v == 0 for v in result)
 
+    def test_scalar_fixtures(self) -> None:
+        """Given scalar fixtures, results meet the Rust fixture error bounds."""
+        api = importlib.import_module("pyrmathxprecfft")
+        checked = 0
+        for line in (ROOT / "tests/fixtures/values.tsv").read_text().splitlines()[2:]:
+            name, args, _, expected, scale = line.split("\t")
+            if name not in {"add", "sub", "mul", "div", "sqrt", "unit"}:
+                continue
+            if name == "unit":
+                k, n = map(int, args.split(";"))
+                value = api.unit(k, n)
+            else:
+                parts = [float(v) for v in args.split(",")]
+                value = (
+                    api.sqrt(parts) if name == "sqrt" else getattr(api, name)(parts[:2], parts[2:])
+                )
+            want = [float(v) for v in expected.split(",")]
+            limit = Fraction(float(scale)) * Fraction(1, 2**100)
+            for i in range(0, len(want), 2):
+                gap = Fraction(value[i]) + Fraction(value[i + 1])
+                gap -= Fraction(want[i]) + Fraction(want[i + 1])
+                assert abs(gap) <= limit, (name, args)
+            checked += 1
+        assert checked >= 470
+
     def test_errors_and_examples(self) -> None:
         """Given rejected inputs, exceptions expose kind, name and reason."""
         api = importlib.import_module("pyrmathxprecfft")
@@ -134,7 +159,7 @@ class PackageTests(unittest.TestCase):
             # Load the installed package in isolation, without a source-tree library.
             result = subprocess.run(
                 [
-                    sys.executable,
+                    "/python",
                     "-I",
                     "-c",
                     (
@@ -143,6 +168,7 @@ class PackageTests(unittest.TestCase):
                     ),
                     folder,
                 ],
+                executable=sys.executable,
                 check=False,
                 capture_output=True,
                 text=True,

@@ -36,3 +36,4 @@ Read `PLAN.md` first.
 5. Do not publish, push or tag. Each language is a directory of this repository.
 6. Write documents in short, simple sentences (ASD-STE100).
 7. `wasm/` has no `unsafe` code and no `wasm-bindgen`. The gate builds it, checks the types of `wasm/js/` and replays the fixtures under Node. Its example `reference` makes the Rust bits that Node compares.
+8. `python/` calls the C library with `ctypes`. Its wheel holds the library. The gate builds it offline and checks the Python fixtures, threads, types and examples.
