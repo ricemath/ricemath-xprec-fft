@@ -32,6 +32,11 @@ fn complex_list(v: &[f64]) -> Vec<ComplexDouble> {
 }
 
 #[cfg(test)]
+fn as_f64(n: usize) -> f64 {
+    f64::from(u32::try_from(n).unwrap())
+}
+
+#[cfg(test)]
 fn gap(a: DoubleDouble, hi: f64, lo: f64) -> f64 {
     ((a.hi() - hi) + (a.lo() - lo)).abs()
 }
@@ -41,7 +46,7 @@ fn random(state: &mut u64) -> f64 {
     *state = state
         .wrapping_mul(6_364_136_223_846_793_005)
         .wrapping_add(1_442_695_040_888_963_407);
-    (*state >> 11) as f64 / 9_007_199_254_740_992.0 - 0.5
+    f64::from(u32::try_from(*state >> 32).unwrap()) / 4_294_967_296.0 - 0.5
 }
 
 #[cfg(test)]
@@ -77,7 +82,7 @@ fn dft_and_rfft_replay_the_fixtures() {
         let mut out = vec![ZERO; n];
         fft(&x, dir, &mut out, &mut scratch_for(n)).unwrap();
         // The fixture has no factor: undo the 1 / n of the inverse.
-        let f = DoubleDouble::from(n as f64);
+        let f = DoubleDouble::from(as_f64(n));
         for (k, y) in out.iter().enumerate() {
             let (re, im) = if dir == Direction::Inverse {
                 (y.re * f, y.im * f)
@@ -142,7 +147,7 @@ fn real_transform_round_trips_and_matches_the_complex_one() {
         let mut sc = scratch_for(n);
         fft(&xc, Direction::Forward, &mut full, &mut sc).unwrap();
         rfft(&x, &mut half, &mut sc).unwrap();
-        assert_eq!(&full[..n / 2 + 1], &half[..]);
+        assert_eq!(&full[..=n / 2], &half[..]);
         let mut back = vec![DoubleDouble::ZERO; n];
         irfft(&half, &mut back, &mut sc).unwrap();
         for (a, b) in x.iter().zip(&back) {
@@ -206,7 +211,7 @@ fn variances_agree_with_the_direct_sum_and_values_keep_their_bits() {
             fft_u(&x, dir, &std, &mut with, &mut var, &mut sc).unwrap();
             assert_eq!(plain, with);
             let inverse = dir == Direction::Inverse;
-            let norm = if inverse { 1.0 / (n * n) as f64 } else { 1.0 };
+            let norm = if inverse { 1.0 / as_f64(n * n) } else { 1.0 };
             for (k, v) in var.iter().enumerate() {
                 let d = direct(&pairs, k, n, inverse);
                 let tol = 1e-12 * (d.re + d.im) * norm;

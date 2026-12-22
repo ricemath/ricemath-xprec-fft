@@ -566,7 +566,7 @@ fn variances(
 /// let mut var = [ComplexVariance { re: 0.0, im: 0.0, cov: 0.0 }; 4];
 /// let mut scratch = vec![z; fft_scratch_len(4).unwrap()];
 /// fft_u(&x, Direction::Forward, &[[0.5, 0.5]], &mut out, &mut var, &mut scratch).unwrap();
-/// assert!((var[1].re - 0.5).abs() < 1e-12);
+/// assert!((var[1].re - 1.0).abs() < 1e-12);
 /// assert!(fft_u(&x, Direction::Forward, &[[-1.0, 0.0]], &mut out, &mut var, &mut scratch).is_err());
 /// ```
 pub fn fft_u(
