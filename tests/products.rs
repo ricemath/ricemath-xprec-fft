@@ -110,7 +110,11 @@ fn convolve_and_czt_replay_the_fixtures() {
         assert_eq!(e.len(), 2 * out.len());
         for (k, y) in out.iter().enumerate() {
             let lim = scale * 2.0_f64.powi(-100);
-            assert!(gap(*y, e[2 * k], e[2 * k + 1]) <= lim, "n {} k {k}", a.len());
+            assert!(
+                gap(*y, e[2 * k], e[2 * k + 1]) <= lim,
+                "n {} k {k}",
+                a.len()
+            );
         }
     }
     for r in common::rows("czt") {
@@ -131,8 +135,16 @@ fn convolve_and_czt_replay_the_fixtures() {
         czt(&x, start, step, &mut out, &mut scratch).unwrap();
         for (k, y) in out.iter().enumerate() {
             let lim = scale * 2.0_f64.powi(-100);
-            assert!(gap(y.re, e[4 * k], e[4 * k + 1]) <= lim, "n {} k {k}", x.len());
-            assert!(gap(y.im, e[4 * k + 2], e[4 * k + 3]) <= lim, "n {} k {k}", x.len());
+            assert!(
+                gap(y.re, e[4 * k], e[4 * k + 1]) <= lim,
+                "n {} k {k}",
+                x.len()
+            );
+            assert!(
+                gap(y.im, e[4 * k + 2], e[4 * k + 3]) <= lim,
+                "n {} k {k}",
+                x.len()
+            );
         }
     }
 }
@@ -149,7 +161,10 @@ fn convolve_agrees_with_the_direct_sum_for_lengths_1_to_40() {
             let size: f64 = a.iter().map(|v| v.hi().abs()).sum::<f64>()
                 * b.iter().map(|v| v.hi().abs()).sum::<f64>();
             for (k, (y, w)) in out.iter().zip(&e).enumerate() {
-                assert!(gap(*y, w.hi(), w.lo()) <= size * 2.0_f64.powi(-100), "{n} {m} {k}");
+                assert!(
+                    gap(*y, w.hi(), w.lo()) <= size * 2.0_f64.powi(-100),
+                    "{n} {m} {k}"
+                );
             }
         }
     }
@@ -189,7 +204,10 @@ fn errors_name_the_argument_and_nothing_panics() {
     assert_eq!(name(convolve(&a, &bad, &mut out, &mut sc)), "b");
     assert_eq!(name(convolve(&a, &b, &mut out[..5], &mut sc)), "out");
     let short = sc.len() - 1;
-    assert_eq!(name(convolve(&a, &b, &mut out, &mut sc[..short])), "scratch");
+    assert_eq!(
+        name(convolve(&a, &b, &mut out, &mut sc[..short])),
+        "scratch"
+    );
     let x = complexes(4, 3);
     let mut y = vec![ZERO; 4];
     let mut zs = vec![ZERO; czt_scratch_len(4, 4).unwrap()];
@@ -202,9 +220,20 @@ fn errors_name_the_argument_and_nothing_panics() {
     nf[1].im = DoubleDouble::from(f64::INFINITY);
     assert_eq!(name(czt(&nf, 0.0, 0.1, &mut y, &mut zs)), "x");
     // Extreme values give no panic.
-    let big = vec![ComplexDouble { re: DoubleDouble::from(1e300), im: DoubleDouble::ZERO }; 4];
+    let big = vec![
+        ComplexDouble {
+            re: DoubleDouble::from(1e300),
+            im: DoubleDouble::ZERO
+        };
+        4
+    ];
     let _ = czt(&big, 1e300, 1e300, &mut y, &mut zs);
-    let _ = convolve(&[DoubleDouble::from(1e300)], &[DoubleDouble::from(1e300)], &mut out[..1], &mut sc);
+    let _ = convolve(
+        &[DoubleDouble::from(1e300)],
+        &[DoubleDouble::from(1e300)],
+        &mut out[..1],
+        &mut sc,
+    );
     assert!(convolve_scratch_len(usize::MAX, 2).is_err());
     assert!(czt_scratch_len(usize::MAX, usize::MAX).is_err());
     assert!(czt_scratch_len(0, 3).is_err() && convolve_scratch_len(2, 0).is_err());
@@ -223,18 +252,27 @@ fn convolve_u_matches_the_direct_sum_of_squares() {
         let mut sc = conv_scratch(n, m);
         convolve_u(&a, &b, &sa, &sb, &mut out, &mut var, &mut sc).unwrap();
         convolve(&a, &b, &mut plain, &mut sc).unwrap();
-        assert!(out.iter().zip(&plain).all(|(u, v)| u.hi().to_bits() == v.hi().to_bits()
-            && u.lo().to_bits() == v.lo().to_bits()));
+        assert!(
+            out.iter()
+                .zip(&plain)
+                .all(|(u, v)| u.hi().to_bits() == v.hi().to_bits()
+                    && u.lo().to_bits() == v.lo().to_bits())
+        );
         for (k, v) in var.iter().enumerate() {
             let mut e = 0.0;
             for i in 0..n {
                 if k >= i && k - i < m {
                     let j = k - i;
                     let (x, y) = (a[i].hi(), b[j].hi());
-                    e += sa[i] * sa[i] * y * y + x * x * sb[j] * sb[j] + sa[i] * sa[i] * sb[j] * sb[j];
+                    e += sa[i] * sa[i] * y * y
+                        + x * x * sb[j] * sb[j]
+                        + sa[i] * sa[i] * sb[j] * sb[j];
                 }
             }
-            assert!((v - e).abs() <= 1e-12 * e.max(1e-300), "n {n} m {m} k {k}: {v} {e}");
+            assert!(
+                (v - e).abs() <= 1e-12 * e.max(1e-300),
+                "n {n} m {m} k {k}: {v} {e}"
+            );
         }
         // One value for all samples, and zeros.
         convolve_u(&a, &b, &[0.0], &[0.0], &mut out, &mut var, &mut sc).unwrap();
@@ -283,7 +321,12 @@ fn bad_std_dev_names_std_dev() {
     let mut var = vec![0.0; 6];
     let mut sc = conv_scratch(3, 4);
     let ok = [0.1];
-    for bad in [vec![-1.0], vec![f64::NAN], vec![f64::INFINITY], vec![0.1, 0.2]] {
+    for bad in [
+        vec![-1.0],
+        vec![f64::NAN],
+        vec![f64::INFINITY],
+        vec![0.1, 0.2],
+    ] {
         for (sa, sb) in [(&bad[..], &ok[..]), (&ok[..], &bad[..])] {
             match convolve_u(&a, &b, sa, sb, &mut out, &mut var, &mut sc).unwrap_err() {
                 Error::InvalidInput { name, .. } | Error::Length { name, .. } => {

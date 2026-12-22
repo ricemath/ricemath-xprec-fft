@@ -11,7 +11,7 @@
 //! from one more chirp z-transform of `p - q`, where `p` and `q` are the variances of the real and
 //! the imaginary parts of the samples.
 
-use crate::fourier::{check_std, cmul, conj, from_usize, std_at, ZERO};
+use crate::fourier::{ZERO, check_std, cmul, conj, from_usize, std_at};
 use crate::{
     ComplexDouble, ComplexVariance, Direction, DoubleDouble, Error, fft, fft_scratch_len, unit,
 };
@@ -191,9 +191,7 @@ fn conv_core(
     function: &'static str,
 ) -> Result<(), Error> {
     let l = pad_len(la + lb - 1, function)?;
-    let (pa, rest) = scratch
-        .split_at_mut_checked(l)
-        .ok_or(overflow(function))?;
+    let (pa, rest) = scratch.split_at_mut_checked(l).ok_or(overflow(function))?;
     let (tmp, rest) = rest.split_at_mut_checked(l).ok_or(overflow(function))?;
     let (pb, rest) = rest.split_at_mut_checked(l).ok_or(overflow(function))?;
     for (i, slot) in pa.iter_mut().enumerate() {
@@ -278,10 +276,6 @@ pub fn convolve(
 /// assert!((var[1] - 2.25 * 4.0 * 0.0 - 4.0 * 0.25 * 0.0 - 9.0 * 0.25).abs() < 1e-12);
 /// assert!(convolve_u(&a, &b, &[-0.5], &[0.0], &mut out, &mut var, &mut scratch).is_err());
 /// ```
-#[expect(
-    clippy::too_many_arguments,
-    reason = "the signature is fixed by PLAN.md: values, uncertainties, outputs, scratch"
-)]
 pub fn convolve_u(
     a: &[DoubleDouble],
     b: &[DoubleDouble],
@@ -438,9 +432,8 @@ fn check_complex(x: &[ComplexDouble]) -> Result<(), Error> {
 /// The chirp z-transform: `out[k] = sum_j x[j] e^(-2 pi i j (start + k step))`.
 ///
 /// `start` and `step` are in cycles per sample. `out` has the number of outputs wanted, at least
-/// 1. `scratch` has at least `czt_scratch_len(x.len(), out.len())` items. With `start` 0 and
-/// `step` `1 / n` for `n` outputs the result is the forward Fourier transform. The error is
-/// about `2^-95` of the sum of the sizes of `x` for the lengths that this crate tests.
+/// 1. `scratch` has at least `czt_scratch_len(x.len(), out.len())` items. With `start` 0 and `step` equal
+/// to `1 / n`, the result is the forward Fourier transform. The error is about `2^-95` of the sum of the sizes of `x` for the lengths that this crate tests.
 ///
 /// # Errors
 /// `Error::InvalidInput` named `x` when it is empty or not finite, named `start` or `step` when it
@@ -524,9 +517,20 @@ pub fn czt_u(
     }
     let diff = |j: usize| {
         let [sr, si] = std_at(std_dev, j);
-        real(DoubleDouble::from(sr) * DoubleDouble::from(sr) - DoubleDouble::from(si) * DoubleDouble::from(si))
+        real(
+            DoubleDouble::from(sr) * DoubleDouble::from(sr)
+                - DoubleDouble::from(si) * DoubleDouble::from(si),
+        )
     };
-    czt_core(n, &diff, 2.0 * start, 2.0 * step, out.len(), scratch, "czt_u")?;
+    czt_core(
+        n,
+        &diff,
+        2.0 * start,
+        2.0 * step,
+        out.len(),
+        scratch,
+        "czt_u",
+    )?;
     let half = DoubleDouble::from(0.5);
     for (slot, p) in variance.iter_mut().zip(scratch.iter()) {
         let f = |v: DoubleDouble| (v * half).hi().max(0.0);
