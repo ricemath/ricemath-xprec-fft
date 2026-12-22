@@ -69,6 +69,7 @@ def build_wheel(
     if cargo is None:
         msg = "cargo is required to build the C library"
         raise RuntimeError(msg)
+    # The resolved executable selects Cargo. argv[0] is a fixed label.
     subprocess.run(
         [
             "/cargo",

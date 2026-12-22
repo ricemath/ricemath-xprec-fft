@@ -163,11 +163,11 @@ class PackageTests(unittest.TestCase):
                     "-I",
                     "-c",
                     (
-                        "import sys; sys.path.insert(0, sys.argv[1]); "
+                        'import sys; sys.path.insert(0, "."); '
                         "import pyrmathxprecfft as p; assert p.convolve([1], [2]) == [[2, 0]]"
                     ),
-                    folder,
                 ],
+                cwd=folder,
                 executable=sys.executable,
                 check=False,
                 capture_output=True,

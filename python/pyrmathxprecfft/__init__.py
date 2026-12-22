@@ -157,7 +157,7 @@ def fft(
     >>> fft([1+0j, 0j])
     [[1.0, 0.0, 0.0, 0.0], [1.0, 0.0, 0.0, 0.0]]
     """
-    if direction not in (-1, 1):
+    if not isinstance(direction, int) or isinstance(direction, bool) or direction not in (-1, 1):
         msg = "invalid_input"
         raise XprecFftError(msg, "direction", "must be -1 or 1")
     return _transform("fft", x, (len(x), _length("fft", len(x))), [direction], std_dev)
