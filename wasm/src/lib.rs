@@ -28,6 +28,9 @@ pub(crate) struct Call<'a> {
 }
 
 impl Call<'_> {
+    pub(crate) fn big(&self, i: usize) -> u64 {
+        self.p.get(i).map_or(0, |v| v.to_bits())
+    }
     pub(crate) fn float(&self, i: usize) -> f64 {
         self.p.get(i).copied().unwrap_or(0.0)
     }
@@ -82,7 +85,7 @@ impl Call<'_> {
         let flat: Vec<f64> = v.iter().flat_map(|d| [d.hi(), d.lo()]).collect();
         self.write(off, n, 2, &flat)
     }
-    fn put_cx(&mut self, off: usize, n: usize, v: &[ComplexDouble]) -> Result<(), Error> {
+    pub(crate) fn put_cx(&mut self, off: usize, n: usize, v: &[ComplexDouble]) -> Result<(), Error> {
         let flat: Vec<f64> = v
             .iter()
             .flat_map(|z| [z.re.hi(), z.re.lo(), z.im.hi(), z.im.lo()])
@@ -92,6 +95,12 @@ impl Call<'_> {
     fn put_var(&mut self, off: usize, n: usize, v: &[ComplexVariance]) -> Result<(), Error> {
         let flat: Vec<f64> = v.iter().flat_map(|w| [w.re, w.im, w.cov]).collect();
         self.write(off, n, 3, &flat)
+    }
+    pub(crate) fn put_one(&mut self, off: usize, v: f64) -> Result<(), Error> {
+        let i = self.int(off)?;
+        let slot = self.arena.get_mut(i).ok_or_else(|| bad("arena", "range"))?;
+        *slot = v;
+        Ok(())
     }
     pub(crate) fn put_real(&mut self, off: usize, n: usize, v: &[f64]) -> Result<(), Error> {
         self.write(off, n, 1, v)
@@ -136,8 +145,6 @@ fn direction(c: &Call<'_>, i: usize) -> Result<Direction, Error> {
 }
 
 fn op_fft(c: &mut Call<'_>) -> Result<(), Error> {
-    let x = c.dd(0, 1).and(Ok(())).and(Ok(()));
-    drop(x);
     let xs = c.cx(0, 1)?;
     let dir = direction(c, 2)?;
     let mut out = c.zeros_cx(3, 4)?;
@@ -185,7 +192,7 @@ fn op_deconvolve(c: &mut Call<'_>) -> Result<(), Error> {
     let mut s = scratch(deconvolve_scratch_len(y.len()))?;
     let factor = deconvolve(&y, &h, &mut out, &mut s)?;
     c.put_dd(4, 5, &out)?;
-    c.put_real(6, 6, &[factor]).or_else(|_| Ok(()))
+    c.put_one(6, factor)
 }
 
 fn op_fft_u(c: &mut Call<'_>) -> Result<(), Error> {
@@ -243,15 +250,12 @@ fn op_deconvolve_u(c: &mut Call<'_>) -> Result<(), Error> {
     let factor = deconvolve_u(&y, &h, &sd, &mut out, &mut var, &mut s)?;
     c.put_dd(6, 7, &out)?;
     c.put_real(8, 9, &var)?;
-    c.put_real(10, 10, &[factor]).or_else(|_| Ok(()))
+    c.put_one(10, factor)
 }
 
 pub(crate) fn op_unit(c: &mut Call<'_>) -> Result<(), Error> {
-    let k = u64::try_from(c.int(0)?).map_err(|_| bad("k", "does not fit"))?;
-    let n = u64::try_from(c.int(1)?).map_err(|_| bad("n", "does not fit"))?;
-    let z = unit(k, n)?;
-    let (o, m) = (2, 3);
-    c.put_cx(o, m, &[z])
+    let z = unit(c.big(0), c.big(1))?;
+    c.put_cx(2, 3, &[z])
 }
 
 fn dispatch(op: u32, c: &mut Call<'_>) -> Result<(), Error> {
