@@ -101,7 +101,7 @@ def _std(value: ComplexStandard, *, real: bool = False) -> ct.Array[_n.StdDev]:
             if isinstance(item, (int, float)):
                 pairs.append((float(item), 0.0 if real else float(item)))
             elif len(item) == 2:
-                pairs.append((float(item[0]), float(item[1])))
+                pairs.append((item[0], item[1]))
             else:
                 msg = "length"
                 raise XprecFftError(msg, "std_dev", "a complex uncertainty needs two values")

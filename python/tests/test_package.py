@@ -1,5 +1,6 @@
 """Check the Python interface against Rust and the generated fixtures."""
 
+import ctypes as ct
 import doctest
 import importlib
 import inspect
@@ -8,14 +9,18 @@ import re
 import struct
 import subprocess
 import sys
+import tarfile
 import tempfile
 import unittest
 from collections import defaultdict
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from fractions import Fraction
+from itertools import chain
 from pathlib import Path
 from zipfile import ZipFile
+
+from pyrmathxprecfft import XprecFftError
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -41,6 +46,14 @@ class PackageTests(unittest.TestCase):
             for parameter in signature.parameters.values():
                 assert parameter.annotation is not inspect.Parameter.empty, name
 
+    def test_native_signatures(self) -> None:
+        """Given the C API, calls use typed arguments and integer status results."""
+        native = importlib.import_module("pyrmathxprecfft._native")
+        for name, arguments in native._SIGNATURES.items():
+            function = getattr(native.LIB, "rm_xprecfft_" + name)
+            assert function.argtypes == [*arguments, ct.POINTER(native.Detail)]
+            assert function.restype is ct.c_int32
+
     def test_fixtures_and_threads(self) -> None:
         """Given fixture inputs, four threads get identical Rust result bits."""
         reference = read_reference()
@@ -52,10 +65,10 @@ class PackageTests(unittest.TestCase):
         """Given std_dev, all five transforms match the Rust reference bits."""
         api = importlib.import_module("pyrmathxprecfft")
         reference = read_reference()
-        for n, one in [(6, False), (5, False), (4, True)]:
+        for n, one in ((6, False), (5, False), (4, True)):
             x = [complex(sample(i, 0), sample(i, 1)) for i in range(n)]
             std = [[0.125, 0.25]] if one else [[sd(i), sd(i + 3)] for i in range(n)]
-            for d, direction in enumerate([-1, 1]):
+            for d, direction in enumerate((-1, 1)):
                 value, variance = api.fft(x, direction, std_dev=std)
                 assert bits(flat(value) + flat(variance)) == reference["fft_u", n * 10 + d]
                 assert bits(flat(value)) == bits(flat(api.fft(x, direction)))
@@ -64,11 +77,11 @@ class PackageTests(unittest.TestCase):
             assert bits(flat(value) + flat(variance)) == reference["rfft_u", n]
             value, variance = api.czt(x, 0.125, 0.0625, 7, std_dev=std)
             assert bits(flat(value) + flat(variance)) == reference["czt_u", n]
-            for call in [
+            for call in (
                 lambda x=x: api.fft(x, std_dev=[[-1, 0]]),
                 lambda real=real: api.rfft(real, std_dev=[float("nan")]),
                 lambda x=x: api.czt(x, 0, 0.25, 7, std_dev=[[float("inf"), 0]]),
-            ]:
+            ):
                 expect_error(call, "std_dev")
             value, variance = api.fft(x, std_dev=0.0)
             assert bits(flat(value)) == bits(flat(api.fft(x)))
@@ -90,7 +103,7 @@ class PackageTests(unittest.TestCase):
         expect_error(lambda: api.deconvolve(y, h, std_dev=-1), "std_dev")
         expect_error(lambda: api.convolve(a, b, std_dev=([-1], 0)), "std_dev_a")
         expect_error(lambda: api.convolve(a, b, std_dev=(0, [-1])), "std_dev_b")
-        for result in [api.convolve(a, b, std_dev=(0, 0))[1], api.deconvolve(y, h, std_dev=0)[2]]:
+        for result in (api.convolve(a, b, std_dev=(0, 0))[1], api.deconvolve(y, h, std_dev=0)[2]):
             assert all(v == 0 for v in result)
 
     def test_scalar_fixtures(self) -> None:
@@ -160,26 +173,35 @@ class PackageTests(unittest.TestCase):
     def test_errors_and_examples(self) -> None:
         """Given rejected inputs, exceptions expose kind, name and reason."""
         api = importlib.import_module("pyrmathxprecfft")
-        for call, name in [
+        for call, name in (
             (lambda: api.fft([complex(float("nan"), 0)]), "x"),
             (lambda: api.fft([1j], direction=3), "direction"),
             (lambda: api.unit(0, 0), "n"),
             (lambda: api.fft([[1, 2, 3]]), "x"),
             (lambda: api.amplitude_phase_uncertainty(0j, [1, 1, 0]), "value"),
-        ]:
+        ):
             expect_error(call, name)
-        for n in [-1, 2**100]:
+        for n in (-1, 2**100):
             expect_error(lambda n=n: api.fft_scratch_len(n), "n")
         error = expect_error(lambda: api.unit(2**64, 1), "k")
         assert isinstance(error, OverflowError)
         assert error.kind == "overflow"
+        assert api.mul(2, 3) == [6, 0]
+        assert api.div(3, 2) == [1.5, 0]
+        assert api.neg(-2) == [2, 0]
+        for call in (
+            lambda: api.convolve_scratch_len(-1, 1),
+            lambda: api.czt_scratch_len(-1, 1),
+            lambda: api.deconvolve_scratch_len(-1),
+        ):
+            expect_error(call, "n")
         assert api.new(1, 0) == [1, 0]
         assert api.from_float(1) == [1, 0]
         assert api.hi(1) == 1
         assert api.lo(1) == 0
         assert api.is_finite(float("inf")) is False
         assert api.sub(api.add(Fraction(1, 1) + Fraction(1, 2**80), -1), 0)[0] == 2**-80
-        for n in [1, 2, 5, 6, 8]:
+        for n in (1, 2, 5, 6, 8):
             x = list(range(n))
             restored = api.irfft(api.rfft(x), n)
             assert all(abs(hi + lo - v) < 1e-28 for (hi, lo), v in zip(restored, x, strict=False))
@@ -193,11 +215,19 @@ class PackageTests(unittest.TestCase):
         assert f'version = "{builder.VERSION}"' in project
         assert 'requires-python = ">=3.10"' in project
         assert "dependencies = []" in project
-        for licence in ["LICENSE-MIT", "LICENSE-APACHE"]:
+        for licence in ("LICENSE-MIT", "LICENSE-APACHE"):
             assert (ROOT / "python" / licence).read_bytes() == (ROOT / licence).read_bytes()
         with tempfile.TemporaryDirectory() as folder:
+            metadata = Path(folder) / builder.prepare_metadata_for_build_wheel(folder)
+            with tarfile.open(Path(folder) / builder.build_sdist(folder)) as archive:
+                members = set(archive.getnames())
+                stem = f"{builder.NAME}-{builder.VERSION}"
+                for source in ("Cargo.toml", "capi/Cargo.toml", "src/lib.rs"):
+                    assert f"{stem}/native/{source}" in members
             filename = builder.build_wheel(folder)
             with ZipFile(Path(folder) / filename) as wheel:
+                for entry in metadata.iterdir():
+                    assert wheel.read(builder.INFO + "/" + entry.name) == entry.read_bytes()
                 assert "pyrmathxprecfft/py.typed" in wheel.namelist()
                 assert any(name.endswith(builder.LIBRARY) for name in wheel.namelist())
                 assert wheel.read(builder.INFO + "/WHEEL").decode().endswith(builder.TAG + "\n")
@@ -245,7 +275,7 @@ def floats(value: str) -> list[float]:
 
 def flat(values: list[list[float]]) -> list[float]:
     """Flatten ordinary Python results for bit comparison."""
-    return [v for row in values for v in row]
+    return list(chain.from_iterable(values))
 
 
 def sample(i: int, k: int) -> float:
@@ -258,12 +288,11 @@ def sd(i: int) -> float:
     return ((i * 5 + 3) % 7) / 16
 
 
-def expect_error(call: Callable[[], object], name: str) -> Exception:
+def expect_error(call: Callable[[], object], name: str) -> XprecFftError:
     """Check that a rejected input retains the argument and the rule."""
-    api = importlib.import_module("pyrmathxprecfft")
     try:
         call()
-    except api.XprecFftError as error:
+    except XprecFftError as error:
         caught = error
     else:
         raise AssertionError(name)

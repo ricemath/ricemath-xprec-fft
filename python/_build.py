@@ -128,9 +128,9 @@ def build_sdist(sdist_directory: str, config_settings: dict[str, object] | None 
                 )
             ):
                 archive.add(path, f"{stem}/{path.relative_to(HERE)}")
-        for name in ["Cargo.toml", "Cargo.lock", "LICENSE-MIT", "LICENSE-APACHE"]:
+        for name in ("Cargo.toml", "Cargo.lock", "LICENSE-MIT", "LICENSE-APACHE"):
             archive.add(ROOT / name, f"{stem}/native/{name}")
-        for folder in ["src", "capi", "wasm"]:
+        for folder in ("src", "capi", "wasm"):
             for path in (ROOT / folder).rglob("*"):
                 if path.is_file() and (path.suffix == ".rs" or path.name == "Cargo.toml"):
                     archive.add(path, f"{stem}/native/{path.relative_to(ROOT)}")
