@@ -2,15 +2,15 @@
 //!
 //! Lines have the form `name<TAB>index<TAB>hex,hex,...`. The rows of `tests/fixtures/values.tsv`
 //! and the generated uncertainty cases are the inputs. The Node script builds the same inputs.
+use core::fmt::Write as _;
 use ricemath_xprec_fft::{
     ComplexDouble, ComplexVariance, Direction, DoubleDouble, Error, convolve, convolve_scratch_len,
     convolve_u, czt, czt_scratch_len, czt_u, deconvolve, deconvolve_scratch_len, deconvolve_u, fft,
     fft_scratch_len, fft_u, rfft, rfft_u,
 };
-use std::fmt::Write as _;
 use std::io::Write as _;
 
-type Res<T> = Result<T, Box<dyn std::error::Error>>;
+type Res<T> = Result<T, Box<dyn core::error::Error>>;
 
 const ZERO: ComplexDouble = ComplexDouble {
     re: DoubleDouble::ZERO,
@@ -22,6 +22,9 @@ const NO_VAR: ComplexVariance = ComplexVariance {
     cov: 0.0,
 };
 
+fn at(c: &[f64], i: usize) -> f64 {
+    c.get(i).copied().unwrap_or(0.0)
+}
 fn nums(text: &str) -> Res<Vec<f64>> {
     text.split(',')
         .filter(|t| !t.is_empty())
@@ -29,15 +32,15 @@ fn nums(text: &str) -> Res<Vec<f64>> {
         .collect()
 }
 fn dds(v: &[f64]) -> Vec<DoubleDouble> {
-    v.chunks_exact(2)
-        .map(|c| DoubleDouble::new(c[0], c[1]))
+    v.chunks(2)
+        .map(|c| DoubleDouble::new(at(c, 0), at(c, 1)))
         .collect()
 }
 fn cxs(v: &[f64]) -> Vec<ComplexDouble> {
-    v.chunks_exact(4)
+    v.chunks(4)
         .map(|c| ComplexDouble {
-            re: DoubleDouble::new(c[0], c[1]),
-            im: DoubleDouble::new(c[2], c[3]),
+            re: DoubleDouble::new(at(c, 0), at(c, 1)),
+            im: DoubleDouble::new(at(c, 2), at(c, 3)),
         })
         .collect()
 }
@@ -232,7 +235,7 @@ fn uncertainty(out: &mut impl std::io::Write) -> Res<()> {
             out,
             "fft_u_error",
             n,
-            &e.err().map(|e| err_text(&e)).unwrap_or_default(),
+            &e.err().map_or_else(Vec::new, |e| err_text(&e)),
         )?;
     }
     products_and_polar(out)
@@ -279,15 +282,15 @@ fn products_and_polar(out: &mut impl std::io::Write) -> Res<()> {
         &b,
         &[1.0, 2.0],
         &sb,
-        &mut vec![DoubleDouble::ZERO; 7],
-        &mut vec![0.0; 7],
+        &mut [DoubleDouble::ZERO; 7],
+        &mut [0.0; 7],
         &mut vec![ZERO; convolve_scratch_len(5, 3)?],
     );
     emit(
         out,
         "convolve_u_error",
         0,
-        &e.err().map(|e| err_text(&e)).unwrap_or_default(),
+        &e.err().map_or_else(Vec::new, |e| err_text(&e)),
     )
 }
 

@@ -4,12 +4,12 @@
 //! it asks for an arena of `f64` slots with `rm_arena`, writes a call descriptor and the inputs
 //! into it, calls `rm_call`, reads the outputs, and gives the arena back with `rm_arena(0)`.
 //! Integers in a descriptor are stored as the bit pattern of an unsigned 64-bit integer.
+use core::ops::Range;
 use ricemath_xprec_fft::{
     ComplexDouble, ComplexVariance, Direction, DoubleDouble, Error, convolve, convolve_scratch_len,
     convolve_u, czt, czt_scratch_len, czt_u, deconvolve, deconvolve_scratch_len, deconvolve_u, fft,
     fft_scratch_len, fft_u, irfft, rfft, rfft_u, unit,
 };
-use std::ops::Range;
 use std::sync::{Mutex, PoisonError};
 
 mod ops;
@@ -61,11 +61,11 @@ impl Call<'_> {
     }
     pub(crate) fn dd(&self, off: usize, n: usize) -> Result<Vec<DoubleDouble>, Error> {
         let s = self.read(off, n, 2)?;
-        Ok(s.chunks_exact(2).map(|c| dd_of(c)).collect())
+        Ok(s.chunks(2).map(dd_of).collect())
     }
     fn cx(&self, off: usize, n: usize) -> Result<Vec<ComplexDouble>, Error> {
         let s = self.read(off, n, 4)?;
-        Ok(s.chunks_exact(4)
+        Ok(s.chunks(4)
             .map(|c| ComplexDouble {
                 re: dd_of(c),
                 im: dd_of(c.get(2..).unwrap_or(&[])),
@@ -77,7 +77,7 @@ impl Call<'_> {
     }
     fn pairs(&self, off: usize, n: usize) -> Result<Vec<[f64; 2]>, Error> {
         let s = self.read(off, n, 2)?;
-        Ok(s.chunks_exact(2)
+        Ok(s.chunks(2)
             .map(|c| {
                 [
                     c.first().copied().unwrap_or(0.0),
