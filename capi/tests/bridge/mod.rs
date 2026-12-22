@@ -35,16 +35,15 @@ fn assert_error<T>(result: &Result<T, Error>, status: i32, detail: &c::Detail) {
 
 #[cfg(test)]
 /// Compare the C export with Rust and return the Rust result.
+/// # Errors
+/// Returns the Rust error after the C status check.
 pub fn fft(
     x: &[ComplexDouble],
     direction: Direction,
     out: &mut [ComplexDouble],
     scratch: &mut [ComplexDouble],
 ) -> Result<(), Error> {
-    let mut actual = out.to_vec();
-    let before = bits(&actual);
-    let mut work = work_buffer(scratch.len() + 2 * out.len());
-    let mut detail = empty_detail();
+    let (mut actual, before, mut work, mut detail) = setup(out, scratch.len());
     // SAFETY: Owned initialized buffers are aligned, disjoint, and sized by the pointers.
     let status = unsafe {
         c::rm_xprecfft_fft(
@@ -70,15 +69,14 @@ pub fn fft(
 
 #[cfg(test)]
 /// Compare the C export with Rust and return the Rust result.
+/// # Errors
+/// Returns the Rust error after the C status check.
 pub fn rfft(
     x: &[DoubleDouble],
     out: &mut [ComplexDouble],
     scratch: &mut [ComplexDouble],
 ) -> Result<(), Error> {
-    let mut actual = out.to_vec();
-    let before = bits(&actual);
-    let mut work = work_buffer(scratch.len() + 2 * out.len());
-    let mut detail = empty_detail();
+    let (mut actual, before, mut work, mut detail) = setup(out, scratch.len());
     // SAFETY: Owned initialized buffers are aligned, disjoint, and sized by the pointers.
     let status = unsafe {
         c::rm_xprecfft_rfft(
@@ -99,15 +97,14 @@ pub fn rfft(
 
 #[cfg(test)]
 /// Compare the C export with Rust and return the Rust result.
+/// # Errors
+/// Returns the Rust error after the C status check.
 pub fn irfft(
     x: &[ComplexDouble],
     out: &mut [DoubleDouble],
     scratch: &mut [ComplexDouble],
 ) -> Result<(), Error> {
-    let mut actual = out.to_vec();
-    let before = bits(&actual);
-    let mut work = work_buffer(scratch.len() + 2 * out.len());
-    let mut detail = empty_detail();
+    let (mut actual, before, mut work, mut detail) = setup(out, scratch.len());
     // SAFETY: Owned initialized buffers are aligned, disjoint, and sized by the pointers.
     let status = unsafe {
         c::rm_xprecfft_irfft(
@@ -128,6 +125,8 @@ pub fn irfft(
 
 #[cfg(test)]
 /// Compare the C export with Rust and return the Rust result.
+/// # Errors
+/// Returns the Rust error after the C status check.
 pub fn fft_u(
     x: &[ComplexDouble],
     direction: Direction,
@@ -136,12 +135,9 @@ pub fn fft_u(
     variance: &mut [ComplexVariance],
     scratch: &mut [ComplexDouble],
 ) -> Result<(), Error> {
-    let mut actual = out.to_vec();
     let mut actual_variance = variance.to_vec();
-    let before = bits(&actual);
     let variance_before = bits(&actual_variance);
-    let mut work = work_buffer(scratch.len() + 2 * out.len());
-    let mut detail = empty_detail();
+    let (mut actual, before, mut work, mut detail) = setup(out, scratch.len());
     // SAFETY: Owned initialized buffers are aligned, disjoint, and sized by the pointers.
     let status = unsafe {
         c::rm_xprecfft_fft_u(
@@ -172,6 +168,8 @@ pub fn fft_u(
 
 #[cfg(test)]
 /// Compare the C export with Rust and return the Rust result.
+/// # Errors
+/// Returns the Rust error after the C status check.
 pub fn rfft_u(
     x: &[DoubleDouble],
     std_dev: &[[f64; 2]],
@@ -179,12 +177,9 @@ pub fn rfft_u(
     variance: &mut [ComplexVariance],
     scratch: &mut [ComplexDouble],
 ) -> Result<(), Error> {
-    let mut actual = out.to_vec();
     let mut actual_variance = variance.to_vec();
-    let before = bits(&actual);
     let variance_before = bits(&actual_variance);
-    let mut work = work_buffer(scratch.len() + 2 * out.len());
-    let mut detail = empty_detail();
+    let (mut actual, before, mut work, mut detail) = setup(out, scratch.len());
     // SAFETY: Owned initialized buffers are aligned, disjoint, and sized by the pointers.
     let status = unsafe {
         c::rm_xprecfft_rfft_u(
@@ -210,16 +205,15 @@ pub fn rfft_u(
 
 #[cfg(test)]
 /// Compare the C export with Rust and return the Rust result.
+/// # Errors
+/// Returns the Rust error after the C status check.
 pub fn convolve(
     a: &[DoubleDouble],
     b: &[DoubleDouble],
     out: &mut [DoubleDouble],
     scratch: &mut [ComplexDouble],
 ) -> Result<(), Error> {
-    let mut actual = out.to_vec();
-    let before = bits(&actual);
-    let mut work = work_buffer(scratch.len() + 2 * out.len());
-    let mut detail = empty_detail();
+    let (mut actual, before, mut work, mut detail) = setup(out, scratch.len());
     // SAFETY: Owned initialized buffers are aligned, disjoint, and sized by the pointers.
     let status = unsafe {
         c::rm_xprecfft_convolve(
@@ -242,6 +236,8 @@ pub fn convolve(
 
 #[cfg(test)]
 /// Compare the C export with Rust and return the Rust result.
+/// # Errors
+/// Returns the Rust error after the C status check.
 pub fn convolve_u(
     a: &[DoubleDouble],
     b: &[DoubleDouble],
@@ -251,12 +247,9 @@ pub fn convolve_u(
     variance: &mut [f64],
     scratch: &mut [ComplexDouble],
 ) -> Result<(), Error> {
-    let mut actual = out.to_vec();
     let mut actual_variance = variance.to_vec();
-    let before = bits(&actual);
     let variance_before = bits(&actual_variance);
-    let mut work = work_buffer(scratch.len() + 2 * out.len());
-    let mut detail = empty_detail();
+    let (mut actual, before, mut work, mut detail) = setup(out, scratch.len());
     // SAFETY: Owned initialized buffers are aligned, disjoint, and sized by the pointers.
     let status = unsafe {
         c::rm_xprecfft_convolve_u(
@@ -286,6 +279,8 @@ pub fn convolve_u(
 
 #[cfg(test)]
 /// Compare the C export with Rust and return the Rust result.
+/// # Errors
+/// Returns the Rust error after the C status check.
 pub fn czt(
     x: &[ComplexDouble],
     start: f64,
@@ -293,10 +288,7 @@ pub fn czt(
     out: &mut [ComplexDouble],
     scratch: &mut [ComplexDouble],
 ) -> Result<(), Error> {
-    let mut actual = out.to_vec();
-    let before = bits(&actual);
-    let mut work = work_buffer(scratch.len() + 2 * out.len());
-    let mut detail = empty_detail();
+    let (mut actual, before, mut work, mut detail) = setup(out, scratch.len());
     // SAFETY: Owned initialized buffers are aligned, disjoint, and sized by the pointers.
     let status = unsafe {
         c::rm_xprecfft_czt(
@@ -319,6 +311,8 @@ pub fn czt(
 
 #[cfg(test)]
 /// Compare the C export with Rust and return the Rust result.
+/// # Errors
+/// Returns the Rust error after the C status check.
 pub fn czt_u(
     x: &[ComplexDouble],
     start: f64,
@@ -328,12 +322,9 @@ pub fn czt_u(
     variance: &mut [ComplexVariance],
     scratch: &mut [ComplexDouble],
 ) -> Result<(), Error> {
-    let mut actual = out.to_vec();
     let mut actual_variance = variance.to_vec();
-    let before = bits(&actual);
     let variance_before = bits(&actual_variance);
-    let mut work = work_buffer(scratch.len() + 2 * out.len());
-    let mut detail = empty_detail();
+    let (mut actual, before, mut work, mut detail) = setup(out, scratch.len());
     // SAFETY: Owned initialized buffers are aligned, disjoint, and sized by the pointers.
     let status = unsafe {
         c::rm_xprecfft_czt_u(
@@ -361,17 +352,16 @@ pub fn czt_u(
 
 #[cfg(test)]
 /// Compare the C export with Rust and return the Rust result.
+/// # Errors
+/// Returns the Rust error after the C status check.
 pub fn deconvolve(
     y: &[DoubleDouble],
     h: &[DoubleDouble],
     out: &mut [DoubleDouble],
     scratch: &mut [ComplexDouble],
 ) -> Result<f64, Error> {
-    let mut actual = out.to_vec();
-    let before = bits(&actual);
-    let mut work = work_buffer(scratch.len() + 2 * out.len());
+    let (mut actual, before, mut work, mut detail) = setup(out, scratch.len());
     let mut factor = -123.0;
-    let mut detail = empty_detail();
     // SAFETY: Owned initialized buffers are aligned, disjoint, and sized by the pointers.
     let status = unsafe {
         c::rm_xprecfft_deconvolve(
@@ -390,16 +380,14 @@ pub fn deconvolve(
     let result = rust::deconvolve(y, h, out, scratch);
     assert_error(&result, status, &detail);
     assert_output(&actual, out, &before, result.is_ok());
-    if let Ok(expected_factor) = &result {
-        assert_eq!(factor.to_bits(), expected_factor.to_bits());
-    } else {
-        assert_eq!(factor.to_bits(), (-123.0_f64).to_bits());
-    }
+    assert_factor(factor, &result);
     result
 }
 
 #[cfg(test)]
 /// Compare the C export with Rust and return the Rust result.
+/// # Errors
+/// Returns the Rust error after the C status check.
 pub fn deconvolve_u(
     y: &[DoubleDouble],
     h: &[DoubleDouble],
@@ -408,13 +396,10 @@ pub fn deconvolve_u(
     variance: &mut [f64],
     scratch: &mut [ComplexDouble],
 ) -> Result<f64, Error> {
-    let mut actual = out.to_vec();
     let mut actual_variance = variance.to_vec();
-    let before = bits(&actual);
     let variance_before = bits(&actual_variance);
-    let mut work = work_buffer(scratch.len() + 2 * out.len());
+    let (mut actual, before, mut work, mut detail) = setup(out, scratch.len());
     let mut factor = -123.0;
-    let mut detail = empty_detail();
     // SAFETY: Owned initialized buffers are aligned, disjoint, and sized by the pointers.
     let status = unsafe {
         c::rm_xprecfft_deconvolve_u(
@@ -438,11 +423,7 @@ pub fn deconvolve_u(
     assert_error(&result, status, &detail);
     assert_output(&actual, out, &before, result.is_ok());
     assert_output(&actual_variance, variance, &variance_before, result.is_ok());
-    if let Ok(expected_factor) = &result {
-        assert_eq!(factor.to_bits(), expected_factor.to_bits());
-    } else {
-        assert_eq!(factor.to_bits(), (-123.0_f64).to_bits());
-    }
+    assert_factor(factor, &result);
     result
 }
 
@@ -469,4 +450,14 @@ fn empty_detail() -> c::Detail {
 #[cfg(test)]
 fn assert_output<T: Copy>(actual: &[T], expected: &[T], before: &[u8], success: bool) {
     assert_eq!(bits(actual), if success { bits(expected) } else { before.to_vec() });
+}
+
+#[cfg(test)]
+fn setup<T: Copy>(out: &[T], scratch_len: usize) -> (Vec<T>, Vec<u8>, Vec<ComplexDouble>, c::Detail) {
+    (out.to_vec(), bits(out), work_buffer(scratch_len + 2 * out.len()), empty_detail())
+}
+
+#[cfg(test)]
+fn assert_factor(actual: f64, result: &Result<f64, Error>) {
+    assert_eq!(actual.to_bits(), result.as_ref().copied().unwrap_or(-123.0).to_bits());
 }
