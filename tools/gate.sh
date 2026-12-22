@@ -57,6 +57,16 @@ if have node && have tsc && rustup target list --installed 2>/dev/null | grep -q
   cargo run --offline --locked $J -q -p ricemath-xprec-fft-wasm --example reference > target/wasm-reference.txt
   node wasm/js/test/replay.mjs "$WASM" target/wasm-reference.txt .
 fi
+step "Python package: offline build, fixtures, threads and wheel"
+cargo build --offline --locked $J --release -p ricemath-xprec-fft-capi
+PY_LIBRARY=$(python3 -c 'import sys; print(("" if sys.platform == "win32" else "lib") + "ricemath_xprec_fft_capi" + (".dll" if sys.platform == "win32" else ".dylib" if sys.platform == "darwin" else ".so"))')
+mkdir -p target/python-package/pyrmathxprecfft
+cp python/pyrmathxprecfft/*.py python/pyrmathxprecfft/py.typed target/python-package/pyrmathxprecfft/
+cp "target/release/$PY_LIBRARY" target/python-package/pyrmathxprecfft/
+cargo run --offline --locked $J -q -p ricemath-xprec-fft-wasm --example reference > target/python-reference.txt
+PYTHONPATH=target/python-package python3 -m unittest discover -s python/tests -v
+if have ruff; then ruff check --config tools/lint/ruff.toml python; fi
+if have mypy; then mypy --strict python/pyrmathxprecfft; fi
 step "Python lint v1"
 if have ruff; then ruff check --config tools/lint/ruff-baseline.toml $(find tools tests -name '*.py' | sort); fi
 step "shell lint v1"
