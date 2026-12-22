@@ -14,9 +14,15 @@ fn detail_name(detail: &c::Detail) -> &str {
 }
 #[cfg(test)]
 fn assert_error<T>(result: &Result<T, Error>, status: i32, detail: &c::Detail) {
+    if result.is_err() {
+        assert_eq!(detail.kind, status);
+    }
     match result {
         Ok(_) => assert_eq!(status, 0),
-        Err(Error::InvalidInput { name, .. }) => {
+        Err(Error::InvalidInput { name, reason }) => {
+            let actual_reason =
+                core::str::from_utf8(detail.reason.split(|b| *b == 0).next().unwrap()).unwrap();
+            assert_eq!(actual_reason, *reason);
             assert_eq!(status, 1);
             assert_eq!(detail_name(detail), *name);
         }
