@@ -1,26 +1,9 @@
 //! Fixture and uncertainty parity at the C boundary.
-extern crate ricemath_xprec_fft as rust;
-extern crate self as ricemath_xprec_fft;
+include!("bridge/harness.rs");
 
-use bridge::{
-    convolve, convolve_u, czt, czt_u, deconvolve, deconvolve_u, fft, fft_u, irfft, rfft, rfft_u,
-};
-use rust::{
-    ComplexDouble, ComplexVariance, Direction, DoubleDouble, Error, convolve_scratch_len,
-    czt_scratch_len, deconvolve_scratch_len, fft_scratch_len, unit,
-};
-
-#[cfg(test)]
-mod bridge;
 #[cfg(test)]
 #[path = "../../tests/fourier.rs"]
 mod fourier;
-#[cfg(test)]
-#[path = "../../tests/products.rs"]
-mod products;
-#[cfg(test)]
-#[path = "../../tests/unfold.rs"]
-mod unfold;
 
 #[test]
 fn four_threads_use_independent_buffers() {

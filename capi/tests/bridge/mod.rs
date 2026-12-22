@@ -34,7 +34,8 @@ fn assert_error<T>(result: &Result<T, Error>, status: i32, detail: &c::Detail) {
 }
 
 #[cfg(test)]
-pub(crate) fn fft(
+/// Compare the C export with Rust and return the Rust result.
+pub fn fft(
     x: &[ComplexDouble],
     direction: Direction,
     out: &mut [ComplexDouble],
@@ -63,16 +64,13 @@ pub(crate) fn fft(
     };
     let result = rust::fft(x, direction, out, scratch);
     assert_error(&result, status, &detail);
-    if result.is_ok() {
-        assert_eq!(bits(&actual), bits(out));
-    } else {
-        assert_eq!(bits(&actual), before);
-    }
+    assert_output(&actual, out, &before, result.is_ok());
     result
 }
 
 #[cfg(test)]
-pub(crate) fn rfft(
+/// Compare the C export with Rust and return the Rust result.
+pub fn rfft(
     x: &[DoubleDouble],
     out: &mut [ComplexDouble],
     scratch: &mut [ComplexDouble],
@@ -95,16 +93,13 @@ pub(crate) fn rfft(
     };
     let result = rust::rfft(x, out, scratch);
     assert_error(&result, status, &detail);
-    if result.is_ok() {
-        assert_eq!(bits(&actual), bits(out));
-    } else {
-        assert_eq!(bits(&actual), before);
-    }
+    assert_output(&actual, out, &before, result.is_ok());
     result
 }
 
 #[cfg(test)]
-pub(crate) fn irfft(
+/// Compare the C export with Rust and return the Rust result.
+pub fn irfft(
     x: &[ComplexDouble],
     out: &mut [DoubleDouble],
     scratch: &mut [ComplexDouble],
@@ -127,16 +122,13 @@ pub(crate) fn irfft(
     };
     let result = rust::irfft(x, out, scratch);
     assert_error(&result, status, &detail);
-    if result.is_ok() {
-        assert_eq!(bits(&actual), bits(out));
-    } else {
-        assert_eq!(bits(&actual), before);
-    }
+    assert_output(&actual, out, &before, result.is_ok());
     result
 }
 
 #[cfg(test)]
-pub(crate) fn fft_u(
+/// Compare the C export with Rust and return the Rust result.
+pub fn fft_u(
     x: &[ComplexDouble],
     direction: Direction,
     std_dev: &[[f64; 2]],
@@ -173,18 +165,14 @@ pub(crate) fn fft_u(
     };
     let result = rust::fft_u(x, direction, std_dev, out, variance, scratch);
     assert_error(&result, status, &detail);
-    if result.is_ok() {
-        assert_eq!(bits(&actual), bits(out));
-        assert_eq!(bits(&actual_variance), bits(variance));
-    } else {
-        assert_eq!(bits(&actual), before);
-        assert_eq!(bits(&actual_variance), variance_before);
-    }
+    assert_output(&actual, out, &before, result.is_ok());
+    assert_output(&actual_variance, variance, &variance_before, result.is_ok());
     result
 }
 
 #[cfg(test)]
-pub(crate) fn rfft_u(
+/// Compare the C export with Rust and return the Rust result.
+pub fn rfft_u(
     x: &[DoubleDouble],
     std_dev: &[[f64; 2]],
     out: &mut [ComplexDouble],
@@ -215,18 +203,14 @@ pub(crate) fn rfft_u(
     };
     let result = rust::rfft_u(x, std_dev, out, variance, scratch);
     assert_error(&result, status, &detail);
-    if result.is_ok() {
-        assert_eq!(bits(&actual), bits(out));
-        assert_eq!(bits(&actual_variance), bits(variance));
-    } else {
-        assert_eq!(bits(&actual), before);
-        assert_eq!(bits(&actual_variance), variance_before);
-    }
+    assert_output(&actual, out, &before, result.is_ok());
+    assert_output(&actual_variance, variance, &variance_before, result.is_ok());
     result
 }
 
 #[cfg(test)]
-pub(crate) fn convolve(
+/// Compare the C export with Rust and return the Rust result.
+pub fn convolve(
     a: &[DoubleDouble],
     b: &[DoubleDouble],
     out: &mut [DoubleDouble],
@@ -252,16 +236,13 @@ pub(crate) fn convolve(
     };
     let result = rust::convolve(a, b, out, scratch);
     assert_error(&result, status, &detail);
-    if result.is_ok() {
-        assert_eq!(bits(&actual), bits(out));
-    } else {
-        assert_eq!(bits(&actual), before);
-    }
+    assert_output(&actual, out, &before, result.is_ok());
     result
 }
 
 #[cfg(test)]
-pub(crate) fn convolve_u(
+/// Compare the C export with Rust and return the Rust result.
+pub fn convolve_u(
     a: &[DoubleDouble],
     b: &[DoubleDouble],
     std_dev_a: &[f64],
@@ -298,18 +279,14 @@ pub(crate) fn convolve_u(
     };
     let result = rust::convolve_u(a, b, std_dev_a, std_dev_b, out, variance, scratch);
     assert_error(&result, status, &detail);
-    if result.is_ok() {
-        assert_eq!(bits(&actual), bits(out));
-        assert_eq!(bits(&actual_variance), bits(variance));
-    } else {
-        assert_eq!(bits(&actual), before);
-        assert_eq!(bits(&actual_variance), variance_before);
-    }
+    assert_output(&actual, out, &before, result.is_ok());
+    assert_output(&actual_variance, variance, &variance_before, result.is_ok());
     result
 }
 
 #[cfg(test)]
-pub(crate) fn czt(
+/// Compare the C export with Rust and return the Rust result.
+pub fn czt(
     x: &[ComplexDouble],
     start: f64,
     step: f64,
@@ -336,16 +313,13 @@ pub(crate) fn czt(
     };
     let result = rust::czt(x, start, step, out, scratch);
     assert_error(&result, status, &detail);
-    if result.is_ok() {
-        assert_eq!(bits(&actual), bits(out));
-    } else {
-        assert_eq!(bits(&actual), before);
-    }
+    assert_output(&actual, out, &before, result.is_ok());
     result
 }
 
 #[cfg(test)]
-pub(crate) fn czt_u(
+/// Compare the C export with Rust and return the Rust result.
+pub fn czt_u(
     x: &[ComplexDouble],
     start: f64,
     step: f64,
@@ -380,18 +354,14 @@ pub(crate) fn czt_u(
     };
     let result = rust::czt_u(x, start, step, std_dev, out, variance, scratch);
     assert_error(&result, status, &detail);
-    if result.is_ok() {
-        assert_eq!(bits(&actual), bits(out));
-        assert_eq!(bits(&actual_variance), bits(variance));
-    } else {
-        assert_eq!(bits(&actual), before);
-        assert_eq!(bits(&actual_variance), variance_before);
-    }
+    assert_output(&actual, out, &before, result.is_ok());
+    assert_output(&actual_variance, variance, &variance_before, result.is_ok());
     result
 }
 
 #[cfg(test)]
-pub(crate) fn deconvolve(
+/// Compare the C export with Rust and return the Rust result.
+pub fn deconvolve(
     y: &[DoubleDouble],
     h: &[DoubleDouble],
     out: &mut [DoubleDouble],
@@ -419,18 +389,18 @@ pub(crate) fn deconvolve(
     };
     let result = rust::deconvolve(y, h, out, scratch);
     assert_error(&result, status, &detail);
+    assert_output(&actual, out, &before, result.is_ok());
     if let Ok(expected_factor) = &result {
-        assert_eq!(bits(&actual), bits(out));
         assert_eq!(factor.to_bits(), expected_factor.to_bits());
     } else {
-        assert_eq!(bits(&actual), before);
         assert_eq!(factor.to_bits(), (-123.0_f64).to_bits());
     }
     result
 }
 
 #[cfg(test)]
-pub(crate) fn deconvolve_u(
+/// Compare the C export with Rust and return the Rust result.
+pub fn deconvolve_u(
     y: &[DoubleDouble],
     h: &[DoubleDouble],
     std_dev: &[f64],
@@ -466,13 +436,11 @@ pub(crate) fn deconvolve_u(
     };
     let result = rust::deconvolve_u(y, h, std_dev, out, variance, scratch);
     assert_error(&result, status, &detail);
+    assert_output(&actual, out, &before, result.is_ok());
+    assert_output(&actual_variance, variance, &variance_before, result.is_ok());
     if let Ok(expected_factor) = &result {
-        assert_eq!(bits(&actual), bits(out));
-        assert_eq!(bits(&actual_variance), bits(variance));
         assert_eq!(factor.to_bits(), expected_factor.to_bits());
     } else {
-        assert_eq!(bits(&actual), before);
-        assert_eq!(bits(&actual_variance), variance_before);
         assert_eq!(factor.to_bits(), (-123.0_f64).to_bits());
     }
     result
@@ -496,4 +464,9 @@ fn empty_detail() -> c::Detail {
         name: [0; 32],
         reason: [0; 128],
     }
+}
+
+#[cfg(test)]
+fn assert_output<T: Copy>(actual: &[T], expected: &[T], before: &[u8], success: bool) {
+    assert_eq!(bits(actual), if success { bits(expected) } else { before.to_vec() });
 }
