@@ -1,6 +1,3 @@
-extern crate ricemath_xprec_fft as rust;
-extern crate self as ricemath_xprec_fft;
-
 pub use bridge::{
     convolve, convolve_u, czt, czt_u, deconvolve, deconvolve_u, fft, fft_u, irfft, rfft, rfft_u,
 };
