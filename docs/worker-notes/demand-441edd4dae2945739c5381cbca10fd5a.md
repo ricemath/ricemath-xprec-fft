@@ -12,3 +12,5 @@ Strict Ruff now passes. The full gate was restarted after the lint fix. Added ex
 Added a direct-sum variance check and fixed-seed Monte Carlo checks for convolution and polar uncertainty. They pass within the short package suite. Checking the source archive and final gate next.
 The package suite and strict Ruff pass, including direct-sum and Monte Carlo checks. Testing an offline wheel build from the source archive. The full gate is still running its existing Rust tests.
 Full project gate exited zero with GATE GREEN. Offline source-archive to wheel build also passed. Final pass checks the declared pip build command and the complete final test suite.
+The offline pip wheel command succeeds. Final metadata tests check the Cargo version, Python minimum, empty dependencies and both licences. No external source or network fetch was used.
+Final gate package stage passes: 7 tests in 0.414 seconds; strict Ruff passes; mypy reports not installed. The offline pip build created the platform wheel successfully.
