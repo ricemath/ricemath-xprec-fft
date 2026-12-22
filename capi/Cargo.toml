@@ -1,0 +1,16 @@
+[package]
+name = "ricemath-xprec-fft-capi"
+version = "0.0.0"
+edition = "2024"
+publish = false
+license = "MIT OR Apache-2.0"
+
+[lib]
+name = "ricemath_xprec_fft_capi"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[dependencies]
+ricemath-xprec-fft = { path = ".." }
+
+[lints]
+workspace = true
