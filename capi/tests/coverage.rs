@@ -6,9 +6,16 @@ fn every_public_function_has_an_export() {
         let path = format!("{}/../src/{source}.rs", env!("CARGO_MANIFEST_DIR"));
         let text = std::fs::read_to_string(path).unwrap();
         for line in text.lines() {
-            if let Some(rest) = line.trim().strip_prefix("pub fn ").or_else(|| line.trim().strip_prefix("pub const fn ")) {
+            if let Some(rest) = line
+                .trim()
+                .strip_prefix("pub fn ")
+                .or_else(|| line.trim().strip_prefix("pub const fn "))
+            {
                 let name = rest.split('(').next().unwrap();
-                assert!(exports.contains(&format!("fn rm_xprecfft_{name}(")), "missing {name}");
+                assert!(
+                    exports.contains(&format!("fn rm_xprecfft_{name}(")),
+                    "missing {name}"
+                );
             }
         }
     }
