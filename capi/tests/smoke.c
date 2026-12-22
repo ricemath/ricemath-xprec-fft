@@ -8,21 +8,31 @@ static void scalars(void)
 {
     rm_xprecfft_double a = {0.0, 0.0};
     rm_xprecfft_double b = {0.0, 0.0};
-    rm_xprecfft_complex z = {{0.0, 0.0}, {0.0, 0.0}};
     double part = 0.0;
     int32_t finite = 0;
-    size_t length = 0;
     assert(rm_xprecfft_new(1.0, 0.0, &a, NULL) == 0);
     assert(rm_xprecfft_from(1.0, &b, NULL) == 0);
     assert(rm_xprecfft_hi(a, &part, NULL) == 0 && part == 1.0);
     assert(rm_xprecfft_lo(a, &part, NULL) == 0 && part == 0.0);
     assert(rm_xprecfft_is_finite(a, &finite, NULL) == 0 && finite == 1);
+}
+
+static void arithmetic(void)
+{
+    rm_xprecfft_double a = {1.0, 0.0};
+    rm_xprecfft_double b = {1.0, 0.0};
     assert(rm_xprecfft_add(a, b, &b, NULL) == 0 && b.hi == 2.0);
     assert(rm_xprecfft_sub(b, a, &b, NULL) == 0 && b.hi == 1.0);
     assert(rm_xprecfft_mul(a, b, &b, NULL) == 0 && b.hi == 1.0);
     assert(rm_xprecfft_div(a, b, &b, NULL) == 0 && b.hi == 1.0);
     assert(rm_xprecfft_neg(a, &b, NULL) == 0 && b.hi == -1.0);
     assert(rm_xprecfft_sqrt(a, &b, NULL) == 0 && b.hi == 1.0);
+}
+
+static void roots_and_lengths(void)
+{
+    rm_xprecfft_complex z = {{0.0, 0.0}, {0.0, 0.0}};
+    size_t length = 0;
     assert(rm_xprecfft_unit(0, 1, &z, NULL) == 0 && z.re.hi == 1.0);
     assert(rm_xprecfft_fft_scratch_len(1, &length, NULL) == 0 && length >= 2);
     assert(rm_xprecfft_convolve_scratch_len(1, 1, &length, NULL) == 0);
@@ -83,6 +93,8 @@ static void uncertainties(void)
 int main(void)
 {
     scalars();
+    arithmetic();
+    roots_and_lengths();
     transforms();
     uncertainties();
     (void)puts("C smoke passed");
