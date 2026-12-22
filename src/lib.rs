@@ -6,6 +6,8 @@
 
 mod double;
 mod error;
+mod turn;
 
 pub use double::DoubleDouble;
 pub use error::Error;
+pub use turn::{ComplexDouble, unit};
