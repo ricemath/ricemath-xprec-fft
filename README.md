@@ -28,3 +28,5 @@ No arbitrary precision (mpmath serves that need) and no quad-double. No f32 form
 ## Licence
 
 MIT OR Apache-2.0. See `PROVENANCE.md` for the sources.
+
+The C99 library is in `capi/`. See [the C API](docs/c-api.md) for build steps and a complete example.
