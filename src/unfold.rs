@@ -201,7 +201,7 @@ fn core(
 /// let factor = deconvolve(&y, &h, &mut out, &mut scratch).unwrap();
 /// assert!((out[0].hi() - 1.0).abs() < 1e-30 && (out[1].hi() - 1.0).abs() < 1e-30);
 /// assert!(factor >= 1.0);
-/// /// assert!(deconvolve(&y, &[d(1.0); 4], &mut out, &mut scratch).is_err());
+/// assert!(deconvolve(&y, &[d(1.0); 4], &mut out, &mut scratch).is_err());
 /// ```
 pub fn deconvolve(
     y: &[DoubleDouble],
