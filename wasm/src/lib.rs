@@ -78,14 +78,24 @@ impl Call<'_> {
     fn pairs(&self, off: usize, n: usize) -> Result<Vec<[f64; 2]>, Error> {
         let s = self.read(off, n, 2)?;
         Ok(s.chunks_exact(2)
-            .map(|c| [c.first().copied().unwrap_or(0.0), c.get(1).copied().unwrap_or(0.0)])
+            .map(|c| {
+                [
+                    c.first().copied().unwrap_or(0.0),
+                    c.get(1).copied().unwrap_or(0.0),
+                ]
+            })
             .collect())
     }
     pub(crate) fn put_dd(&mut self, off: usize, n: usize, v: &[DoubleDouble]) -> Result<(), Error> {
         let flat: Vec<f64> = v.iter().flat_map(|d| [d.hi(), d.lo()]).collect();
         self.write(off, n, 2, &flat)
     }
-    pub(crate) fn put_cx(&mut self, off: usize, n: usize, v: &[ComplexDouble]) -> Result<(), Error> {
+    pub(crate) fn put_cx(
+        &mut self,
+        off: usize,
+        n: usize,
+        v: &[ComplexDouble],
+    ) -> Result<(), Error> {
         let flat: Vec<f64> = v
             .iter()
             .flat_map(|z| [z.re.hi(), z.re.lo(), z.im.hi(), z.im.lo()])
@@ -115,7 +125,11 @@ impl Call<'_> {
     }
     fn zeros_var(&self, off: usize, n: usize) -> Result<Vec<ComplexVariance>, Error> {
         self.span(off, n, 3)?;
-        let z = ComplexVariance { re: 0.0, im: 0.0, cov: 0.0 };
+        let z = ComplexVariance {
+            re: 0.0,
+            im: 0.0,
+            cov: 0.0,
+        };
         Ok(vec![z; self.int(n)?])
     }
     fn zeros_real(&self, off: usize, n: usize) -> Result<Vec<f64>, Error> {
@@ -125,11 +139,17 @@ impl Call<'_> {
 }
 
 fn zero() -> ComplexDouble {
-    ComplexDouble { re: DoubleDouble::ZERO, im: DoubleDouble::ZERO }
+    ComplexDouble {
+        re: DoubleDouble::ZERO,
+        im: DoubleDouble::ZERO,
+    }
 }
 
 fn dd_of(c: &[f64]) -> DoubleDouble {
-    DoubleDouble::new(c.first().copied().unwrap_or(0.0), c.get(1).copied().unwrap_or(0.0))
+    DoubleDouble::new(
+        c.first().copied().unwrap_or(0.0),
+        c.get(1).copied().unwrap_or(0.0),
+    )
 }
 
 fn scratch(len: Result<usize, Error>) -> Result<Vec<ComplexDouble>, Error> {

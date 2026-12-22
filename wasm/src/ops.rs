@@ -54,16 +54,23 @@ fn polar(c: &mut Call<'_>) -> Result<(), Error> {
         || vi < DoubleDouble::ZERO
         || cov * cov > vr * vi
     {
-        return Err(bad("variance", "must be a finite positive semidefinite matrix"));
+        return Err(bad(
+            "variance",
+            "must be a finite positive semidefinite matrix",
+        ));
     }
     if norm <= vr + vi {
         return Err(bad("value", "zero within uncertainty"));
     }
     let cross = DoubleDouble::from(2.0) * re * im * cov;
     let amplitude = ((re * re * vr + im * im * vi + cross) / norm).sqrt()?.hi();
-    let phase = ((im * im * vr + re * re * vi - cross) / (norm * norm)).sqrt()?.hi();
+    let phase = ((im * im * vr + re * re * vi - cross) / (norm * norm))
+        .sqrt()?
+        .hi();
     if !amplitude.is_finite() || !phase.is_finite() {
-        return Err(Error::Overflow { function: "amplitude_phase_uncertainty" });
+        return Err(Error::Overflow {
+            function: "amplitude_phase_uncertainty",
+        });
     }
     c.put_real(7, 8, &[amplitude, phase])
 }

@@ -7,3 +7,4 @@ __pycache__/
 *.swp
 .codegraph/
 .ruff_cache/
+/wasm/js/xprec_fft.wasm

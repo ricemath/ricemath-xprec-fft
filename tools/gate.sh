@@ -45,6 +45,18 @@ JS_FILES=$(find wasm js tools \( -name '*.js' -o -name '*.mjs' \) 2>/dev/null | 
 if [ -z "$JS_FILES" ]; then echo "SKIPPED: no JavaScript files"; fi
 for f in $JS_FILES; do if have node; then node --check "$f"; fi; done
 if [ -n "$(find wasm/js -name '*.js' 2>/dev/null || true)" ] && have tsc; then tsc -p tools/lint/tsconfig.lint.json; fi
+step "wasm package: build, JavaScript types, Node replay of the fixtures"
+if have node && have tsc && rustup target list --installed 2>/dev/null | grep -qx wasm32-unknown-unknown; then
+  cargo build --offline --locked $J --release --target wasm32-unknown-unknown -p ricemath-xprec-fft-wasm
+  WASM=target/wasm32-unknown-unknown/release/ricemath_xprec_fft_wasm.wasm
+  cp "$WASM" wasm/js/xprec_fft.wasm
+  tsc -p wasm/js/tsconfig.json
+  tsc -p wasm/js/tsconfig.types.json
+  CARGO_VERSION=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)
+  grep -q "\"version\": \"$CARGO_VERSION\"" wasm/js/package.json
+  cargo run --offline --locked $J -q -p ricemath-xprec-fft-wasm --example reference > target/wasm-reference.txt
+  node wasm/js/test/replay.mjs "$WASM" target/wasm-reference.txt .
+fi
 step "Python lint v1"
 if have ruff; then ruff check --config tools/lint/ruff-baseline.toml $(find tools tests -name '*.py' | sort); fi
 step "shell lint v1"
