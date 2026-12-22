@@ -11,10 +11,61 @@
 //! from one more chirp z-transform of `p - q`, where `p` and `q` are the variances of the real and
 //! the imaginary parts of the samples.
 
-use crate::fourier::{ZERO, check_std, cmul, conj, from_usize, std_at};
 use crate::{
     ComplexDouble, ComplexVariance, Direction, DoubleDouble, Error, fft, fft_scratch_len, unit,
 };
+
+const ZERO: ComplexDouble = ComplexDouble {
+    re: DoubleDouble::ZERO,
+    im: DoubleDouble::ZERO,
+};
+
+fn cmul(a: ComplexDouble, b: ComplexDouble) -> ComplexDouble {
+    ComplexDouble {
+        re: a.re * b.re - a.im * b.im,
+        im: a.re * b.im + a.im * b.re,
+    }
+}
+
+fn conj(a: ComplexDouble) -> ComplexDouble {
+    ComplexDouble {
+        re: a.re,
+        im: -a.im,
+    }
+}
+
+fn from_usize(v: usize) -> DoubleDouble {
+    let v = u64::try_from(v).unwrap_or(u64::MAX);
+    DoubleDouble::from(f64::from(u32::try_from(v >> 32).unwrap_or(0)))
+        * DoubleDouble::from(4_294_967_296.0)
+        + DoubleDouble::from(f64::from(u32::try_from(v & 0xffff_ffff).unwrap_or(0)))
+}
+
+fn check_std(std_dev: &[[f64; 2]], n: usize) -> Result<(), Error> {
+    if std_dev.len() != 1 && std_dev.len() != n {
+        return Err(Error::Length {
+            name: "std_dev",
+            expected: n,
+            found: std_dev.len(),
+        });
+    }
+    if std_dev.iter().flatten().all(|s| s.is_finite() && *s >= 0.0) {
+        Ok(())
+    } else {
+        Err(Error::InvalidInput {
+            name: "std_dev",
+            reason: "must be finite and not negative",
+        })
+    }
+}
+
+fn std_at(std_dev: &[[f64; 2]], j: usize) -> [f64; 2] {
+    std_dev
+        .get(j)
+        .or_else(|| std_dev.first())
+        .copied()
+        .unwrap_or([0.0, 0.0])
+}
 
 /// `2 pi` as a double-double.
 fn two_pi() -> DoubleDouble {
