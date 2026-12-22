@@ -1,0 +1,36 @@
+# AGENTS.md: rules for every agent and person working in this repository
+
+Read `PLAN.md` first.
+
+## 1. Sources
+
+1. Read only the sources that `PROVENANCE.md` permits. Before you add a source, check its licence and add it.
+2. FFTW (quad precision) and every other GPL or LGPL code: do not read, run or copy it. The QD library: its licence is not checked, so do not read it.
+3. Write the code new from the mathematics. The Rust library depends on `libm` only.
+4. Code, comments and documents name no build machine, no development branch and no person other than the
+   copyright holder and the authors of cited sources.
+
+## 2. Fixtures
+
+1. `tools/oracle/gen_fixtures.py` makes `tests/fixtures/`. Never type or change a fixture value. A row does not
+   change `tests/fixtures/`, `tests/common/` or `tools/oracle/`.
+2. When a fixture looks wrong, do not change the test to pass: say so in the answer with the evidence.
+3. In a test file write `#[cfg(test)]` before `mod common;` and before each helper function: the lint rules for
+   tests then apply to them. The gate does not run the generator. The generator does not call the crate.
+
+## 3. File set of a row
+
+1. A function row edits its module in `src/`, its test in `tests/`, the `mod` and `pub use` lines of
+   `src/lib.rs`, private helper modules in `src/`, the function list of `README.md` and `CHANGELOG.md`. A row text can name more files.
+2. A new file goes in a folder, not in the repository root. At most 30 new files in a row.
+3. Start with the failing test.
+
+## 4. Quality
+
+1. Lint standard v1 (`tools/lint/`) applies: no `#[allow]`; an exception is `#[expect(..., reason = "...")]` with
+   its count in `tools/lint/baseline.txt`. Do not weaken the lint tables.
+2. Each public function has a doc comment with its rule, its errors and a tested example.
+3. No `unsafe`, no panic, no allocation in `src/`.
+4. `tools/gate.sh` must end with `GATE GREEN`. It needs no network.
+5. Do not publish, push or tag. Each language is a directory of this repository.
+6. Write documents in short, simple sentences (ASD-STE100).

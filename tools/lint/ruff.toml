@@ -1,0 +1,5 @@
+line-length = 100
+
+[lint]
+select = ["ALL"]
+ignore = ["D203", "D213", "COM812", "ISC001", "N802", "N803", "N806", "PLR2004", "CPY001", "INP001", "S101", "T201"]

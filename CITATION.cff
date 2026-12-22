@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "ricemath-xprec-fft"
+version: 0.0.0
+license: "MIT OR Apache-2.0"
+authors:
+  - family-names: "Rice"
+    given-names: "Kevin J."
+abstract: "Fourier transform, convolution, chirp z-transform and deconvolution with about 32 decimal digits, in pairs of f64 numbers, for work where f64 loses all digits. With uncertainties. no_std, no allocation, bit-identical on every platform through libm."

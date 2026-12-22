@@ -1,0 +1,11 @@
+# cargo-deny configuration. Offline: run `cargo deny --offline check licenses bans sources`.
+# `advisories` needs the RustSec database, which is not fetched here.
+[licenses]
+allow = ["MIT", "Apache-2.0", "Unicode-3.0", "Unlicense", "BSD-3-Clause", "ISC", "Zlib"]
+
+[bans]
+multiple-versions = "warn"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

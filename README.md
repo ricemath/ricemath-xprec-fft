@@ -1,0 +1,27 @@
+# ricemath-xprec-fft
+
+Fourier transform, convolution, chirp z-transform and deconvolution with about 32 decimal digits, in pairs of f64 numbers, for work where f64 loses all digits. With uncertainties. no_std, no allocation, bit-identical on every platform through libm.
+
+## Status
+
+Started. Nothing is published. `PLAN.md` lists the functions that follow.
+
+## Example
+
+```rust
+use ricemath_xprec_fft::DoubleDouble;
+let x = DoubleDouble::from(1.0) + DoubleDouble::from(1e-20);
+assert_eq!((x - DoubleDouble::ONE).hi(), 1e-20);
+```
+
+## Functions
+
+- type `DoubleDouble` with `+`, `-`, `*` and `/`
+
+## Limits
+
+No arbitrary precision (mpmath serves that need) and no quad-double. No f32 form. The double-double constants of `ricemath-expmath` are not used: no library depends on another. Each library has its own private FFT: no library of this family depends on another.
+
+## Licence
+
+MIT OR Apache-2.0. See `PROVENANCE.md` for the sources.

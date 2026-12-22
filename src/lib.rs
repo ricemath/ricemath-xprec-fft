@@ -1,0 +1,11 @@
+//! Fourier transform, convolution, chirp z-transform and deconvolution with about 32 decimal digits, in pairs of f64 numbers, for work where f64 loses all digits. With uncertainties. `no_std`, no allocation, bit-identical on every platform through libm.
+//!
+//! The seed has type `DoubleDouble` with `+`, `-`, `*` and `/`. `PLAN.md` lists the functions that follow.
+#![no_std]
+#![forbid(unsafe_code)]
+
+mod double;
+mod error;
+
+pub use double::DoubleDouble;
+pub use error::Error;
