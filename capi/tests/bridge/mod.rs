@@ -480,10 +480,20 @@ pub(crate) fn deconvolve_u(
 
 #[cfg(test)]
 fn work_buffer(len: usize) -> Vec<ComplexDouble> {
-    vec![ComplexDouble { re: DoubleDouble::ZERO, im: DoubleDouble::ZERO }; len]
+    vec![
+        ComplexDouble {
+            re: DoubleDouble::ZERO,
+            im: DoubleDouble::ZERO
+        };
+        len
+    ]
 }
 
 #[cfg(test)]
 fn empty_detail() -> c::Detail {
-    c::Detail { kind: 0, name: [0; 32], reason: [0; 128] }
+    c::Detail {
+        kind: 0,
+        name: [0; 32],
+        reason: [0; 128],
+    }
 }
