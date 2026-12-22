@@ -201,7 +201,10 @@ fn staged_len(base: Result<usize, Error>, count: usize) -> Result<usize, Error> 
         })
 }
 
-/// C entry for `new`. See the tested C example in `capi/tests/smoke.c`.
+/// Normalizes the sum of two double parts.
+///
+/// # Examples
+/// The C99 call in `capi/tests/smoke.c` is compiled and run by the gate.
 ///
 /// # Errors
 /// Returns a status and leaves result buffers unchanged on error.
@@ -231,7 +234,10 @@ pub unsafe extern "C" fn rm_xprecfft_new(
     })
 }
 
-/// C entry for `from`. See the tested C example in `capi/tests/smoke.c`.
+/// Converts one double to a double-double with a zero low part.
+///
+/// # Examples
+/// The C99 call in `capi/tests/smoke.c` is compiled and run by the gate.
 ///
 /// # Errors
 /// Returns a status and leaves result buffers unchanged on error.
@@ -260,7 +266,10 @@ pub unsafe extern "C" fn rm_xprecfft_from(
     })
 }
 
-/// C entry for `hi`. See the tested C example in `capi/tests/smoke.c`.
+/// Returns the high double part.
+///
+/// # Examples
+/// The C99 call in `capi/tests/smoke.c` is compiled and run by the gate.
 ///
 /// # Errors
 /// Returns a status and leaves result buffers unchanged on error.
@@ -289,7 +298,10 @@ pub unsafe extern "C" fn rm_xprecfft_hi(
     })
 }
 
-/// C entry for `lo`. See the tested C example in `capi/tests/smoke.c`.
+/// Returns the low double part.
+///
+/// # Examples
+/// The C99 call in `capi/tests/smoke.c` is compiled and run by the gate.
 ///
 /// # Errors
 /// Returns a status and leaves result buffers unchanged on error.
@@ -318,7 +330,10 @@ pub unsafe extern "C" fn rm_xprecfft_lo(
     })
 }
 
-/// C entry for `is_finite`. See the tested C example in `capi/tests/smoke.c`.
+/// Returns 1 when both parts are finite, else 0.
+///
+/// # Examples
+/// The C99 call in `capi/tests/smoke.c` is compiled and run by the gate.
 ///
 /// # Errors
 /// Returns a status and leaves result buffers unchanged on error.
@@ -347,7 +362,10 @@ pub unsafe extern "C" fn rm_xprecfft_is_finite(
     })
 }
 
-/// C entry for `add`. See the tested C example in `capi/tests/smoke.c`.
+/// Adds two double-double numbers.
+///
+/// # Examples
+/// The C99 call in `capi/tests/smoke.c` is compiled and run by the gate.
 ///
 /// # Errors
 /// Returns a status and leaves result buffers unchanged on error.
@@ -377,7 +395,10 @@ pub unsafe extern "C" fn rm_xprecfft_add(
     })
 }
 
-/// C entry for `sub`. See the tested C example in `capi/tests/smoke.c`.
+/// Subtracts the second double-double number from the first.
+///
+/// # Examples
+/// The C99 call in `capi/tests/smoke.c` is compiled and run by the gate.
 ///
 /// # Errors
 /// Returns a status and leaves result buffers unchanged on error.
@@ -407,7 +428,10 @@ pub unsafe extern "C" fn rm_xprecfft_sub(
     })
 }
 
-/// C entry for `mul`. See the tested C example in `capi/tests/smoke.c`.
+/// Multiplies two double-double numbers.
+///
+/// # Examples
+/// The C99 call in `capi/tests/smoke.c` is compiled and run by the gate.
 ///
 /// # Errors
 /// Returns a status and leaves result buffers unchanged on error.
@@ -437,7 +461,10 @@ pub unsafe extern "C" fn rm_xprecfft_mul(
     })
 }
 
-/// C entry for `div`. See the tested C example in `capi/tests/smoke.c`.
+/// Divides the first double-double number by the second.
+///
+/// # Examples
+/// The C99 call in `capi/tests/smoke.c` is compiled and run by the gate.
 ///
 /// # Errors
 /// Returns a status and leaves result buffers unchanged on error.
@@ -467,7 +494,10 @@ pub unsafe extern "C" fn rm_xprecfft_div(
     })
 }
 
-/// C entry for `neg`. See the tested C example in `capi/tests/smoke.c`.
+/// Negates both parts of a double-double number.
+///
+/// # Examples
+/// The C99 call in `capi/tests/smoke.c` is compiled and run by the gate.
 ///
 /// # Errors
 /// Returns a status and leaves result buffers unchanged on error.
@@ -496,7 +526,10 @@ pub unsafe extern "C" fn rm_xprecfft_neg(
     })
 }
 
-/// C entry for `sqrt`. See the tested C example in `capi/tests/smoke.c`.
+/// Returns the square root of a finite nonnegative value.
+///
+/// # Examples
+/// The C99 call in `capi/tests/smoke.c` is compiled and run by the gate.
 ///
 /// # Errors
 /// Returns a status and leaves result buffers unchanged on error.
@@ -525,7 +558,10 @@ pub unsafe extern "C" fn rm_xprecfft_sqrt(
     })
 }
 
-/// C entry for `unit`. See the tested C example in `capi/tests/smoke.c`.
+/// Returns cosine and sine of 2 pi k / n for a nonzero n.
+///
+/// # Examples
+/// The C99 call in `capi/tests/smoke.c` is compiled and run by the gate.
 ///
 /// # Errors
 /// Returns a status and leaves result buffers unchanged on error.
@@ -558,7 +594,10 @@ pub unsafe extern "C" fn rm_xprecfft_unit(
     })
 }
 
-/// C entry for `fft_scratch_len`. See the tested C example in `capi/tests/smoke.c`.
+/// Returns the complex workspace count for an FFT, including staged results.
+///
+/// # Examples
+/// The C99 call in `capi/tests/smoke.c` is compiled and run by the gate.
 ///
 /// # Errors
 /// Returns a status and leaves result buffers unchanged on error.
@@ -587,7 +626,10 @@ pub unsafe extern "C" fn rm_xprecfft_fft_scratch_len(
     })
 }
 
-/// C entry for `convolve_scratch_len`. See the tested C example in `capi/tests/smoke.c`.
+/// Returns the complex workspace count for linear convolution, including staged results.
+///
+/// # Examples
+/// The C99 call in `capi/tests/smoke.c` is compiled and run by the gate.
 ///
 /// # Errors
 /// Returns a status and leaves result buffers unchanged on error.
@@ -623,7 +665,10 @@ pub unsafe extern "C" fn rm_xprecfft_convolve_scratch_len(
     })
 }
 
-/// C entry for `czt_scratch_len`. See the tested C example in `capi/tests/smoke.c`.
+/// Returns the complex workspace count for a chirp transform, including staged results.
+///
+/// # Examples
+/// The C99 call in `capi/tests/smoke.c` is compiled and run by the gate.
 ///
 /// # Errors
 /// Returns a status and leaves result buffers unchanged on error.
@@ -653,7 +698,10 @@ pub unsafe extern "C" fn rm_xprecfft_czt_scratch_len(
     })
 }
 
-/// C entry for `deconvolve_scratch_len`. See the tested C example in `capi/tests/smoke.c`.
+/// Returns the complex workspace count for circular deconvolution, including staged results.
+///
+/// # Examples
+/// The C99 call in `capi/tests/smoke.c` is compiled and run by the gate.
 ///
 /// # Errors
 /// Returns a status and leaves result buffers unchanged on error.
@@ -682,7 +730,10 @@ pub unsafe extern "C" fn rm_xprecfft_deconvolve_scratch_len(
     })
 }
 
-/// C entry for `fft`. See the tested C example in `capi/tests/smoke.c`.
+/// Transforms complex samples. Direction -1 is forward; +1 is inverse with scale 1 / n.
+///
+/// # Examples
+/// The C99 call in `capi/tests/smoke.c` is compiled and run by the gate.
 ///
 /// # Errors
 /// Returns a status and leaves result buffers unchanged on error.
@@ -734,7 +785,10 @@ pub unsafe extern "C" fn rm_xprecfft_fft(
     })
 }
 
-/// C entry for `rfft`. See the tested C example in `capi/tests/smoke.c`.
+/// Returns the first n / 2 + 1 complex bins of the real forward transform.
+///
+/// # Examples
+/// The C99 call in `capi/tests/smoke.c` is compiled and run by the gate.
 ///
 /// # Errors
 /// Returns a status and leaves result buffers unchanged on error.
@@ -785,7 +839,10 @@ pub unsafe extern "C" fn rm_xprecfft_rfft(
     })
 }
 
-/// C entry for `irfft`. See the tested C example in `capi/tests/smoke.c`.
+/// Reconstructs real samples from a half spectrum, with scale 1 / n.
+///
+/// # Examples
+/// The C99 call in `capi/tests/smoke.c` is compiled and run by the gate.
 ///
 /// # Errors
 /// Returns a status and leaves result buffers unchanged on error.
@@ -836,7 +893,10 @@ pub unsafe extern "C" fn rm_xprecfft_irfft(
     })
 }
 
-/// C entry for `fft_u`. See the tested C example in `capi/tests/smoke.c`.
+/// Transforms complex samples and returns the exact component variances and covariance.
+///
+/// # Examples
+/// The C99 call in `capi/tests/smoke.c` is compiled and run by the gate.
 ///
 /// # Errors
 /// Returns a status and leaves result buffers unchanged on error.
@@ -917,7 +977,10 @@ pub unsafe extern "C" fn rm_xprecfft_fft_u(
     })
 }
 
-/// C entry for `rfft_u`. See the tested C example in `capi/tests/smoke.c`.
+/// Transforms real samples and returns the exact component variances and covariance.
+///
+/// # Examples
+/// The C99 call in `capi/tests/smoke.c` is compiled and run by the gate.
 ///
 /// # Errors
 /// Returns a status and leaves result buffers unchanged on error.
@@ -989,7 +1052,10 @@ pub unsafe extern "C" fn rm_xprecfft_rfft_u(
     })
 }
 
-/// C entry for `convolve`. See the tested C example in `capi/tests/smoke.c`.
+/// Returns the linear convolution of two real sample lists.
+///
+/// # Examples
+/// The C99 call in `capi/tests/smoke.c` is compiled and run by the gate.
 ///
 /// # Errors
 /// Returns a status and leaves result buffers unchanged on error.
@@ -1045,7 +1111,10 @@ pub unsafe extern "C" fn rm_xprecfft_convolve(
     })
 }
 
-/// C entry for `convolve_u`. See the tested C example in `capi/tests/smoke.c`.
+/// Returns linear convolution and its exact independent product variances.
+///
+/// # Examples
+/// The C99 call in `capi/tests/smoke.c` is compiled and run by the gate.
 ///
 /// # Errors
 /// Returns a status and leaves result buffers unchanged on error.
@@ -1132,7 +1201,10 @@ pub unsafe extern "C" fn rm_xprecfft_convolve_u(
     })
 }
 
-/// C entry for `czt`. See the tested C example in `capi/tests/smoke.c`.
+/// Returns the complex transform at start + k step cycles per sample.
+///
+/// # Examples
+/// The C99 call in `capi/tests/smoke.c` is compiled and run by the gate.
 ///
 /// # Errors
 /// Returns a status and leaves result buffers unchanged on error.
@@ -1185,7 +1257,10 @@ pub unsafe extern "C" fn rm_xprecfft_czt(
     })
 }
 
-/// C entry for `czt_u`. See the tested C example in `capi/tests/smoke.c`.
+/// Returns the chirp transform and its exact component variances and covariance.
+///
+/// # Examples
+/// The C99 call in `capi/tests/smoke.c` is compiled and run by the gate.
 ///
 /// # Errors
 /// Returns a status and leaves result buffers unchanged on error.
@@ -1259,7 +1334,10 @@ pub unsafe extern "C" fn rm_xprecfft_czt_u(
     })
 }
 
-/// C entry for `deconvolve`. See the tested C example in `capi/tests/smoke.c`.
+/// Returns circular deconvolution and the spectral condition factor of the kernel.
+///
+/// # Examples
+/// The C99 call in `capi/tests/smoke.c` is compiled and run by the gate.
 ///
 /// # Errors
 /// Returns a status and leaves result buffers unchanged on error.
@@ -1321,7 +1399,10 @@ pub unsafe extern "C" fn rm_xprecfft_deconvolve(
     })
 }
 
-/// C entry for `deconvolve_u`. See the tested C example in `capi/tests/smoke.c`.
+/// Returns circular deconvolution, its variances, and the spectral condition factor.
+///
+/// # Examples
+/// The C99 call in `capi/tests/smoke.c` is compiled and run by the gate.
 ///
 /// # Errors
 /// Returns a status and leaves result buffers unchanged on error.
@@ -1412,7 +1493,9 @@ pub struct PolarUncertainty {
 }
 
 /// Propagates a complex covariance matrix by the first derivative.
-/// The C smoke test contains an example with unit amplitude.
+///
+/// # Examples
+/// The gate runs the unit-amplitude example in `capi/tests/smoke.c`.
 ///
 /// # Errors
 /// Rejects an invalid covariance matrix, nonfinite arithmetic, and a value
