@@ -85,10 +85,21 @@ fn fault(error: Error) -> Fault {
 struct Region {
     start: usize,
     end: usize,
+    writable: bool,
+}
+impl Region {
+    fn read_only(mut self) -> Self {
+        self.writable = false;
+        self
+    }
 }
 fn region<T>(p: *const T, n: usize, name: &'static str) -> Checked<Region> {
     if n == 0 {
-        return Ok(Region { start: 0, end: 0 });
+        return Ok(Region {
+            start: 0,
+            end: 0,
+            writable: true,
+        });
     }
     if p.is_null() {
         return Err(Fault(4, name, "null pointer"));
@@ -104,12 +115,16 @@ fn region<T>(p: *const T, n: usize, name: &'static str) -> Checked<Region> {
     let end = start
         .checked_add(bytes)
         .ok_or(Fault(3, name, "address does not fit"))?;
-    Ok(Region { start, end })
+    Ok(Region {
+        start,
+        end,
+        writable: true,
+    })
 }
 fn disjoint(regions: &[Region]) -> Checked<()> {
     for (i, a) in regions.iter().enumerate() {
         for b in regions.iter().skip(i + 1) {
-            if a.start < b.end && b.start < a.end {
+            if (a.writable || b.writable) && a.start < b.end && b.start < a.end {
                 return Err(Fault(1, "buffers", "buffers overlap"));
             }
         }
@@ -689,7 +704,7 @@ pub unsafe extern "C" fn rm_xprecfft_fft(
     // SAFETY: This export forwards the documented C pointer contract.
     finish(detail, || {
         disjoint(&[
-            region(x, x_len, "x")?,
+            region(x, x_len, "x")?.read_only(),
             region(out, out_len, "out")?,
             region(scratch, scratch_len, "scratch")?,
             region(detail, usize::from(!detail.is_null()), "detail")?,
@@ -740,7 +755,7 @@ pub unsafe extern "C" fn rm_xprecfft_rfft(
     // SAFETY: This export forwards the documented C pointer contract.
     finish(detail, || {
         disjoint(&[
-            region(x, x_len, "x")?,
+            region(x, x_len, "x")?.read_only(),
             region(out, out_len, "out")?,
             region(scratch, scratch_len, "scratch")?,
             region(detail, usize::from(!detail.is_null()), "detail")?,
@@ -791,7 +806,7 @@ pub unsafe extern "C" fn rm_xprecfft_irfft(
     // SAFETY: This export forwards the documented C pointer contract.
     finish(detail, || {
         disjoint(&[
-            region(x, x_len, "x")?,
+            region(x, x_len, "x")?.read_only(),
             region(out, out_len, "out")?,
             region(scratch, scratch_len, "scratch")?,
             region(detail, usize::from(!detail.is_null()), "detail")?,
@@ -847,8 +862,8 @@ pub unsafe extern "C" fn rm_xprecfft_fft_u(
     // SAFETY: This export forwards the documented C pointer contract.
     finish(detail, || {
         disjoint(&[
-            region(x, x_len, "x")?,
-            region(std_dev, std_dev_len, "std_dev")?,
+            region(x, x_len, "x")?.read_only(),
+            region(std_dev, std_dev_len, "std_dev")?.read_only(),
             region(out, out_len, "out")?,
             region(variance, variance_len, "variance")?,
             region(scratch, scratch_len, "scratch")?,
@@ -927,8 +942,8 @@ pub unsafe extern "C" fn rm_xprecfft_rfft_u(
     // SAFETY: This export forwards the documented C pointer contract.
     finish(detail, || {
         disjoint(&[
-            region(x, x_len, "x")?,
-            region(std_dev, std_dev_len, "std_dev")?,
+            region(x, x_len, "x")?.read_only(),
+            region(std_dev, std_dev_len, "std_dev")?.read_only(),
             region(out, out_len, "out")?,
             region(variance, variance_len, "variance")?,
             region(scratch, scratch_len, "scratch")?,
@@ -997,8 +1012,8 @@ pub unsafe extern "C" fn rm_xprecfft_convolve(
     // SAFETY: This export forwards the documented C pointer contract.
     finish(detail, || {
         disjoint(&[
-            region(a, a_len, "a")?,
-            region(b, b_len, "b")?,
+            region(a, a_len, "a")?.read_only(),
+            region(b, b_len, "b")?.read_only(),
             region(out, out_len, "out")?,
             region(scratch, scratch_len, "scratch")?,
             region(detail, usize::from(!detail.is_null()), "detail")?,
@@ -1059,10 +1074,10 @@ pub unsafe extern "C" fn rm_xprecfft_convolve_u(
     // SAFETY: This export forwards the documented C pointer contract.
     finish(detail, || {
         disjoint(&[
-            region(a, a_len, "a")?,
-            region(b, b_len, "b")?,
-            region(std_dev_a, std_dev_a_len, "std_dev_a")?,
-            region(std_dev_b, std_dev_b_count, "std_dev_b")?,
+            region(a, a_len, "a")?.read_only(),
+            region(b, b_len, "b")?.read_only(),
+            region(std_dev_a, std_dev_a_len, "std_dev_a")?.read_only(),
+            region(std_dev_b, std_dev_b_count, "std_dev_b")?.read_only(),
             region(out, out_len, "out")?,
             region(variance, variance_len, "variance")?,
             region(scratch, scratch_len, "scratch")?,
@@ -1140,7 +1155,7 @@ pub unsafe extern "C" fn rm_xprecfft_czt(
     // SAFETY: This export forwards the documented C pointer contract.
     finish(detail, || {
         disjoint(&[
-            region(x, x_len, "x")?,
+            region(x, x_len, "x")?.read_only(),
             region(out, out_len, "out")?,
             region(scratch, scratch_len, "scratch")?,
             region(detail, usize::from(!detail.is_null()), "detail")?,
@@ -1197,8 +1212,8 @@ pub unsafe extern "C" fn rm_xprecfft_czt_u(
     // SAFETY: This export forwards the documented C pointer contract.
     finish(detail, || {
         disjoint(&[
-            region(x, x_len, "x")?,
-            region(std_dev, std_dev_len, "std_dev")?,
+            region(x, x_len, "x")?.read_only(),
+            region(std_dev, std_dev_len, "std_dev")?.read_only(),
             region(out, out_len, "out")?,
             region(variance, variance_len, "variance")?,
             region(scratch, scratch_len, "scratch")?,
@@ -1268,8 +1283,8 @@ pub unsafe extern "C" fn rm_xprecfft_deconvolve(
     // SAFETY: This export forwards the documented C pointer contract.
     finish(detail, || {
         disjoint(&[
-            region(y, y_len, "y")?,
-            region(h, h_len, "h")?,
+            region(y, y_len, "y")?.read_only(),
+            region(h, h_len, "h")?.read_only(),
             region(out, out_len, "out")?,
             region(scratch, scratch_len, "scratch")?,
             region(factor, 1, "factor")?,
@@ -1334,9 +1349,9 @@ pub unsafe extern "C" fn rm_xprecfft_deconvolve_u(
     // SAFETY: This export forwards the documented C pointer contract.
     finish(detail, || {
         disjoint(&[
-            region(y, y_len, "y")?,
-            region(h, h_len, "h")?,
-            region(std_dev, std_dev_len, "std_dev")?,
+            region(y, y_len, "y")?.read_only(),
+            region(h, h_len, "h")?.read_only(),
+            region(std_dev, std_dev_len, "std_dev")?.read_only(),
             region(out, out_len, "out")?,
             region(variance, variance_len, "variance")?,
             region(scratch, scratch_len, "scratch")?,

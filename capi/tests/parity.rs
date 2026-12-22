@@ -2,6 +2,9 @@
 #[cfg(test)]
 mod bridge;
 #[cfg(test)]
+#[path = "../../tests/common/mod.rs"]
+mod common;
+#[cfg(test)]
 #[path = "cases/fourier.rs"]
 mod fourier;
 #[cfg(test)]

@@ -1,8 +1,6 @@
 //! The functions of `products` against the fixtures, the direct sums, and properties.
 
-#[cfg(test)]
-#[path = "../../../tests/common/mod.rs"]
-mod common;
+use crate::common;
 
 use crate::bridge::{convolve, convolve_u, czt, czt_u};
 use ricemath_xprec_fft::{

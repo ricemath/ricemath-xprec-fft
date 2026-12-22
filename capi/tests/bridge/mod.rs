@@ -68,11 +68,7 @@ pub(crate) fn fft(
         )
     };
     let result = rust::fft(x, direction, out, scratch);
-    assert_error(
-        &result.as_ref().map(|_| ()).map_err(|e| *e),
-        status,
-        &detail,
-    );
+    assert_error(&result.as_ref().map_err(|e| *e), status, &detail);
     if result.is_ok() {
         assert_eq!(bits(&actual), bits(out));
     } else {
@@ -114,11 +110,7 @@ pub(crate) fn rfft(
         )
     };
     let result = rust::rfft(x, out, scratch);
-    assert_error(
-        &result.as_ref().map(|_| ()).map_err(|e| *e),
-        status,
-        &detail,
-    );
+    assert_error(&result.as_ref().map_err(|e| *e), status, &detail);
     if result.is_ok() {
         assert_eq!(bits(&actual), bits(out));
     } else {
@@ -160,11 +152,7 @@ pub(crate) fn irfft(
         )
     };
     let result = rust::irfft(x, out, scratch);
-    assert_error(
-        &result.as_ref().map(|_| ()).map_err(|e| *e),
-        status,
-        &detail,
-    );
+    assert_error(&result.as_ref().map_err(|e| *e), status, &detail);
     if result.is_ok() {
         assert_eq!(bits(&actual), bits(out));
     } else {
@@ -220,11 +208,7 @@ pub(crate) fn fft_u(
         )
     };
     let result = rust::fft_u(x, direction, std_dev, out, variance, scratch);
-    assert_error(
-        &result.as_ref().map(|_| ()).map_err(|e| *e),
-        status,
-        &detail,
-    );
+    assert_error(&result.as_ref().map_err(|e| *e), status, &detail);
     if result.is_ok() {
         assert_eq!(bits(&actual), bits(out));
         assert_eq!(bits(&actual_variance), bits(variance));
@@ -276,11 +260,7 @@ pub(crate) fn rfft_u(
         )
     };
     let result = rust::rfft_u(x, std_dev, out, variance, scratch);
-    assert_error(
-        &result.as_ref().map(|_| ()).map_err(|e| *e),
-        status,
-        &detail,
-    );
+    assert_error(&result.as_ref().map_err(|e| *e), status, &detail);
     if result.is_ok() {
         assert_eq!(bits(&actual), bits(out));
         assert_eq!(bits(&actual_variance), bits(variance));
@@ -327,11 +307,7 @@ pub(crate) fn convolve(
         )
     };
     let result = rust::convolve(a, b, out, scratch);
-    assert_error(
-        &result.as_ref().map(|_| ()).map_err(|e| *e),
-        status,
-        &detail,
-    );
+    assert_error(&result.as_ref().map_err(|e| *e), status, &detail);
     if result.is_ok() {
         assert_eq!(bits(&actual), bits(out));
     } else {
@@ -387,11 +363,7 @@ pub(crate) fn convolve_u(
         )
     };
     let result = rust::convolve_u(a, b, std_dev_a, std_dev_b, out, variance, scratch);
-    assert_error(
-        &result.as_ref().map(|_| ()).map_err(|e| *e),
-        status,
-        &detail,
-    );
+    assert_error(&result.as_ref().map_err(|e| *e), status, &detail);
     if result.is_ok() {
         assert_eq!(bits(&actual), bits(out));
         assert_eq!(bits(&actual_variance), bits(variance));
@@ -439,11 +411,7 @@ pub(crate) fn czt(
         )
     };
     let result = rust::czt(x, start, step, out, scratch);
-    assert_error(
-        &result.as_ref().map(|_| ()).map_err(|e| *e),
-        status,
-        &detail,
-    );
+    assert_error(&result.as_ref().map_err(|e| *e), status, &detail);
     if result.is_ok() {
         assert_eq!(bits(&actual), bits(out));
     } else {
@@ -497,11 +465,7 @@ pub(crate) fn czt_u(
         )
     };
     let result = rust::czt_u(x, start, step, std_dev, out, variance, scratch);
-    assert_error(
-        &result.as_ref().map(|_| ()).map_err(|e| *e),
-        status,
-        &detail,
-    );
+    assert_error(&result.as_ref().map_err(|e| *e), status, &detail);
     if result.is_ok() {
         assert_eq!(bits(&actual), bits(out));
         assert_eq!(bits(&actual_variance), bits(variance));
@@ -555,9 +519,9 @@ pub(crate) fn deconvolve(
         status,
         &detail,
     );
-    if result.is_ok() {
+    if let Ok(expected_factor) = &result {
         assert_eq!(bits(&actual), bits(out));
-        assert_eq!(factor.to_bits(), result.as_ref().unwrap().to_bits());
+        assert_eq!(factor.to_bits(), expected_factor.to_bits());
     } else {
         assert_eq!(bits(&actual), before);
         assert_eq!(factor.to_bits(), (-123.0_f64).to_bits());
@@ -616,10 +580,10 @@ pub(crate) fn deconvolve_u(
         status,
         &detail,
     );
-    if result.is_ok() {
+    if let Ok(expected_factor) = &result {
         assert_eq!(bits(&actual), bits(out));
         assert_eq!(bits(&actual_variance), bits(variance));
-        assert_eq!(factor.to_bits(), result.as_ref().unwrap().to_bits());
+        assert_eq!(factor.to_bits(), expected_factor.to_bits());
     } else {
         assert_eq!(bits(&actual), before);
         assert_eq!(bits(&actual_variance), variance_before);

@@ -42,8 +42,8 @@ static void transforms(void)
     assert(spectrum[0].re.hi == 1.0);
     assert(rm_xprecfft_rfft(x, 1, spectrum, 1, scratch, 256, NULL) == 0);
     assert(rm_xprecfft_irfft(z, 1, out, 1, scratch, 256, NULL) == 0);
-    assert(rm_xprecfft_convolve(x, 1, x, 1, out, 1, scratch, 256, NULL) == 1);
-    /* Input buffers must be disjoint, even when both are read-only. */
+    assert(rm_xprecfft_convolve(x, 1, x, 1, out, 1, scratch, 256, NULL) == 0);
+    /* Writable buffers must not overlap any other buffer. */
     assert(rm_xprecfft_convolve(x, 1, out, 1, out, 1, scratch, 256, NULL) == 1);
     {
         const rm_xprecfft_double h[] = {{1.0, 0.0}};
