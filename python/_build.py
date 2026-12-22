@@ -71,7 +71,7 @@ def build_wheel(
         raise RuntimeError(msg)
     subprocess.run(
         [
-            cargo,
+            "/cargo",
             "build",
             "--offline",
             "--locked",
@@ -81,6 +81,7 @@ def build_wheel(
             "-p",
             "ricemath-xprec-fft-capi",
         ],
+        executable=cargo,
         cwd=ROOT,
         check=True,
     )
@@ -117,12 +118,15 @@ def build_sdist(sdist_directory: str, config_settings: dict[str, object] | None 
     Path(sdist_directory).mkdir(parents=True, exist_ok=True)
     with tarfile.open(Path(sdist_directory) / filename, "w:gz") as archive:
         for path in HERE.rglob("*"):
-            if path.is_file() and (
-                path.suffix in {".py", ".toml", ".md"}
-                or path.name in {"py.typed", "LICENSE-MIT", "LICENSE-APACHE"}
+            if (
+                "native" not in path.relative_to(HERE).parts
+                and path.is_file()
+                and (
+                    path.suffix in {".py", ".toml", ".md"}
+                    or path.name in {"py.typed", "LICENSE-MIT", "LICENSE-APACHE"}
+                )
             ):
-                if "native" not in path.relative_to(HERE).parts:
-                    archive.add(path, f"{stem}/{path.relative_to(HERE)}")
+                archive.add(path, f"{stem}/{path.relative_to(HERE)}")
         for name in ["Cargo.toml", "Cargo.lock", "LICENSE-MIT", "LICENSE-APACHE"]:
             archive.add(ROOT / name, f"{stem}/native/{name}")
         for folder in ["src", "capi", "wasm"]:

@@ -105,10 +105,9 @@ class PackageTests(unittest.TestCase):
             expect_error(call, name)
         for n in [-1, 2**100]:
             expect_error(lambda n=n: api.fft_scratch_len(n), "n")
-        with self.assertRaises(api.XprecFftOverflowError) as caught:
-            api.unit(2**64, 1)
-        assert isinstance(caught.exception, OverflowError)
-        assert caught.exception.kind == "overflow"
+        error = expect_error(lambda: api.unit(2**64, 1), "k")
+        assert isinstance(error, OverflowError)
+        assert error.kind == "overflow"
         assert api.new(1, 0) == [1, 0]
         assert api.from_float(1) == [1, 0]
         assert api.hi(1) == 1
@@ -133,17 +132,21 @@ class PackageTests(unittest.TestCase):
                 assert wheel.read(builder.INFO + "/WHEEL").decode().endswith(builder.TAG + "\n")
                 wheel.extractall(folder)
             # Load the installed package in isolation, without a source-tree library.
-            command = [
-                sys.executable,
-                "-I",
-                "-c",
-                (
-                    "import sys; sys.path.insert(0, sys.argv[1]); "
-                    "import pyrmathxprecfft as p; assert p.convolve([1], [2]) == [[2, 0]]"
-                ),
-                folder,
-            ]
-            result = subprocess.run(command, check=False, capture_output=True, text=True)
+            result = subprocess.run(
+                [
+                    sys.executable,
+                    "-I",
+                    "-c",
+                    (
+                        "import sys; sys.path.insert(0, sys.argv[1]); "
+                        "import pyrmathxprecfft as p; assert p.convolve([1], [2]) == [[2, 0]]"
+                    ),
+                    folder,
+                ],
+                check=False,
+                capture_output=True,
+                text=True,
+            )
             assert result.returncode == 0, result.stderr
 
 
@@ -183,7 +186,7 @@ def sd(i: int) -> float:
     return ((i * 5 + 3) % 7) / 16
 
 
-def expect_error(call: Callable[[], object], name: str) -> None:
+def expect_error(call: Callable[[], object], name: str) -> Exception:
     """Check that a rejected input retains the argument and the rule."""
     api = importlib.import_module("pyrmathxprecfft")
     try:
@@ -196,6 +199,7 @@ def expect_error(call: Callable[[], object], name: str) -> None:
     assert caught.kind
     assert caught.name == name
     assert caught.reason
+    return caught
 
 
 def replay(reference: dict[tuple[str, int], str]) -> int:
