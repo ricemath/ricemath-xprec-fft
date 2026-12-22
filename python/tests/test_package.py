@@ -4,7 +4,6 @@ import doctest
 import importlib
 import inspect
 import math
-import random
 import re
 import struct
 import subprocess
@@ -135,12 +134,19 @@ class PackageTests(unittest.TestCase):
                 cov += c * s * (sr * sr - si * si)
             for got, want in zip(variance, [re, im, cov], strict=True):
                 assert abs(got - want) < 1e-14
-        rng = random.Random(713)
+        seed = 713
         _, predicted = api.convolve([2.0], [3.0], std_dev=(0.001, 0.002))
         polar = api.amplitude_phase_uncertainty(3 + 4j, [1e-6, 4e-6, 0])
         products, amplitudes, phases = [], [], []
         for _ in range(8000):
-            a, b = rng.gauss(0, 0.001), rng.gauss(0, 0.002)
+            # A fixed integer seed makes this Monte Carlo check repeatable.
+            seed = (1664525 * seed + 1013904223) % 2**32
+            u = (seed + 0.5) / 2**32
+            seed = (1664525 * seed + 1013904223) % 2**32
+            angle = 2 * math.pi * (seed + 0.5) / 2**32
+            radius = math.sqrt(-2 * math.log(u))
+            a = radius * math.cos(angle) * 0.001
+            b = radius * math.sin(angle) * 0.002
             products.append((2 + a) * (3 + b))
             amplitudes.append(math.hypot(3 + a, 4 + b))
             phases.append(math.atan2(4 + b, 3 + a))
