@@ -17,6 +17,7 @@ assert_eq!((x - DoubleDouble::ONE).hi(), 1e-20);
 ## Functions
 
 - type `DoubleDouble` with `+`, `-`, `*` and `/`
+- `fft`, `rfft`, `irfft`, `fft_u`, `rfft_u`, `fft_scratch_len`, `Direction`: Fourier transforms of any length, with variances of the outputs
 
 ## Limits
 
