@@ -35,3 +35,4 @@ Read `PLAN.md` first.
 4. `tools/gate.sh` must end with `GATE GREEN`. It needs no network.
 5. Do not publish, push or tag. Each language is a directory of this repository.
 6. Write documents in short, simple sentences (ASD-STE100).
+7. `wasm/` has no `unsafe` code and no `wasm-bindgen`. The gate builds it, checks the types of `wasm/js/` and replays the fixtures under Node. Its example `reference` makes the Rust bits that Node compares.
