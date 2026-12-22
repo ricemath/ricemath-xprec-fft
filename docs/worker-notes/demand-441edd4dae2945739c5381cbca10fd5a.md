@@ -1,0 +1,4 @@
+Read the project plan and permitted sources before changes.
+Fix the reported Python type and lint findings within the package scope.
+Use existing public symbols and tests to verify required coverage.
+Run the focused Python checks and the project gate before completion.
