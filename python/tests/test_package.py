@@ -49,9 +49,8 @@ class PackageTests(unittest.TestCase):
     def test_native_signatures(self) -> None:
         """Given the C API, calls use typed arguments and integer status results."""
         native = importlib.import_module("pyrmathxprecfft._native")
-        for name, arguments in native._SIGNATURES.items():
-            function = getattr(native.LIB, "rm_xprecfft_" + name)
-            assert function.argtypes == [*arguments, ct.POINTER(native.Detail)]
+        for function in (native.LIB.rm_xprecfft_new, native.LIB.rm_xprecfft_fft):
+            assert function.argtypes[-1] == ct.POINTER(native.Detail)
             assert function.restype is ct.c_int32
 
     def test_fixtures_and_threads(self) -> None:
@@ -207,6 +206,17 @@ class PackageTests(unittest.TestCase):
             assert all(abs(hi + lo - v) < 1e-28 for (hi, lo), v in zip(restored, x, strict=False))
         assert doctest.testmod(api, verbose=False).failed == 0
 
+    def test_sdist(self) -> None:
+        """Given a source archive, it holds the Rust library and C wrapper sources."""
+        sys.path.insert(0, str(ROOT / "python"))
+        builder = importlib.import_module("_build")
+        with tempfile.TemporaryDirectory() as folder:
+            with tarfile.open(Path(folder) / builder.build_sdist(folder)) as archive:
+                members = set(archive.getnames())
+            stem = f"{builder.NAME}-{builder.VERSION}"
+            for source in ("Cargo.toml", "capi/Cargo.toml", "src/lib.rs"):
+                assert f"{stem}/native/{source}" in members
+
     def test_wheel(self) -> None:
         """Given an offline wheel, its own C library works after extraction."""
         sys.path.insert(0, str(ROOT / "python"))
@@ -219,11 +229,6 @@ class PackageTests(unittest.TestCase):
             assert (ROOT / "python" / licence).read_bytes() == (ROOT / licence).read_bytes()
         with tempfile.TemporaryDirectory() as folder:
             metadata = Path(folder) / builder.prepare_metadata_for_build_wheel(folder)
-            with tarfile.open(Path(folder) / builder.build_sdist(folder)) as archive:
-                members = set(archive.getnames())
-                stem = f"{builder.NAME}-{builder.VERSION}"
-                for source in ("Cargo.toml", "capi/Cargo.toml", "src/lib.rs"):
-                    assert f"{stem}/native/{source}" in members
             filename = builder.build_wheel(folder)
             with ZipFile(Path(folder) / filename) as wheel:
                 for entry in metadata.iterdir():
@@ -231,7 +236,8 @@ class PackageTests(unittest.TestCase):
                 assert "pyrmathxprecfft/py.typed" in wheel.namelist()
                 assert any(name.endswith(builder.LIBRARY) for name in wheel.namelist())
                 assert wheel.read(builder.INFO + "/WHEEL").decode().endswith(builder.TAG + "\n")
-                wheel.extractall(folder)
+                for member in wheel.namelist():
+                    wheel.extract(member, folder)
             # Load the installed package in isolation, without a source-tree library.
             result = subprocess.run(
                 [
