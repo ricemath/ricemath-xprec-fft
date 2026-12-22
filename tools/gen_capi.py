@@ -23,7 +23,7 @@ TYPES = {
 
 def c_type(rust_type: str) -> str:
     """Translate the finite set of types in this boundary."""
-    for prefix, qualifier in [("*const ", "const "), ("*mut ", "")]:
+    for prefix, qualifier in (("*const ", "const "), ("*mut ", "")):
         if rust_type.startswith(prefix):
             return qualifier + TYPES[rust_type[len(prefix) :]] + " *"
     return TYPES[rust_type]

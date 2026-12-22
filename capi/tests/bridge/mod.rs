@@ -1,7 +1,5 @@
 //! Compare every C call with the Rust call, including each fixture input.
-use ricemath_xprec_fft::{
-    self as rust, ComplexDouble, ComplexVariance, Direction, DoubleDouble, Error,
-};
+use crate::rust::{self, ComplexDouble, ComplexVariance, Direction, DoubleDouble, Error};
 use ricemath_xprec_fft_capi as c;
 #[cfg(test)]
 fn bits<T: Copy>(values: &[T]) -> Vec<u8> {
@@ -44,18 +42,8 @@ pub(crate) fn fft(
 ) -> Result<(), Error> {
     let mut actual = out.to_vec();
     let before = bits(&actual);
-    let mut work = vec![
-        ComplexDouble {
-            re: DoubleDouble::ZERO,
-            im: DoubleDouble::ZERO
-        };
-        scratch.len() + 2 * out.len()
-    ];
-    let mut detail = c::Detail {
-        kind: 0,
-        name: [0; 32],
-        reason: [0; 128],
-    };
+    let mut work = work_buffer(scratch.len() + 2 * out.len());
+    let mut detail = empty_detail();
     // SAFETY: Owned initialized buffers are aligned, disjoint, and sized by the pointers.
     let status = unsafe {
         c::rm_xprecfft_fft(
@@ -91,18 +79,8 @@ pub(crate) fn rfft(
 ) -> Result<(), Error> {
     let mut actual = out.to_vec();
     let before = bits(&actual);
-    let mut work = vec![
-        ComplexDouble {
-            re: DoubleDouble::ZERO,
-            im: DoubleDouble::ZERO
-        };
-        scratch.len() + 2 * out.len()
-    ];
-    let mut detail = c::Detail {
-        kind: 0,
-        name: [0; 32],
-        reason: [0; 128],
-    };
+    let mut work = work_buffer(scratch.len() + 2 * out.len());
+    let mut detail = empty_detail();
     // SAFETY: Owned initialized buffers are aligned, disjoint, and sized by the pointers.
     let status = unsafe {
         c::rm_xprecfft_rfft(
@@ -133,18 +111,8 @@ pub(crate) fn irfft(
 ) -> Result<(), Error> {
     let mut actual = out.to_vec();
     let before = bits(&actual);
-    let mut work = vec![
-        ComplexDouble {
-            re: DoubleDouble::ZERO,
-            im: DoubleDouble::ZERO
-        };
-        scratch.len() + 2 * out.len()
-    ];
-    let mut detail = c::Detail {
-        kind: 0,
-        name: [0; 32],
-        reason: [0; 128],
-    };
+    let mut work = work_buffer(scratch.len() + 2 * out.len());
+    let mut detail = empty_detail();
     // SAFETY: Owned initialized buffers are aligned, disjoint, and sized by the pointers.
     let status = unsafe {
         c::rm_xprecfft_irfft(
@@ -180,18 +148,8 @@ pub(crate) fn fft_u(
     let mut actual_variance = variance.to_vec();
     let before = bits(&actual);
     let variance_before = bits(&actual_variance);
-    let mut work = vec![
-        ComplexDouble {
-            re: DoubleDouble::ZERO,
-            im: DoubleDouble::ZERO
-        };
-        scratch.len() + 2 * out.len()
-    ];
-    let mut detail = c::Detail {
-        kind: 0,
-        name: [0; 32],
-        reason: [0; 128],
-    };
+    let mut work = work_buffer(scratch.len() + 2 * out.len());
+    let mut detail = empty_detail();
     // SAFETY: Owned initialized buffers are aligned, disjoint, and sized by the pointers.
     let status = unsafe {
         c::rm_xprecfft_fft_u(
@@ -237,18 +195,8 @@ pub(crate) fn rfft_u(
     let mut actual_variance = variance.to_vec();
     let before = bits(&actual);
     let variance_before = bits(&actual_variance);
-    let mut work = vec![
-        ComplexDouble {
-            re: DoubleDouble::ZERO,
-            im: DoubleDouble::ZERO
-        };
-        scratch.len() + 2 * out.len()
-    ];
-    let mut detail = c::Detail {
-        kind: 0,
-        name: [0; 32],
-        reason: [0; 128],
-    };
+    let mut work = work_buffer(scratch.len() + 2 * out.len());
+    let mut detail = empty_detail();
     // SAFETY: Owned initialized buffers are aligned, disjoint, and sized by the pointers.
     let status = unsafe {
         c::rm_xprecfft_rfft_u(
@@ -286,18 +234,8 @@ pub(crate) fn convolve(
 ) -> Result<(), Error> {
     let mut actual = out.to_vec();
     let before = bits(&actual);
-    let mut work = vec![
-        ComplexDouble {
-            re: DoubleDouble::ZERO,
-            im: DoubleDouble::ZERO
-        };
-        scratch.len() + 2 * out.len()
-    ];
-    let mut detail = c::Detail {
-        kind: 0,
-        name: [0; 32],
-        reason: [0; 128],
-    };
+    let mut work = work_buffer(scratch.len() + 2 * out.len());
+    let mut detail = empty_detail();
     // SAFETY: Owned initialized buffers are aligned, disjoint, and sized by the pointers.
     let status = unsafe {
         c::rm_xprecfft_convolve(
@@ -336,18 +274,8 @@ pub(crate) fn convolve_u(
     let mut actual_variance = variance.to_vec();
     let before = bits(&actual);
     let variance_before = bits(&actual_variance);
-    let mut work = vec![
-        ComplexDouble {
-            re: DoubleDouble::ZERO,
-            im: DoubleDouble::ZERO
-        };
-        scratch.len() + 2 * out.len()
-    ];
-    let mut detail = c::Detail {
-        kind: 0,
-        name: [0; 32],
-        reason: [0; 128],
-    };
+    let mut work = work_buffer(scratch.len() + 2 * out.len());
+    let mut detail = empty_detail();
     // SAFETY: Owned initialized buffers are aligned, disjoint, and sized by the pointers.
     let status = unsafe {
         c::rm_xprecfft_convolve_u(
@@ -390,18 +318,8 @@ pub(crate) fn czt(
 ) -> Result<(), Error> {
     let mut actual = out.to_vec();
     let before = bits(&actual);
-    let mut work = vec![
-        ComplexDouble {
-            re: DoubleDouble::ZERO,
-            im: DoubleDouble::ZERO
-        };
-        scratch.len() + 2 * out.len()
-    ];
-    let mut detail = c::Detail {
-        kind: 0,
-        name: [0; 32],
-        reason: [0; 128],
-    };
+    let mut work = work_buffer(scratch.len() + 2 * out.len());
+    let mut detail = empty_detail();
     // SAFETY: Owned initialized buffers are aligned, disjoint, and sized by the pointers.
     let status = unsafe {
         c::rm_xprecfft_czt(
@@ -440,18 +358,8 @@ pub(crate) fn czt_u(
     let mut actual_variance = variance.to_vec();
     let before = bits(&actual);
     let variance_before = bits(&actual_variance);
-    let mut work = vec![
-        ComplexDouble {
-            re: DoubleDouble::ZERO,
-            im: DoubleDouble::ZERO
-        };
-        scratch.len() + 2 * out.len()
-    ];
-    let mut detail = c::Detail {
-        kind: 0,
-        name: [0; 32],
-        reason: [0; 128],
-    };
+    let mut work = work_buffer(scratch.len() + 2 * out.len());
+    let mut detail = empty_detail();
     // SAFETY: Owned initialized buffers are aligned, disjoint, and sized by the pointers.
     let status = unsafe {
         c::rm_xprecfft_czt_u(
@@ -491,19 +399,9 @@ pub(crate) fn deconvolve(
 ) -> Result<f64, Error> {
     let mut actual = out.to_vec();
     let before = bits(&actual);
-    let mut work = vec![
-        ComplexDouble {
-            re: DoubleDouble::ZERO,
-            im: DoubleDouble::ZERO
-        };
-        scratch.len() + 2 * out.len()
-    ];
+    let mut work = work_buffer(scratch.len() + 2 * out.len());
     let mut factor = -123.0;
-    let mut detail = c::Detail {
-        kind: 0,
-        name: [0; 32],
-        reason: [0; 128],
-    };
+    let mut detail = empty_detail();
     // SAFETY: Owned initialized buffers are aligned, disjoint, and sized by the pointers.
     let status = unsafe {
         c::rm_xprecfft_deconvolve(
@@ -544,19 +442,9 @@ pub(crate) fn deconvolve_u(
     let mut actual_variance = variance.to_vec();
     let before = bits(&actual);
     let variance_before = bits(&actual_variance);
-    let mut work = vec![
-        ComplexDouble {
-            re: DoubleDouble::ZERO,
-            im: DoubleDouble::ZERO
-        };
-        scratch.len() + 2 * out.len()
-    ];
+    let mut work = work_buffer(scratch.len() + 2 * out.len());
     let mut factor = -123.0;
-    let mut detail = c::Detail {
-        kind: 0,
-        name: [0; 32],
-        reason: [0; 128],
-    };
+    let mut detail = empty_detail();
     // SAFETY: Owned initialized buffers are aligned, disjoint, and sized by the pointers.
     let status = unsafe {
         c::rm_xprecfft_deconvolve_u(
@@ -588,4 +476,14 @@ pub(crate) fn deconvolve_u(
         assert_eq!(factor.to_bits(), (-123.0_f64).to_bits());
     }
     result
+}
+
+#[cfg(test)]
+fn work_buffer(len: usize) -> Vec<ComplexDouble> {
+    vec![ComplexDouble { re: DoubleDouble::ZERO, im: DoubleDouble::ZERO }; len]
+}
+
+#[cfg(test)]
+fn empty_detail() -> c::Detail {
+    c::Detail { kind: 0, name: [0; 32], reason: [0; 128] }
 }
