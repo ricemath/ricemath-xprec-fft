@@ -15,3 +15,4 @@ Full project gate exited zero with GATE GREEN. Offline source-archive to wheel b
 The offline pip wheel command succeeds. Final metadata tests check the Cargo version, Python minimum, empty dependencies and both licences. No external source or network fetch was used.
 Final gate package stage passes: 7 tests in 0.414 seconds; strict Ruff passes; mypy reports not installed. The offline pip build created the platform wheel successfully.
 Kept generated native binaries under target/ instead of in the source package. The gate now stages the Python package there. The wheel still includes its native library. Rechecking this final gate staging change.
+The native library is generated only under target/ and inside wheels. Rust source files, fixtures and the Rust API are unchanged. Awaiting the final gate result after the staging change.
