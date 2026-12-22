@@ -8,3 +8,4 @@ Coverage passes. Added fixture and uncertainty bit replay, concurrent calls, err
 Rust transform and uncertainty bit comparisons pass, including four threads. The wheel test needed its user page; added the page with every function and error rules. Finishing strict lint and gate integration.
 The focused package suite passes in under one second. Added offline gate integration. Next: check the full gate and improve scalar fixture coverage.
 All scalar fixtures pass at the Rust error bounds. All transform fixtures and uncertainty bit comparisons pass. Full gate is running; fixed the wheel subprocess lint with a fixed command and temporary working directory.
+Strict Ruff now passes. The full gate was restarted after the lint fix. Added explicit ctypes field annotations for static type checks.

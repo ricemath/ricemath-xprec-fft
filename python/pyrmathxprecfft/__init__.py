@@ -57,7 +57,12 @@ def _integer(value: int, name: str, bits: int = ct.sizeof(ct.c_size_t) * 8) -> i
     return value
 
 
-def _dd(value: Real, name: str = "value") -> _n.Double:
+def _dd(value: Complex, name: str = "value") -> _n.Double:
+    if isinstance(value, complex):
+        if value.imag != 0.0:
+            msg = "invalid_input"
+            raise XprecFftError(msg, name, "must be real")
+        value = value.real
     if isinstance(value, (int, float, Fraction)):
         hi = float(value)
         lo = float(value - Fraction(hi)) if isinstance(value, Fraction) else 0.0
@@ -141,7 +146,7 @@ def _transform(
     if std_dev is not None:
         args.extend([variance, count])
     _call(name + ("_u" if std_dev is not None else ""), *args, scratch, work)
-    values = [_real(v) for v in output] if inverse else [_complex(v) for v in output]
+    values = [_real(v) if isinstance(v, _n.Double) else _complex(v) for v in output]
     if std_dev is None:
         return values
     return values, [[v.re, v.im, v.cov] for v in variance]

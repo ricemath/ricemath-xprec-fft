@@ -10,36 +10,50 @@ from pathlib import Path
 class Double(ct.Structure):
     """A double-double value."""
 
+    hi: float
+    lo: float
     _fields_ = [("hi", ct.c_double), ("lo", ct.c_double)]
 
 
 class Complex(ct.Structure):
     """A complex double-double value."""
 
+    re: Double
+    im: Double
     _fields_ = [("re", Double), ("im", Double)]
 
 
 class Variance(ct.Structure):
     """Real and imaginary variances and their covariance."""
 
+    re: float
+    im: float
+    cov: float
     _fields_ = [("re", ct.c_double), ("im", ct.c_double), ("cov", ct.c_double)]
 
 
 class StdDev(ct.Structure):
     """Real and imaginary standard uncertainties."""
 
+    re: float
+    im: float
     _fields_ = [("re", ct.c_double), ("im", ct.c_double)]
 
 
 class Detail(ct.Structure):
     """An error with its argument and rule."""
 
+    kind: int
+    name: bytes
+    reason: bytes
     _fields_ = [("kind", ct.c_int32), ("name", ct.c_char * 32), ("reason", ct.c_char * 128)]
 
 
 class Polar(ct.Structure):
     """Amplitude and phase standard uncertainties."""
 
+    amplitude: float
+    phase: float
     _fields_ = [("amplitude", ct.c_double), ("phase", ct.c_double)]
 
 
