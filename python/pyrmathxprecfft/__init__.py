@@ -48,9 +48,11 @@ def _call(name: str, *args: object) -> None:
 
 def _integer(value: int, name: str, bits: int = ct.sizeof(ct.c_size_t) * 8) -> int:
     if not isinstance(value, int) or isinstance(value, bool) or value < 0:
-        raise XprecFftError("invalid_input", name, "must be a nonnegative integer")
+        msg = "invalid_input"
+        raise XprecFftError(msg, name, "must be a nonnegative integer")
     if value >= 1 << bits:
-        raise XprecFftOverflowError("overflow", name, "the value does not fit")
+        msg = "overflow"
+        raise XprecFftOverflowError(msg, name, "the value does not fit")
     return value
 
 
@@ -60,7 +62,8 @@ def _dd(value: Real, name: str = "value") -> _n.Double:
         lo = float(value - Fraction(hi)) if isinstance(value, Fraction) else 0.0
         return _n.Double(hi, lo)
     if len(value) != 2:
-        raise XprecFftError("length", name, "a real value needs hi and lo")
+        msg = "length"
+        raise XprecFftError(msg, name, "a real value needs hi and lo")
     return _n.Double(*value)
 
 
@@ -70,7 +73,8 @@ def _cx(value: Complex, name: str = "value") -> _n.Complex:
     if isinstance(value, (int, float, Fraction)):
         return _n.Complex(_dd(value), _dd(0.0))
     if len(value) != 4:
-        raise XprecFftError("length", name, "a complex value needs four components")
+        msg = "length"
+        raise XprecFftError(msg, name, "a complex value needs four components")
     return _n.Complex(_n.Double(*value[:2]), _n.Double(*value[2:]))
 
 
@@ -93,7 +97,8 @@ def _std(value: ComplexStandard, *, real: bool = False) -> ct.Array[_n.StdDev]:
             elif len(item) == 2:
                 pairs.append((float(item[0]), float(item[1])))
             else:
-                raise XprecFftError("length", "std_dev", "a complex uncertainty needs two values")
+                msg = "length"
+                raise XprecFftError(msg, "std_dev", "a complex uncertainty needs two values")
     return (_n.StdDev * len(pairs))(*(_n.StdDev(*pair) for pair in pairs))
 
 
@@ -142,7 +147,8 @@ def fft(x: Sequence[Complex], direction: int = -1,
     [[1.0, 0.0, 0.0, 0.0], [1.0, 0.0, 0.0, 0.0]]
     """
     if direction not in (-1, 1):
-        raise XprecFftError("invalid_input", "direction", "must be -1 or 1")
+        msg = "invalid_input"
+        raise XprecFftError(msg, "direction", "must be -1 or 1")
     return _transform("fft", x, len(x), _length("fft", len(x)), [direction], std_dev)
 
 
@@ -221,7 +227,8 @@ def _products(name: str, a: Sequence[Real], b: Sequence[Real],
     args: list[object] = [aa, len(a), bb, len(b)]
     if std_dev is not None:
         if len(std_dev) != 2:
-            raise XprecFftError("length", "std_dev", "needs uncertainties for a and b")
+            msg = "length"
+            raise XprecFftError(msg, "std_dev", "needs uncertainties for a and b")
         sa, sb = (_standard(v) for v in std_dev)
         args.extend([sa, len(sa), sb, len(sb)])
     args.extend([out, count])
@@ -452,7 +459,8 @@ def amplitude_phase_uncertainty(value: Complex, variance: Sequence[float]) -> li
     [0.0, 0.0]
     """
     if len(variance) != 3:
-        raise XprecFftError("length", "variance", "needs three components")
+        msg = "length"
+        raise XprecFftError(msg, "variance", "needs three components")
     out = _n.Polar()
     _call("amplitude_phase_uncertainty", _cx(value), _n.Variance(*variance), ct.byref(out))
     return [out.amplitude, out.phase]

@@ -57,7 +57,8 @@ def build_wheel(wheel_directory: str, config_settings: dict[str, object] | None 
     del config_settings, metadata_directory
     cargo = shutil.which("cargo")
     if cargo is None:
-        raise RuntimeError("cargo is required to build the C library")
+        msg = "cargo is required to build the C library"
+        raise RuntimeError(msg)
     subprocess.run([cargo, "build", "--offline", "--locked", "-j", "2", "--release",
                     "-p", "ricemath-xprec-fft-capi"], cwd=ROOT, check=True)
     target = Path(os.environ.get("CARGO_TARGET_DIR", str(ROOT / "target")))

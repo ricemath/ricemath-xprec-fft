@@ -1,17 +1,17 @@
 """Check the Python interface against Rust and the generated fixtures."""
-import importlib
 import doctest
+import importlib
+import inspect
+import re
 import struct
+import sys
+import tempfile
+import unittest
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from fractions import Fraction
-import sys
-from zipfile import ZipFile
-import tempfile
-import inspect
 from pathlib import Path
-import re
-import unittest
+from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -24,7 +24,7 @@ class PackageTests(unittest.TestCase):
         api = importlib.import_module("pyrmathxprecfft")
         names = set()
         for path in (ROOT / "src").glob("*.rs"):
-            names.update(re.findall(r"^\s*pub (?:const )?fn (\w+)", path.read_text(), re.M))
+            names.update(re.findall(r"^\s*pub (?:const )?fn (\w+)", path.read_text(), re.MULTILINE))
         names.update(["add", "sub", "mul", "div", "neg"])
         for rust in names:
             name = rust.removesuffix("_u")
@@ -108,13 +108,14 @@ class PackageTests(unittest.TestCase):
             raise AssertionError
         assert api.new(1, 0) == [1, 0]
         assert api.from_float(1) == [1, 0]
-        assert api.hi(1) == 1 and api.lo(1) == 0
+        assert api.hi(1) == 1
+        assert api.lo(1) == 0
         assert api.is_finite(float("inf")) is False
         assert api.sub(api.add(Fraction(1, 1) + Fraction(1, 2**80), -1), 0)[0] == 2**-80
         for n in [1, 2, 5, 6, 8]:
             x = list(range(n))
             restored = api.irfft(api.rfft(x), n)
-            assert all(abs(hi + lo - v) < 1e-28 for (hi, lo), v in zip(restored, x))
+            assert all(abs(hi + lo - v) < 1e-28 for (hi, lo), v in zip(restored, x, strict=False))
         assert doctest.testmod(api).failed == 0
 
     def test_wheel(self) -> None:
@@ -131,8 +132,8 @@ class PackageTests(unittest.TestCase):
             # Load the installed package in isolation, without a source-tree library.
             import subprocess
             command = [sys.executable, "-I", "-c",
-                       "import sys; sys.path.insert(0, sys.argv[1]); "
-                       "import pyrmathxprecfft as p; assert p.convolve([1], [2]) == [[2, 0]]",
+                       ("import sys; sys.path.insert(0, sys.argv[1]); "
+                       "import pyrmathxprecfft as p; assert p.convolve([1], [2]) == [[2, 0]]"),
                        folder]
             result = subprocess.run(command, check=False, capture_output=True, text=True)
             assert result.returncode == 0, result.stderr
