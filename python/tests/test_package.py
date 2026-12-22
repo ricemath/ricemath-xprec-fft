@@ -3,6 +3,8 @@
 import doctest
 import importlib
 import inspect
+import math
+import random
 import re
 import struct
 import subprocess
@@ -116,6 +118,38 @@ class PackageTests(unittest.TestCase):
                 assert abs(gap) <= limit, (name, args)
             checked += 1
         assert checked >= 470
+
+    def test_uncertainty_direct_sum_and_monte_carlo(self) -> None:
+        """Given independent errors, direct sums and seeded samples verify propagation."""
+        api = importlib.import_module("pyrmathxprecfft")
+        n = 7
+        standard = [[sd(i), sd(i + 3)] for i in range(n)]
+        _, variances = api.fft([0j] * n, std_dev=standard)
+        for k, variance in enumerate(variances):
+            re = im = cov = 0.0
+            for j, (sr, si) in enumerate(standard):
+                angle = -2 * math.pi * j * k / n
+                c, s = math.cos(angle), math.sin(angle)
+                re += c * c * sr * sr + s * s * si * si
+                im += s * s * sr * sr + c * c * si * si
+                cov += c * s * (sr * sr - si * si)
+            for got, want in zip(variance, [re, im, cov], strict=True):
+                assert abs(got - want) < 1e-14
+        rng = random.Random(713)
+        _, predicted = api.convolve([2.0], [3.0], std_dev=(0.001, 0.002))
+        polar = api.amplitude_phase_uncertainty(3 + 4j, [1e-6, 4e-6, 0])
+        products, amplitudes, phases = [], [], []
+        for _ in range(8000):
+            a, b = rng.gauss(0, 0.001), rng.gauss(0, 0.002)
+            products.append((2 + a) * (3 + b))
+            amplitudes.append(math.hypot(3 + a, 4 + b))
+            phases.append(math.atan2(4 + b, 3 + a))
+        for values, expected in zip(
+            [products, amplitudes, phases], [predicted[0], *polar], strict=True
+        ):
+            mean = sum(values) / len(values)
+            observed = (sum((v - mean) ** 2 for v in values) / len(values)) ** 0.5
+            assert abs(observed / expected - 1) < 0.04
 
     def test_errors_and_examples(self) -> None:
         """Given rejected inputs, exceptions expose kind, name and reason."""
