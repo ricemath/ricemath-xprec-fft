@@ -1,4 +1,5 @@
 """Build a platform wheel with the C library, using only offline tools."""
+
 from __future__ import annotations
 
 import base64
@@ -16,8 +17,11 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE / "native" if (HERE / "native").is_dir() else HERE.parent
-VERSION = next(line.split('"')[1] for line in (ROOT / "Cargo.toml").read_text().splitlines()
-               if line.startswith("version = "))
+VERSION = next(
+    line.split('"')[1]
+    for line in (ROOT / "Cargo.toml").read_text().splitlines()
+    if line.startswith("version = ")
+)
 NAME = "pyrmathxprecfft"
 INFO = f"{NAME}-{VERSION}.dist-info"
 TAG = "py3-none-" + sysconfig.get_platform().replace("-", "_").replace(".", "_")
@@ -27,21 +31,24 @@ LIBRARY = ("" if sys.platform == "win32" else "lib") + "ricemath_xprec_fft_capi"
 
 def _metadata() -> dict[str, bytes]:
     return {
-        "METADATA": (f"Metadata-Version: 2.1\nName: {NAME}\nVersion: {VERSION}\n"
-                     "Summary: Double-double transforms with uncertainties\n"
-                     "Requires-Python: >=3.10\nLicense: MIT OR Apache-2.0\n"
-                     "License-File: LICENSE-MIT\nLicense-File: LICENSE-APACHE\n"
-                     "Description-Content-Type: text/markdown\n\n"
-                     + (HERE / "README.md").read_text()).encode(),
-        "WHEEL": ("Wheel-Version: 1.0\nGenerator: pyrmathxprecfft\n"
-                  f"Root-Is-Purelib: false\nTag: {TAG}\n").encode(),
+        "METADATA": (
+            f"Metadata-Version: 2.1\nName: {NAME}\nVersion: {VERSION}\n"
+            "Summary: Double-double transforms with uncertainties\n"
+            "Requires-Python: >=3.10\nLicense: MIT OR Apache-2.0\n"
+            "License-File: LICENSE-MIT\nLicense-File: LICENSE-APACHE\n"
+            "Description-Content-Type: text/markdown\n\n" + (HERE / "README.md").read_text()
+        ).encode(),
+        "WHEEL": (
+            f"Wheel-Version: 1.0\nGenerator: pyrmathxprecfft\nRoot-Is-Purelib: false\nTag: {TAG}\n"
+        ).encode(),
         "LICENSE-MIT": (HERE / "LICENSE-MIT").read_bytes(),
         "LICENSE-APACHE": (HERE / "LICENSE-APACHE").read_bytes(),
     }
 
 
-def prepare_metadata_for_build_wheel(metadata_directory: str,
-                                     config_settings: dict[str, object] | None = None) -> str:
+def prepare_metadata_for_build_wheel(
+    metadata_directory: str, config_settings: dict[str, object] | None = None
+) -> str:
     """Write metadata without loading or building the library."""
     del config_settings
     directory = Path(metadata_directory) / INFO
@@ -51,21 +58,40 @@ def prepare_metadata_for_build_wheel(metadata_directory: str,
     return INFO
 
 
-def build_wheel(wheel_directory: str, config_settings: dict[str, object] | None = None,
-                metadata_directory: str | None = None) -> str:
+def build_wheel(
+    wheel_directory: str,
+    config_settings: dict[str, object] | None = None,
+    metadata_directory: str | None = None,
+) -> str:
     """Build the C library offline and include it in a platform wheel."""
     del config_settings, metadata_directory
     cargo = shutil.which("cargo")
     if cargo is None:
         msg = "cargo is required to build the C library"
         raise RuntimeError(msg)
-    subprocess.run([cargo, "build", "--offline", "--locked", "-j", "2", "--release",
-                    "-p", "ricemath-xprec-fft-capi"], cwd=ROOT, check=True)
+    subprocess.run(
+        [
+            cargo,
+            "build",
+            "--offline",
+            "--locked",
+            "-j",
+            "2",
+            "--release",
+            "-p",
+            "ricemath-xprec-fft-capi",
+        ],
+        cwd=ROOT,
+        check=True,
+    )
     target = Path(os.environ.get("CARGO_TARGET_DIR", str(ROOT / "target")))
     if not target.is_absolute():
         target = ROOT / target
-    entries = {f"{NAME}/{p.name}": p.read_bytes() for p in (HERE / NAME).iterdir()
-               if p.suffix == ".py" or p.name == "py.typed"}
+    entries = {
+        f"{NAME}/{p.name}": p.read_bytes()
+        for p in (HERE / NAME).iterdir()
+        if p.suffix == ".py" or p.name == "py.typed"
+    }
     entries[f"{NAME}/{LIBRARY}"] = (target / "release" / LIBRARY).read_bytes()
     entries.update({f"{INFO}/{name}": data for name, data in _metadata().items()})
     records = io.StringIO(newline="")
@@ -91,8 +117,10 @@ def build_sdist(sdist_directory: str, config_settings: dict[str, object] | None 
     Path(sdist_directory).mkdir(parents=True, exist_ok=True)
     with tarfile.open(Path(sdist_directory) / filename, "w:gz") as archive:
         for path in HERE.rglob("*"):
-            if path.is_file() and (path.suffix in {".py", ".toml", ".md"}
-                                   or path.name in {"py.typed", "LICENSE-MIT", "LICENSE-APACHE"}):
+            if path.is_file() and (
+                path.suffix in {".py", ".toml", ".md"}
+                or path.name in {"py.typed", "LICENSE-MIT", "LICENSE-APACHE"}
+            ):
                 if "native" not in path.relative_to(HERE).parts:
                     archive.add(path, f"{stem}/{path.relative_to(HERE)}")
         for name in ["Cargo.toml", "Cargo.lock", "LICENSE-MIT", "LICENSE-APACHE"]:

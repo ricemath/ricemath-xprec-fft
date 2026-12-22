@@ -1,13 +1,16 @@
 """Check the Python interface against Rust and the generated fixtures."""
+
 import doctest
 import importlib
 import inspect
 import re
 import struct
+import subprocess
 import sys
 import tempfile
 import unittest
 from collections import defaultdict
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from fractions import Fraction
 from pathlib import Path
@@ -60,9 +63,11 @@ class PackageTests(unittest.TestCase):
             assert bits(flat(value) + flat(variance)) == reference["rfft_u", n]
             value, variance = api.czt(x, 0.125, 0.0625, 7, std_dev=std)
             assert bits(flat(value) + flat(variance)) == reference["czt_u", n]
-            for call in [lambda: api.fft(x, std_dev=[[-1, 0]]),
-                         lambda: api.rfft(real, std_dev=[float("nan")]),
-                         lambda: api.czt(x, 0, 0.25, 7, std_dev=[[float("inf"), 0]])]:
+            for call in [
+                lambda x=x: api.fft(x, std_dev=[[-1, 0]]),
+                lambda real=real: api.rfft(real, std_dev=[float("nan")]),
+                lambda x=x: api.czt(x, 0, 0.25, 7, std_dev=[[float("inf"), 0]]),
+            ]:
                 expect_error(call, "std_dev")
             value, variance = api.fft(x, std_dev=0.0)
             assert bits(flat(value)) == bits(flat(api.fft(x)))
@@ -72,40 +77,38 @@ class PackageTests(unittest.TestCase):
         value, standard = api.convolve(a, b, std_dev=([sd(i) for i in range(5)], 0.0625))
         expected = floats(reference["convolve_u", 0])
         assert bits(flat(value)) == bits(expected[:14])
-        assert bits(standard) == bits([v ** 0.5 for v in expected[14:]])
+        assert bits(standard) == bits([v**0.5 for v in expected[14:]])
         assert bits(flat(value)) == bits(flat(api.convolve(a, b)))
         y = [sample(i, 5) for i in range(6)]
         h = [4, 1, 0, 0, 0, 1]
         value, factor, standard = api.deconvolve(y, h, std_dev=[sd(i) for i in range(6)])
         expected = floats(reference["deconvolve_u", 0])
         assert bits(flat(value)) == bits(expected[:12])
-        assert bits(standard) == bits([v ** 0.5 for v in expected[12:18]])
+        assert bits(standard) == bits([v**0.5 for v in expected[12:18]])
         assert bits([factor]) == bits(expected[18:])
         expect_error(lambda: api.deconvolve(y, h, std_dev=-1), "std_dev")
         expect_error(lambda: api.convolve(a, b, std_dev=([-1], 0)), "std_dev_a")
         expect_error(lambda: api.convolve(a, b, std_dev=(0, [-1])), "std_dev_b")
-        for result in [api.convolve(a, b, std_dev=(0, 0))[1],
-                       api.deconvolve(y, h, std_dev=0)[2]]:
+        for result in [api.convolve(a, b, std_dev=(0, 0))[1], api.deconvolve(y, h, std_dev=0)[2]]:
             assert all(v == 0 for v in result)
 
     def test_errors_and_examples(self) -> None:
         """Given rejected inputs, exceptions expose kind, name and reason."""
         api = importlib.import_module("pyrmathxprecfft")
-        for call, name in [(lambda: api.fft([complex(float("nan"), 0)]), "x"),
-                           (lambda: api.fft([1j], direction=3), "direction"),
-                           (lambda: api.unit(0, 0), "n"),
-                           (lambda: api.fft([[1, 2, 3]]), "x"),
-                           (lambda: api.amplitude_phase_uncertainty(0j, [1, 1, 0]), "value")]:
+        for call, name in [
+            (lambda: api.fft([complex(float("nan"), 0)]), "x"),
+            (lambda: api.fft([1j], direction=3), "direction"),
+            (lambda: api.unit(0, 0), "n"),
+            (lambda: api.fft([[1, 2, 3]]), "x"),
+            (lambda: api.amplitude_phase_uncertainty(0j, [1, 1, 0]), "value"),
+        ]:
             expect_error(call, name)
         for n in [-1, 2**100]:
             expect_error(lambda n=n: api.fft_scratch_len(n), "n")
-        try:
+        with self.assertRaises(api.XprecFftOverflowError) as caught:
             api.unit(2**64, 1)
-        except api.XprecFftOverflowError as error:
-            assert isinstance(error, OverflowError)
-            assert error.kind == "overflow"
-        else:
-            raise AssertionError
+        assert isinstance(caught.exception, OverflowError)
+        assert caught.exception.kind == "overflow"
         assert api.new(1, 0) == [1, 0]
         assert api.from_float(1) == [1, 0]
         assert api.hi(1) == 1
@@ -116,7 +119,7 @@ class PackageTests(unittest.TestCase):
             x = list(range(n))
             restored = api.irfft(api.rfft(x), n)
             assert all(abs(hi + lo - v) < 1e-28 for (hi, lo), v in zip(restored, x, strict=False))
-        assert doctest.testmod(api).failed == 0
+        assert doctest.testmod(api, verbose=False).failed == 0
 
     def test_wheel(self) -> None:
         """Given an offline wheel, its own C library works after extraction."""
@@ -130,19 +133,29 @@ class PackageTests(unittest.TestCase):
                 assert wheel.read(builder.INFO + "/WHEEL").decode().endswith(builder.TAG + "\n")
                 wheel.extractall(folder)
             # Load the installed package in isolation, without a source-tree library.
-            import subprocess
-            command = [sys.executable, "-I", "-c",
-                       ("import sys; sys.path.insert(0, sys.argv[1]); "
-                       "import pyrmathxprecfft as p; assert p.convolve([1], [2]) == [[2, 0]]"),
-                       folder]
+            command = [
+                sys.executable,
+                "-I",
+                "-c",
+                (
+                    "import sys; sys.path.insert(0, sys.argv[1]); "
+                    "import pyrmathxprecfft as p; assert p.convolve([1], [2]) == [[2, 0]]"
+                ),
+                folder,
+            ]
             result = subprocess.run(command, check=False, capture_output=True, text=True)
             assert result.returncode == 0, result.stderr
 
 
 def read_reference() -> dict[tuple[str, int], str]:
     """Read indexed results from the Rust reference program."""
-    return {(name, int(index)): value for name, index, value in
-            (line.split("\t") for line in (ROOT / "target/python-reference.txt").read_text().splitlines())}
+    return {
+        (name, int(index)): value
+        for name, index, value in (
+            line.split("\t")
+            for line in (ROOT / "target/python-reference.txt").read_text().splitlines()
+        )
+    }
 
 
 def bits(values: list[float]) -> str:
@@ -170,16 +183,19 @@ def sd(i: int) -> float:
     return ((i * 5 + 3) % 7) / 16
 
 
-def expect_error(call, name: str) -> None:
+def expect_error(call: Callable[[], object], name: str) -> None:
     """Check that a rejected input retains the argument and the rule."""
     api = importlib.import_module("pyrmathxprecfft")
     try:
         call()
     except api.XprecFftError as error:
-        assert isinstance(error, ValueError)
-        assert error.kind and error.name == name and error.reason, str(error)
+        caught = error
     else:
         raise AssertionError(name)
+    assert isinstance(caught, ValueError)
+    assert caught.kind
+    assert caught.name == name
+    assert caught.reason
 
 
 def replay(reference: dict[tuple[str, int], str]) -> int:
@@ -189,9 +205,11 @@ def replay(reference: dict[tuple[str, int], str]) -> int:
     for line in (ROOT / "tests/fixtures/values.tsv").read_text().splitlines()[2:]:
         name, arguments, _, _, _ = line.split("\t")
         args = arguments.split(";")
+
         def nums(text: str, width: int) -> list[list[float]]:
             values = [float(v) for v in text.split(",")]
-            return [values[i:i + width] for i in range(0, len(values), width)]
+            return [values[i : i + width] for i in range(0, len(values), width)]
+
         if name == "dft":
             result = api.fft(nums(args[1], 4), int(args[0]))
         elif name == "rfft":

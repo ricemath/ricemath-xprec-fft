@@ -1,4 +1,5 @@
 """Private, typed layouts for the C interface."""
+
 from __future__ import annotations
 
 import ctypes as ct
@@ -52,25 +53,29 @@ V = ct.POINTER(Variance)
 S = ct.POINTER(StdDev)
 F = ct.POINTER(ct.c_double)
 Z = ct.c_size_t
-I = ct.c_int32
+INT = ct.c_int32
 
 _SIGNATURES = {
     "new": [ct.c_double, ct.c_double, D],
     "from": [ct.c_double, D],
-    "hi": [Double, F], "lo": [Double, F],
-    "is_finite": [Double, ct.POINTER(I)],
-    "add": [Double, Double, D], "sub": [Double, Double, D],
-    "mul": [Double, Double, D], "div": [Double, Double, D],
-    "neg": [Double, D], "sqrt": [Double, D],
+    "hi": [Double, F],
+    "lo": [Double, F],
+    "is_finite": [Double, ct.POINTER(INT)],
+    "add": [Double, Double, D],
+    "sub": [Double, Double, D],
+    "mul": [Double, Double, D],
+    "div": [Double, Double, D],
+    "neg": [Double, D],
+    "sqrt": [Double, D],
     "unit": [ct.c_uint64, ct.c_uint64, C],
     "fft_scratch_len": [Z, ct.POINTER(Z)],
     "convolve_scratch_len": [Z, Z, ct.POINTER(Z)],
     "czt_scratch_len": [Z, Z, ct.POINTER(Z)],
     "deconvolve_scratch_len": [Z, ct.POINTER(Z)],
-    "fft": [C, Z, I, C, Z, C, Z],
+    "fft": [C, Z, INT, C, Z, C, Z],
     "rfft": [D, Z, C, Z, C, Z],
     "irfft": [C, Z, D, Z, C, Z],
-    "fft_u": [C, Z, I, S, Z, C, Z, V, Z, C, Z],
+    "fft_u": [C, Z, INT, S, Z, C, Z, V, Z, C, Z],
     "rfft_u": [D, Z, S, Z, C, Z, V, Z, C, Z],
     "convolve": [D, Z, D, Z, D, Z, C, Z],
     "convolve_u": [D, Z, D, Z, F, Z, F, Z, D, Z, F, Z, C, Z],
@@ -83,4 +88,4 @@ _SIGNATURES = {
 for _name, _args in _SIGNATURES.items():
     _function = getattr(LIB, "rm_xprecfft_" + _name)
     _function.argtypes = [*_args, ct.POINTER(Detail)]
-    _function.restype = I
+    _function.restype = INT

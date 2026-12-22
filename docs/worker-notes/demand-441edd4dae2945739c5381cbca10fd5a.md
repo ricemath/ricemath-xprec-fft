@@ -5,3 +5,4 @@ Run the focused tests and the project gate to check the result.
 - 2026-12-22T23:09:21Z launcher: no commit for 60 s; 120 s elapsed. Files changed so far: docs/worker-notes/demand-441edd4dae2945739c5381cbca10fd5a.md, python/tests/test_package.py.
 The first coverage test failed because the package did not exist. Added typed ctypes layouts and wrappers. Next: replay Rust bits and build the wheel offline.
 Coverage passes. Added fixture and uncertainty bit replay, concurrent calls, error checks and a wheel extraction test. Checking strict lint and package examples next.
+Rust transform and uncertainty bit comparisons pass, including four threads. The wheel test needed its user page; added the page with every function and error rules. Finishing strict lint and gate integration.

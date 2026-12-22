@@ -3,6 +3,7 @@
 A real result is [hi, lo]. A complex result is [re_hi, re_lo, im_hi, im_lo].
 Complex variances are [var_re, var_im, covariance], in squared sample units.
 """
+
 from __future__ import annotations
 
 import ctypes as ct
@@ -115,11 +116,20 @@ def _length(name: str, *args: int) -> int:
     return out.value
 
 
-def _transform(name: str, x: Sequence[Complex], count: int, work: int,
-               extra: Sequence[object], std_dev: ComplexStandard | None,
-               *, real: bool = False, inverse: bool = False) -> Transform:
-    source = (_n.Double * len(x))(*(_dd(v, "x") for v in x)) if real else (
-        _n.Complex * len(x))(*(_cx(v, "x") for v in x))
+def _transform(
+    name: str,
+    x: Sequence[Complex],
+    shape: tuple[int, int],
+    extra: Sequence[object],
+    std_dev: ComplexStandard | None,
+) -> Transform:
+    count, work = shape
+    real, inverse = name == "rfft", name == "irfft"
+    source = (
+        (_n.Double * len(x))(*(_dd(v, "x") for v in x))
+        if real
+        else (_n.Complex * len(x))(*(_cx(v, "x") for v in x))
+    )
     output = (_n.Double * count)() if inverse else (_n.Complex * count)()
     scratch = (_n.Complex * work)()
     args: list[object] = [source, len(x), *extra]
@@ -137,8 +147,9 @@ def _transform(name: str, x: Sequence[Complex], count: int, work: int,
     return values, [[v.re, v.im, v.cov] for v in variance]
 
 
-def fft(x: Sequence[Complex], direction: int = -1,
-        std_dev: ComplexStandard | None = None) -> Transform:
+def fft(
+    x: Sequence[Complex], direction: int = -1, std_dev: ComplexStandard | None = None
+) -> Transform:
     """Transform samples; inverse (1) divides by n. Units are sample units.
 
     Invalid samples, direction or std_dev raise XprecFftError.
@@ -149,7 +160,7 @@ def fft(x: Sequence[Complex], direction: int = -1,
     if direction not in (-1, 1):
         msg = "invalid_input"
         raise XprecFftError(msg, "direction", "must be -1 or 1")
-    return _transform("fft", x, len(x), _length("fft", len(x)), [direction], std_dev)
+    return _transform("fft", x, (len(x), _length("fft", len(x))), [direction], std_dev)
 
 
 def rfft(x: Sequence[Real], std_dev: ComplexStandard | None = None) -> Transform:
@@ -159,8 +170,7 @@ def rfft(x: Sequence[Real], std_dev: ComplexStandard | None = None) -> Transform
     >>> rfft([1.0])
     [[1.0, 0.0, 0.0, 0.0]]
     """
-    return _transform("rfft", x, len(x) // 2 + 1, _length("fft", len(x)), [],
-                      std_dev, real=True)
+    return _transform("rfft", x, (len(x) // 2 + 1, _length("fft", len(x))), [], std_dev)
 
 
 def irfft(x: Sequence[Complex], n: int) -> Values:
@@ -171,13 +181,18 @@ def irfft(x: Sequence[Complex], n: int) -> Values:
     [[1.0, 0.0]]
     """
     _integer(n, "n")
-    result = _transform("irfft", x, n, _length("fft", n), [], None, inverse=True)
+    result = _transform("irfft", x, (n, _length("fft", n)), [], None)
     assert isinstance(result, list)
     return result
 
 
-def czt(x: Sequence[Complex], start: float, step: float, count: int,
-        std_dev: ComplexStandard | None = None) -> Transform:
+def czt(
+    x: Sequence[Complex],
+    start: float,
+    step: float,
+    count: int,
+    std_dev: ComplexStandard | None = None,
+) -> Transform:
     """Transform x at start+k*step turns per sample for count bins.
 
     Outputs have sample units. Independent errors give exact variances.
@@ -185,12 +200,12 @@ def czt(x: Sequence[Complex], start: float, step: float, count: int,
     >>> czt([1+0j], 0.0, 0.25, 1)
     [[1.0, 0.0, 0.0, 0.0]]
     """
-    return _transform("czt", x, count, _length("czt", len(x), count),
-                      [start, step], std_dev)
+    return _transform("czt", x, (count, _length("czt", len(x), count)), [start, step], std_dev)
 
 
-def convolve(a: Sequence[Real], b: Sequence[Real],
-             std_dev: tuple[Standard, Standard] | None = None) -> RealTransform:
+def convolve(
+    a: Sequence[Real], b: Sequence[Real], std_dev: tuple[Standard, Standard] | None = None
+) -> RealTransform:
     """Convolve a and b; units are the product of their sample units.
 
     std_dev is (std_dev_a, std_dev_b). Errors are independent. Variances use
@@ -202,8 +217,9 @@ def convolve(a: Sequence[Real], b: Sequence[Real],
     return _products("convolve", a, b, std_dev)
 
 
-def deconvolve(y: Sequence[Real], h: Sequence[Real],
-               std_dev: Standard | None = None) -> Deconvolved:
+def deconvolve(
+    y: Sequence[Real], h: Sequence[Real], std_dev: Standard | None = None
+) -> Deconvolved:
     """Circularly deconvolve y by exact h; return (samples, spectral ratio).
 
     Sample units are y units divided by h units. With independent std_dev,
@@ -215,8 +231,9 @@ def deconvolve(y: Sequence[Real], h: Sequence[Real],
     return _deconvolve(y, h, std_dev)
 
 
-def _products(name: str, a: Sequence[Real], b: Sequence[Real],
-              std_dev: tuple[Standard, Standard] | None) -> RealTransform:
+def _products(
+    name: str, a: Sequence[Real], b: Sequence[Real], std_dev: tuple[Standard, Standard] | None
+) -> RealTransform:
     work = _length(name, len(a), len(b))
     count = max(0, len(a) + len(b) - 1)
     aa = (_n.Double * len(a))(*(_dd(v, "a") for v in a))
@@ -238,11 +255,10 @@ def _products(name: str, a: Sequence[Real], b: Sequence[Real],
     values = [_real(v) for v in out]
     if std_dev is None:
         return values
-    return values, [v ** 0.5 for v in variance]
+    return values, [v**0.5 for v in variance]
 
 
-def _deconvolve(y: Sequence[Real], h: Sequence[Real],
-                std_dev: Standard | None) -> Deconvolved:
+def _deconvolve(y: Sequence[Real], h: Sequence[Real], std_dev: Standard | None) -> Deconvolved:
     count = len(y)
     work = _length("deconvolve", count)
     yy = (_n.Double * count)(*(_dd(v, "y") for v in y))
@@ -258,12 +274,13 @@ def _deconvolve(y: Sequence[Real], h: Sequence[Real],
     args.extend([out, count])
     if std_dev is not None:
         args.extend([variance, count])
-    _call("deconvolve" + ("_u" if std_dev is not None else ""), *args, scratch, work,
-          ct.byref(factor))
+    _call(
+        "deconvolve" + ("_u" if std_dev is not None else ""), *args, scratch, work, ct.byref(factor)
+    )
     values = [_real(v) for v in out]
     if std_dev is None:
         return values, factor.value
-    return values, factor.value, [v ** 0.5 for v in variance]
+    return values, factor.value, [v**0.5 for v in variance]
 
 
 def new(hi: float, lo: float) -> list[float]:
