@@ -19,6 +19,7 @@ assert_eq!((x - DoubleDouble::ONE).hi(), 1e-20);
 - type `DoubleDouble` with `+`, `-`, `*` and `/`
 - `fft`, `rfft`, `irfft`, `fft_u`, `rfft_u`, `fft_scratch_len`, `Direction`: Fourier transforms of any length, with variances of the outputs
 - `convolve`, `convolve_u`, `convolve_scratch_len`, `czt`, `czt_u`, `czt_scratch_len`: convolution and chirp z-transform, with variances of the outputs
+- `deconvolve`, `deconvolve_u`, `deconvolve_scratch_len`: circular deconvolution, with variances of the outputs
 
 ## Limits
 
