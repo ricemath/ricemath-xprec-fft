@@ -94,12 +94,12 @@ fn region<T>(p: *const T, n: usize, name: &'static str) -> Checked<Region> {
         return Err(Fault(4, name, "null pointer"));
     }
     let start = p.addr();
-    if start % align_of::<T>() != 0 {
+    if start & (align_of::<T>() - 1) != 0 {
         return Err(Fault(1, name, "misaligned pointer"));
     }
     let bytes = n
         .checked_mul(size_of::<T>())
-        .filter(|&v| v <= isize::MAX as usize)
+        .filter(|&v| isize::try_from(v).is_ok())
         .ok_or(Fault(3, name, "length does not fit"))?;
     let end = start
         .checked_add(bytes)
@@ -149,7 +149,7 @@ fn finish(detail: *mut Detail, f: impl FnOnce() -> Checked<()>) -> i32 {
     if let Err(Fault(kind, _, _)) = region(detail, usize::from(!detail.is_null()), "detail") {
         return kind;
     }
-    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(f));
+    let result = std::panic::catch_unwind(core::panic::AssertUnwindSafe(f));
     let error = match result {
         Ok(Ok(())) => return 0,
         Ok(Err(e)) => e,
@@ -1047,7 +1047,7 @@ pub unsafe extern "C" fn rm_xprecfft_convolve_u(
     std_dev_a: *const f64,
     std_dev_a_len: usize,
     std_dev_b: *const f64,
-    std_dev_b_len: usize,
+    std_dev_b_count: usize,
     out: *mut DoubleDouble,
     out_len: usize,
     variance: *mut f64,
@@ -1062,7 +1062,7 @@ pub unsafe extern "C" fn rm_xprecfft_convolve_u(
             region(a, a_len, "a")?,
             region(b, b_len, "b")?,
             region(std_dev_a, std_dev_a_len, "std_dev_a")?,
-            region(std_dev_b, std_dev_b_len, "std_dev_b")?,
+            region(std_dev_b, std_dev_b_count, "std_dev_b")?,
             region(out, out_len, "out")?,
             region(variance, variance_len, "variance")?,
             region(scratch, scratch_len, "scratch")?,
@@ -1075,7 +1075,7 @@ pub unsafe extern "C" fn rm_xprecfft_convolve_u(
         // SAFETY: The input region and layout were checked.
         let std_dev_a = unsafe { input(std_dev_a.cast::<f64>(), std_dev_a_len) };
         // SAFETY: The input region and layout were checked.
-        let std_dev_b = unsafe { input(std_dev_b.cast::<f64>(), std_dev_b_len) };
+        let std_dev_b = unsafe { input(std_dev_b.cast::<f64>(), std_dev_b_count) };
         let reserve = out_len
             .checked_mul(2)
             .ok_or(Fault(3, "out", "length does not fit"))?;
