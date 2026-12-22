@@ -10,3 +10,5 @@ The focused package suite passes in under one second. Added offline gate integra
 All scalar fixtures pass at the Rust error bounds. All transform fixtures and uncertainty bit comparisons pass. Full gate is running; fixed the wheel subprocess lint with a fixed command and temporary working directory.
 Strict Ruff now passes. The full gate was restarted after the lint fix. Added explicit ctypes field annotations for static type checks.
 Added a direct-sum variance check and fixed-seed Monte Carlo checks for convolution and polar uncertainty. They pass within the short package suite. Checking the source archive and final gate next.
+The package suite and strict Ruff pass, including direct-sum and Monte Carlo checks. Testing an offline wheel build from the source archive. The full gate is still running its existing Rust tests.
+Full project gate exited zero with GATE GREEN. Offline source-archive to wheel build also passed. Final pass checks the declared pip build command and the complete final test suite.

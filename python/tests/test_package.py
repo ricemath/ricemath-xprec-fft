@@ -189,6 +189,12 @@ class PackageTests(unittest.TestCase):
         """Given an offline wheel, its own C library works after extraction."""
         sys.path.insert(0, str(ROOT / "python"))
         builder = importlib.import_module("_build")
+        project = (ROOT / "python/pyproject.toml").read_text()
+        assert f'version = "{builder.VERSION}"' in project
+        assert 'requires-python = ">=3.10"' in project
+        assert "dependencies = []" in project
+        for licence in ["LICENSE-MIT", "LICENSE-APACHE"]:
+            assert (ROOT / "python" / licence).read_bytes() == (ROOT / licence).read_bytes()
         with tempfile.TemporaryDirectory() as folder:
             filename = builder.build_wheel(folder)
             with ZipFile(Path(folder) / filename) as wheel:
