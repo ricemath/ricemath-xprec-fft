@@ -18,7 +18,7 @@ use crate::{
 
 /// `2 pi` as a double-double.
 fn two_pi() -> DoubleDouble {
-    DoubleDouble::new(6.283_185_307_179_586, 2.449_293_598_294_706_4e-16)
+    DoubleDouble::new(core::f64::consts::TAU, 2.449_293_598_294_706_4e-16)
 }
 /// The number of bits of the table of phases.
 const TABLE: u64 = 1 << 30;
@@ -329,14 +329,17 @@ fn expi(t: DoubleDouble) -> ComplexDouble {
     if r.hi() >= 1.0 {
         r = r - DoubleDouble::ONE;
     }
-    // The table index; `r` is in [0, 1).
-    let scaled = libm::floor(r.hi() * 1_073_741_824.0).clamp(0.0, 1_073_741_823.0);
-    #[expect(
-        clippy::cast_possible_truncation,
-        clippy::cast_sign_loss,
-        reason = "`scaled` is an integer value from 0 to 2^30 - 1"
-    )]
-    let index = scaled as u64;
+    // The table index: the first 30 bits of `r`, read exactly.
+    let mut bits = r.hi();
+    let mut index = 0_u64;
+    for _ in 0..30 {
+        bits *= 2.0;
+        index <<= 1;
+        if bits >= 1.0 {
+            index |= 1;
+            bits -= 1.0;
+        }
+    }
     let rest = r - from_u64(index) / from_u64(TABLE);
     let base = unit(index, TABLE).unwrap_or(ZERO);
     // Taylor series of e^(i z) with a small z.
@@ -431,9 +434,10 @@ fn check_complex(x: &[ComplexDouble]) -> Result<(), Error> {
 
 /// The chirp z-transform: `out[k] = sum_j x[j] e^(-2 pi i j (start + k step))`.
 ///
-/// `start` and `step` are in cycles per sample. `out` has the number of outputs wanted, at least
-/// 1. `scratch` has at least `czt_scratch_len(x.len(), out.len())` items. With `start` 0 and `step` equal
-/// to `1 / n`, the result is the forward Fourier transform. The error is about `2^-95` of the sum of the sizes of `x` for the lengths that this crate tests.
+/// `start` and `step` are in cycles per sample. `out` has the number of outputs wanted, one.
+/// `scratch` has at least `czt_scratch_len(x.len(), out.len())` items. With `start` 0 and `step`
+/// equal to `1 / n`, the result is the forward Fourier transform. The error is about `2^-95` of
+/// the sum of the sizes of `x`.
 ///
 /// # Errors
 /// `Error::InvalidInput` named `x` when it is empty or not finite, named `start` or `step` when it
