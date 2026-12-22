@@ -90,11 +90,13 @@ fn null_alignment_length_overflow_and_alias_errors_write_no_result() {
     assert_eq!(out[0].re, DoubleDouble::ZERO);
     // SAFETY: A null scalar result is rejected, and detail is valid.
     assert_eq!(
+        // SAFETY: The call uses the valid storage and rejection contract described above.
         unsafe { c::rm_xprecfft_unit(0, 1, ptr::null_mut(), &raw mut d) },
         4
     );
     // SAFETY: Null detail is permitted; invalid n is rejected by Rust.
     assert_eq!(
+        // SAFETY: The call uses the valid storage and rejection contract described above.
         unsafe { c::rm_xprecfft_unit(0, 0, out.as_mut_ptr(), ptr::null_mut()) },
         1
     );

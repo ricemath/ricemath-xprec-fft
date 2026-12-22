@@ -68,8 +68,11 @@ static void uncertainties(void)
     rm_xprecfft_variance variance[] = {{0.0, 0.0, 0.0}};
     double real_variance[] = {0.0};
     double factor = 0.0;
+    rm_xprecfft_polar_uncertainty polar = {0.0, 0.0};
     assert(rm_xprecfft_fft_u(z, 1, -1, sd, 1, spectrum, 1, variance, 1, scratch, 256, NULL) == 0);
     assert(variance[0].re == 0.25 && variance[0].im == 0.0625);
+    assert(rm_xprecfft_amplitude_phase_uncertainty(spectrum[0], variance[0], &polar, NULL) == 0);
+    assert(polar.amplitude == 0.5 && polar.phase == 0.25);
     assert(rm_xprecfft_rfft_u(x, 1, sd, 1, spectrum, 1, variance, 1, scratch, 256, NULL) == 0);
     assert(rm_xprecfft_convolve_u(x, 1, h, 1, sa, 1, sb, 1, out, 1, real_variance, 1, scratch, 256, NULL) == 0);
     assert(rm_xprecfft_czt_u(z, 1, 0.0, 0.25, sd, 1, spectrum, 1, variance, 1, scratch, 256, NULL) == 0);

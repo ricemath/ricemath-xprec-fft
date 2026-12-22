@@ -1400,3 +1400,79 @@ pub unsafe extern "C" fn rm_xprecfft_deconvolve_u(
         Ok(())
     })
 }
+
+/// Standard uncertainties of amplitude and phase.
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct PolarUncertainty {
+    /// Standard uncertainty of amplitude, in sample units.
+    pub amplitude: f64,
+    /// Standard uncertainty of phase, in radians.
+    pub phase: f64,
+}
+
+/// Propagates a complex covariance matrix by the first derivative.
+/// The C smoke test contains an example with unit amplitude.
+///
+/// # Errors
+/// Rejects an invalid covariance matrix, nonfinite arithmetic, and a value
+/// whose squared amplitude is no larger than the total component variance.
+///
+/// # Safety
+/// `out` and non-null `detail` must be valid, aligned and disjoint.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_xprecfft_amplitude_phase_uncertainty(
+    value: Complex,
+    variance: Variance,
+    out: *mut PolarUncertainty,
+    detail: *mut Detail,
+) -> i32 {
+    finish(detail, || {
+        disjoint(&[
+            region(out, 1, "out")?,
+            region(detail, usize::from(!detail.is_null()), "detail")?,
+        ])?;
+        let re = value.re;
+        let im = value.im;
+        let vr = DoubleDouble::from(variance.re);
+        let vi = DoubleDouble::from(variance.im);
+        let cov = DoubleDouble::from(variance.cov);
+        let norm = re * re + im * im;
+        if !re.is_finite() || !im.is_finite() || !norm.is_finite() {
+            return Err(Fault(1, "value", "must be finite and within range"));
+        }
+        if !vr.is_finite()
+            || !vi.is_finite()
+            || !cov.is_finite()
+            || vr < DoubleDouble::ZERO
+            || vi < DoubleDouble::ZERO
+            || cov * cov > vr * vi
+        {
+            return Err(Fault(
+                1,
+                "variance",
+                "must be a finite positive semidefinite matrix",
+            ));
+        }
+        if norm <= vr + vi {
+            return Err(Fault(1, "value", "zero within uncertainty"));
+        }
+        let cross = DoubleDouble::from(2.0) * re * im * cov;
+        let amplitude = ((re * re * vr + im * im * vi + cross) / norm)
+            .sqrt()
+            .map_err(fault)?
+            .hi();
+        let phase = ((im * im * vr + re * re * vi - cross) / (norm * norm))
+            .sqrt()
+            .map_err(fault)?
+            .hi();
+        if !amplitude.is_finite() || !phase.is_finite() {
+            return Err(Fault(3, "variance", "propagated uncertainty does not fit"));
+        }
+        // SAFETY: The result pointer is valid and disjoint as checked above.
+        unsafe {
+            ptr::write(out, PolarUncertainty { amplitude, phase });
+        }
+        Ok(())
+    })
+}

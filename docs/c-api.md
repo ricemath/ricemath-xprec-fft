@@ -1,0 +1,169 @@
+# C API
+
+Build offline with `cargo build --offline --release -p ricemath-xprec-fft-capi`.
+The workspace makes a static library, a shared library, and an rlib.
+Nothing is published. The C crate depends only on the Rust root crate.
+
+Include `capi/include/ricemath_xprec_fft.h`.
+For a static link on a Unix host, use:
+
+```sh
+cc -std=c99 -I capi/include capi/examples/basic.c \
+  target/release/libricemath_xprec_fft_capi.a -ldl -lpthread -lm -o target/capi-example
+target/capi-example
+```
+
+For a shared link, use `-L target/release -lricemath_xprec_fft_capi`.
+Set the loader search path to the library directory when needed.
+The header works in C99 and C++11. Regenerate it with
+`python3 -I tools/gen_capi.py`. The gate checks its exact contents.
+
+## Storage and status
+
+Every function has prefix `rm_xprecfft_`. Every return value is `int32_t`.
+The final argument is an optional pointer to `rm_xprecfft_detail`.
+Zero means success. Other values are:
+
+| Value | Kind | Meaning |
+| --- | --- | --- |
+| 1 | invalid input | A value breaks a rule, a pointer is misaligned, or buffers overlap. |
+| 2 | length | A buffer has the wrong length. |
+| 3 | overflow | A size or numeric result does not fit. |
+| 4 | null pointer | A required pointer is null. |
+| 5 | internal | An internal error or a caught Rust panic occurred. |
+
+On error, detail contains the status, argument name, and reason.
+Its strings are UTF-8, zero terminated, and stored in the struct.
+They need no free operation. Success leaves detail unchanged.
+No thread-local state is used. Calls with separate writable buffers can run in parallel.
+The boundary does not allocate. It catches an unexpected unwinding panic.
+The root crate has no panic path. A process configured to abort on panic cannot unwind.
+
+A slice has a pointer and a length in elements, not bytes.
+A null slice pointer is valid only for length zero. A scalar result pointer is required.
+Each pointer must be aligned and refer to initialized storage of the stated length.
+All writable buffers must be disjoint from all other buffers.
+Read-only inputs can overlap. Detail must be disjoint from every buffer.
+The caller must keep buffers alive and must prevent concurrent writes to inputs.
+The library checks nulls, alignment, address overflow, and buffer overlap.
+It cannot check whether an address refers to live storage.
+
+Results stay unchanged on error, including late numeric errors.
+Scratch is workspace and can change on error. All scratch items must be initialized.
+The C scratch length helpers include two extra complex items per output item.
+These items stage values and variances before the result is committed.
+Use the C helpers for C calls, rather than the Rust helpers.
+Both ordinary and uncertainty calls use the same scratch size.
+
+`rm_xprecfft_double` is the sum of `hi` and `lo`.
+Use `new` to normalize a pair. `from` sets `lo` to zero.
+`rm_xprecfft_complex` has real and imaginary double-double parts.
+`rm_xprecfft_variance` contains `re`, `im`, and `cov`, all in squared sample units.
+The build checks sizes, alignments, and field offsets before zero-copy slice use.
+No export takes a 128-bit integer or a generic parameter.
+Rust `usize` maps to C `size_t`; `u64` maps to `uint64_t`.
+
+## Functions
+
+All scalar results use a required `out` pointer.
+All slice outputs have a pointer and an exact element count.
+Lengths in this table exclude the `rm_xprecfft_` prefix.
+
+| Function | Inputs | Result and rule |
+| --- | --- | --- |
+| `new` | `hi`, `lo`, doubles in the same unit | Normalized double-double sum. |
+| `from` | `value`, double | Double-double value with a zero low part. |
+| `hi`, `lo` | `value` | The selected double part. |
+| `is_finite` | `value` | Integer 1 if both parts are finite; else 0. |
+| `add`, `sub` | `a`, `b`, same units | Sum or difference. |
+| `mul`, `div` | `a`, `b` | Product or quotient. Units multiply or divide. |
+| `neg` | `value` | Negative value, same unit. |
+| `sqrt` | `value`, finite and nonnegative | Square root, in the square root of the input unit. |
+| `unit` | `k`, `n`, integers, `n > 0` | Cosine and sine of `2 pi k / n`, no unit. |
+| `fft_scratch_len` | `n > 0` | Scratch count for complex, real, and inverse real FFTs. |
+| `convolve_scratch_len` | `n > 0`, `m > 0` | Scratch count for linear convolution. |
+| `czt_scratch_len` | `n > 0`, `count > 0` | Scratch count for the chirp transform. |
+| `deconvolve_scratch_len` | `n > 0` | Scratch count for circular deconvolution. |
+| `fft` | Complex `x`, `direction` -1 or +1 | Complex `out`, same length as `x`. |
+| `rfft` | Real `x` | Complex `out`, length `x_len / 2 + 1`. |
+| `irfft` | Complex half spectrum `x` | Real `out`; `x_len = out_len / 2 + 1`. |
+| `convolve` | Real `a`, `b` | Real `out`, length `a_len + b_len - 1`. |
+| `czt` | Complex `x`, `start`, `step` in cycles per sample | Complex `out`, with the requested output count. |
+| `deconvolve` | Real `y`, exact real kernel `h`, same length | Real `out`, same length; `factor` gives the largest over the smallest spectral magnitude of `h`. |
+| `fft_u`, `rfft_u`, `czt_u` | As the value function, plus `std_dev` | Same value bits; complex variances and covariance in `variance`. |
+| `convolve_u` | As `convolve`, plus `std_dev_a`, `std_dev_b` | Same value bits; real output variances in `variance`. |
+| `deconvolve_u` | As `deconvolve`, plus `std_dev` for `y` | Same value and factor bits; real output variances in `variance`. |
+| `amplitude_phase_uncertainty` | Complex `value`, covariance matrix `variance` | Standard uncertainties of amplitude and phase in a `rm_xprecfft_polar_uncertainty` result. Phase is in radians. |
+
+Arithmetic `new`, `from`, `add`, `sub`, `mul`, `div`, and `neg` follow Rust arithmetic.
+They can return nonfinite parts with success. `hi`, `lo`, and `is_finite` accept these parts.
+`sqrt` rejects a negative or nonfinite value. `unit` rejects a zero denominator.
+Scratch helpers reject empty lengths and size overflow.
+Transforms reject empty or nonfinite samples, wrong output lengths, and short scratch.
+`czt` also rejects nonfinite or out-of-range start and step.
+`deconvolve` rejects a zero or nonfinite spectral divisor and reports numeric overflow.
+Errors retain the Rust argument name and reason where available.
+Length errors use the reason `wrong length`.
+
+For FFTs, direction -1 uses a negative exponent and no scale factor.
+Direction +1 uses a positive exponent and the factor `1 / n`.
+`irfft` includes `1 / n`. It ignores the imaginary DC component and the
+imaginary Nyquist component at even lengths. The forward transform preserves sample units.
+Convolution multiplies the input units. Deconvolution divides the units of `y` by those of `h`.
+The chirp transform uses `exp(-2 pi i j (start + k step))`.
+
+## Uncertainty
+
+Each standard uncertainty is finite and nonnegative.
+A list has one item per sample, or one item for all samples.
+For complex samples, each `rm_xprecfft_std_dev` item has real and imaginary components.
+For `rfft_u`, only its real component counts.
+The errors of all input components and samples are independent.
+For `deconvolve_u`, the kernel has no uncertainty.
+Wrong lists name `std_dev`, `std_dev_a`, or `std_dev_b` as in Rust.
+All variance outputs have exactly the value output length.
+Zero standard uncertainties give zero variances.
+
+The linear FFT, chirp transform, and fixed-kernel deconvolution propagate variances exactly.
+They use transforms of squared kernels where available.
+Convolution uses the exact independent product variance, including the product of input variances.
+Real `_u` outputs are variances, as in Rust. Take their square root for standard uncertainties.
+
+The amplitude and phase helper uses the first derivative.
+With real part `r`, imaginary part `i`, and `q = r*r + i*i`, it gives:
+
+- amplitude variance: `(r*r*re + i*i*im + 2*r*i*cov) / q`;
+- phase variance: `(i*i*re + r*r*im - 2*r*i*cov) / (q*q)`.
+
+The helper rejects a nonfinite or non-positive-semidefinite covariance matrix.
+It rejects a value with `q <= re + im`, which is zero within its uncertainty.
+It reports an error instead of a phase uncertainty at that point.
+The helper test compares this approximation with a fixed-seed Monte Carlo sample.
+
+## Complete example
+
+The gate builds this exact program and compares its output.
+
+```c
+#include "ricemath_xprec_fft.h"
+#include <stdio.h>
+
+int main(void)
+{
+    const rm_xprecfft_complex x[] = {{{1.0, 0.0}, {0.0, 0.0}}};
+    rm_xprecfft_complex out[1] = {0};
+    rm_xprecfft_complex scratch[32] = {0};
+    rm_xprecfft_detail error = {0};
+    if (rm_xprecfft_fft(x, 1, -1, out, 1, scratch, 32, &error) != 0) {
+        return 1;
+    }
+    (void)printf("fft: %.0f %.0f\n", out[0].re.hi, out[0].im.hi);
+    return 0;
+}
+```
+
+Output:
+
+```text
+fft: 1 0
+```

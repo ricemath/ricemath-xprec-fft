@@ -31,6 +31,10 @@ typedef struct {
     uint8_t name[32];
     uint8_t reason[128];
 } rm_xprecfft_detail;
+typedef struct {
+    double amplitude;
+    double phase;
+} rm_xprecfft_polar_uncertainty;
 int32_t rm_xprecfft_new(double hi, double lo, rm_xprecfft_double * out, rm_xprecfft_detail * detail);
 int32_t rm_xprecfft_from(double value, rm_xprecfft_double * out, rm_xprecfft_detail * detail);
 int32_t rm_xprecfft_hi(rm_xprecfft_double value, double * out, rm_xprecfft_detail * detail);
@@ -58,6 +62,7 @@ int32_t rm_xprecfft_czt(const rm_xprecfft_complex * x, size_t x_len, double star
 int32_t rm_xprecfft_czt_u(const rm_xprecfft_complex * x, size_t x_len, double start, double step, const rm_xprecfft_std_dev * std_dev, size_t std_dev_len, rm_xprecfft_complex * out, size_t out_len, rm_xprecfft_variance * variance, size_t variance_len, rm_xprecfft_complex * scratch, size_t scratch_len, rm_xprecfft_detail * detail);
 int32_t rm_xprecfft_deconvolve(const rm_xprecfft_double * y, size_t y_len, const rm_xprecfft_double * h, size_t h_len, rm_xprecfft_double * out, size_t out_len, rm_xprecfft_complex * scratch, size_t scratch_len, double * factor, rm_xprecfft_detail * detail);
 int32_t rm_xprecfft_deconvolve_u(const rm_xprecfft_double * y, size_t y_len, const rm_xprecfft_double * h, size_t h_len, const double * std_dev, size_t std_dev_len, rm_xprecfft_double * out, size_t out_len, double * variance, size_t variance_len, rm_xprecfft_complex * scratch, size_t scratch_len, double * factor, rm_xprecfft_detail * detail);
+int32_t rm_xprecfft_amplitude_phase_uncertainty(rm_xprecfft_complex value, rm_xprecfft_variance variance, rm_xprecfft_polar_uncertainty * out, rm_xprecfft_detail * detail);
 #ifdef __cplusplus
 }
 #endif

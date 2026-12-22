@@ -12,6 +12,7 @@ TYPES = {
     "Variance": "rm_xprecfft_variance",
     "StdDev": "rm_xprecfft_std_dev",
     "Detail": "rm_xprecfft_detail",
+    "PolarUncertainty": "rm_xprecfft_polar_uncertainty",
     "f64": "double",
     "usize": "size_t",
     "u64": "uint64_t",
@@ -45,9 +46,9 @@ def generate() -> str:
         "       RM_XPRECFFT_LENGTH = 2, RM_XPRECFFT_OVERFLOW = 3,",
         "       RM_XPRECFFT_NULL_POINTER = 4, RM_XPRECFFT_INTERNAL = 5 };",
     ]
-    for name, body in re.findall(r"pub struct (\w+)\s*\{(.*?)\n\}", double + source, re.S):
+    for name, body in re.findall(r"pub struct (\w+)\s*\{(.*?)\n\}", double + source, re.DOTALL):
         fields = []
-        for field, rust_type in re.findall(r"^\s*(?:pub )?(\w+): ([^,]+),", body, re.M):
+        for field, rust_type in re.findall(r"^\s*(?:pub )?(\w+): ([^,]+),", body, re.MULTILINE):
             array = re.fullmatch(r"\[(\w+); (\d+)\]", rust_type)
             if array:
                 element, count = array.groups()
@@ -56,7 +57,7 @@ def generate() -> str:
                 fields.append(f"    {c_type(rust_type)} {field};")
         result += ["typedef struct {", *fields, f"}} {TYPES[name]};"]
     for name, arguments in re.findall(
-        r'pub unsafe extern "C" fn (rm_xprecfft_\w+)\((.*?)\) -> i32', source, re.S
+        r'pub unsafe extern "C" fn (rm_xprecfft_\w+)\((.*?)\) -> i32', source, re.DOTALL
     ):
         parameters = []
         for argument in arguments.split(","):
@@ -72,7 +73,18 @@ def main() -> None:
     """Write the generated header, or check that it has no drift."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true")
+    parser.add_argument("--example-output")
     args = parser.parse_args()
+    document = (ROOT / "docs/c-api.md").read_text(encoding="utf-8")
+    example = (ROOT / "capi/examples/basic.c").read_text(encoding="utf-8")
+    if f"```c\n{example}```" not in document:
+        message = "Documented C example differs from capi/examples/basic.c."
+        raise SystemExit(message)
+    if args.example_output is not None:
+        if f"```text\n{args.example_output}\n```" not in document:
+            message = "C example output differs from docs/c-api.md."
+            raise SystemExit(message)
+        return
     expected = generate()
     if args.check:
         if not HEADER.exists() or HEADER.read_text(encoding="utf-8") != expected:

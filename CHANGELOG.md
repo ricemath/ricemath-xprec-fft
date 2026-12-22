@@ -6,3 +6,5 @@
 - `fourier`: `fft`, `rfft`, `irfft`, `fft_u`, `rfft_u` (radix 2, 3, 5 and Bluestein).
 - `products`: `convolve`, `czt`, `convolve_u`, `czt_u` (FFT convolution; Bluestein chirp with the phase reduced modulo 1 in double-double).
 - `unfold`: `deconvolve`, `deconvolve_u`, `deconvolve_scratch_len` (circular deconvolution by spectral division; returns the largest over the smallest spectral size of `h`; exact variances through the inverse kernel).
+
+- `capi`: C99 exports, checked header, fixture parity, concurrent calls, and C examples.

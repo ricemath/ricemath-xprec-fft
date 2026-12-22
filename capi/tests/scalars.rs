@@ -19,6 +19,7 @@ fn scalar_fixtures_match_rust_bits() {
         let mut out = DoubleDouble::ZERO;
         // SAFETY: The scalar output is valid and detail is optional.
         assert_eq!(
+            // SAFETY: The output is valid and detail is optional.
             unsafe { c::rm_xprecfft_add(a, b, &raw mut out, ptr::null_mut()) },
             0
         );
@@ -31,6 +32,7 @@ fn scalar_fixtures_match_rust_bits() {
         let mut out = DoubleDouble::ZERO;
         // SAFETY: The scalar output is valid and detail is optional.
         assert_eq!(
+            // SAFETY: The output is valid and detail is optional.
             unsafe { c::rm_xprecfft_sub(a, b, &raw mut out, ptr::null_mut()) },
             0
         );
@@ -43,6 +45,7 @@ fn scalar_fixtures_match_rust_bits() {
         let mut out = DoubleDouble::ZERO;
         // SAFETY: The scalar output is valid and detail is optional.
         assert_eq!(
+            // SAFETY: The output is valid and detail is optional.
             unsafe { c::rm_xprecfft_mul(a, b, &raw mut out, ptr::null_mut()) },
             0
         );
@@ -55,6 +58,7 @@ fn scalar_fixtures_match_rust_bits() {
         let mut out = DoubleDouble::ZERO;
         // SAFETY: The scalar output is valid and detail is optional.
         assert_eq!(
+            // SAFETY: The output is valid and detail is optional.
             unsafe { c::rm_xprecfft_div(a, b, &raw mut out, ptr::null_mut()) },
             0
         );
@@ -66,6 +70,7 @@ fn scalar_fixtures_match_rust_bits() {
         let mut out = DoubleDouble::ZERO;
         // SAFETY: The scalar output is valid and detail is optional.
         assert_eq!(
+            // SAFETY: The output is valid and detail is optional.
             unsafe { c::rm_xprecfft_sqrt(a, &raw mut out, ptr::null_mut()) },
             0
         );
