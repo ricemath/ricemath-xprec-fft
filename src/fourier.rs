@@ -32,7 +32,7 @@ pub struct ComplexVariance {
     pub cov: f64,
 }
 
-const ZERO: ComplexDouble = ComplexDouble {
+pub(crate) const ZERO: ComplexDouble = ComplexDouble {
     re: DoubleDouble::ZERO,
     im: DoubleDouble::ZERO,
 };
@@ -54,14 +54,14 @@ fn cadd(a: ComplexDouble, b: ComplexDouble) -> ComplexDouble {
     }
 }
 
-fn cmul(a: ComplexDouble, b: ComplexDouble) -> ComplexDouble {
+pub(crate) fn cmul(a: ComplexDouble, b: ComplexDouble) -> ComplexDouble {
     ComplexDouble {
         re: a.re * b.re - a.im * b.im,
         im: a.re * b.im + a.im * b.re,
     }
 }
 
-fn conj(a: ComplexDouble) -> ComplexDouble {
+pub(crate) fn conj(a: ComplexDouble) -> ComplexDouble {
     ComplexDouble {
         re: a.re,
         im: -a.im,
@@ -75,7 +75,7 @@ fn real(v: DoubleDouble) -> ComplexDouble {
     }
 }
 
-fn from_usize(v: usize) -> DoubleDouble {
+pub(crate) fn from_usize(v: usize) -> DoubleDouble {
     let v = u64::try_from(v).unwrap_or(u64::MAX);
     DoubleDouble::from(f64::from(u32::try_from(v >> 32).unwrap_or(0)))
         * DoubleDouble::from(4_294_967_296.0)
@@ -474,7 +474,7 @@ pub fn irfft(
 }
 
 /// Checks that `std_dev` has 1 or `n` items, each finite and not negative.
-fn check_std(std_dev: &[[f64; 2]], n: usize) -> Result<(), Error> {
+pub(crate) fn check_std(std_dev: &[[f64; 2]], n: usize) -> Result<(), Error> {
     if std_dev.len() != 1 && std_dev.len() != n {
         return Err(Error::Length {
             name: "std_dev",
@@ -492,7 +492,7 @@ fn check_std(std_dev: &[[f64; 2]], n: usize) -> Result<(), Error> {
     }
 }
 
-fn std_at(std_dev: &[[f64; 2]], j: usize) -> [f64; 2] {
+pub(crate) fn std_at(std_dev: &[[f64; 2]], j: usize) -> [f64; 2] {
     std_dev
         .get(j)
         .or_else(|| std_dev.first())
