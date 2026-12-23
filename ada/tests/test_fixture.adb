@@ -1,3 +1,4 @@
+with Ada.Containers; use type Ada.Containers.Count_Type;
 with Ada.Strings.Fixed;
 with Ada.Strings.Unbounded; use Ada.Strings.Unbounded;
 with AUnit.Assertions; use AUnit.Assertions;
@@ -21,6 +22,8 @@ package body Test_Fixture is
    procedure Test_Row_Counts (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Table : constant Fixture.Table := Fixture.Read (Path);
+
+      procedure Count (Function_Name : String; Expected : Natural);
 
       procedure Count (Function_Name : String; Expected : Natural) is
          R : constant Replay.Rows_Result := Replay.Rows (Table, Function_Name);
@@ -105,6 +108,8 @@ package body Test_Fixture is
       Table : constant Fixture.Table := Fixture.Read (Path);
       Add   : constant Replay.Rows_Result := Replay.Rows (Table, "add");
       Rep   : Replay.Report;
+      Not_A_Number : Long_Float;
+      Present, Ok  : Boolean;
       Err   : constant Error :=
         (Kind => Invalid_Input, Input_Name => To_Text ("x"),
          Input_Reason => To_Text ("r"));
@@ -125,9 +130,9 @@ package body Test_Fixture is
       Assert (Rep.Rows = 108 and Rep.Failed = 0, "replay passes");
       --  A gap above the limit is a failed row; a NaN gap is too.
       Replay.Add_Value_Row (Rep, 1.0, Replay.Binary_Limit (1.0), "big");
+      Fixture.Parse_Float ("nan", Not_A_Number, Present, Ok);
       Replay.Add_Value_Row
-        (Rep, Replay.Gap_Of (0.0, 0.0, 0.0, 0.0) / 0.0,
-         Replay.Binary_Limit (1.0), "nan");
+        (Rep, Not_A_Number, Replay.Binary_Limit (1.0), "nan");
       Assert (Rep.Failed = 2, "two failed rows");
       Assert (Replay.Unary_Limit (2.0, -1.0) = 2.0 * 2.0 ** (-100), "unary");
       Assert (Replay.Unit_Limit (4.0) = 4.0 * 2.0 ** (-100), "unit");

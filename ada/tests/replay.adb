@@ -114,6 +114,8 @@ package body Replay is
       end;
    end Error_Matches;
 
+   procedure Fail (R : in out Report; Text : String);
+
    procedure Fail (R : in out Report; Text : String) is
    begin
       R.Failed := R.Failed + 1;

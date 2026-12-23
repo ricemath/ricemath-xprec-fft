@@ -1,3 +1,4 @@
+with Ada.Containers; use type Ada.Containers.Count_Type;
 with Ada.IO_Exceptions;
 with Ada.Streams.Stream_IO;
 with Ada.Unchecked_Conversion;

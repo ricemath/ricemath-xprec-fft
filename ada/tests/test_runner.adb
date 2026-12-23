@@ -6,6 +6,7 @@ with AUnit.Test_Cases;
 with AUnit.Test_Suites;
 with Ricemath_Xprec_Fft; use Ricemath_Xprec_Fft;
 with Ricemath_Xprec_Fft.Types;
+with Test_Fixture;
 
 procedure Test_Runner is
    use AUnit.Assertions;
