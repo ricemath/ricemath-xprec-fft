@@ -297,7 +297,8 @@ def vector_wrapper(spec: dict) -> str:
         "%   invalid_input, length, overflow, null_pointer or internal.",
         "%",
         f"% {COPYRIGHT}",
-        f"{full} = ricemath_xprecfft_call([nargout, {len(spec['outs'])}], '{name}'{', ' if names else ''}{names});",
+        f"{full} = ricemath_xprecfft_call([nargout, {len(spec['outs'])}], "
+        f"'{name}'{', ' if names else ''}{names});",
         "end",
     ]
     return indent(lines)
@@ -355,7 +356,8 @@ def wrapper(structs: dict, name: str, params: list, out_type: str) -> str:
         "%   invalid_input, length, overflow, null_pointer or internal.",
         "%",
         f"% {COPYRIGHT}",
-        f"[out, err] = ricemath_xprecfft_call([nargout, 1], '{name}'{', ' if names else ''}{names});",
+        f"[out, err] = ricemath_xprecfft_call([nargout, 1], "
+        f"'{name}'{', ' if names else ''}{names});",
         "end",
     ]
     return indent(lines)
