@@ -139,11 +139,15 @@ type impl struct {
 	DeconvolveU                         func(y, h []xp.DoubleDouble, sd []float64, out []xp.DoubleDouble, v []float64, scratch []xp.ComplexDouble) (float64, error)
 }
 
-var goImpl = impl{xp.Unit, xp.FftScratchLen, xp.DeconvolveScratchLen, xp.ConvolveScratchLen, xp.CztScratchLen,
-	xp.Fft, xp.Rfft, xp.Irfft, xp.FftU, xp.RfftU, xp.Convolve, xp.ConvolveU, xp.Czt, xp.CztU, xp.Deconvolve, xp.DeconvolveU}
+var goImpl = impl{
+	xp.Unit, xp.FftScratchLen, xp.DeconvolveScratchLen, xp.ConvolveScratchLen, xp.CztScratchLen,
+	xp.Fft, xp.Rfft, xp.Irfft, xp.FftU, xp.RfftU, xp.Convolve, xp.ConvolveU, xp.Czt, xp.CztU, xp.Deconvolve, xp.DeconvolveU,
+}
 
-var cImpl = impl{Unit, FftScratchLen, DeconvolveScratchLen, ConvolveScratchLen, CztScratchLen,
-	Fft, Rfft, Irfft, FftU, RfftU, Convolve, ConvolveU, Czt, CztU, Deconvolve, DeconvolveU}
+var cImpl = impl{
+	Unit, FftScratchLen, DeconvolveScratchLen, ConvolveScratchLen, CztScratchLen,
+	Fft, Rfft, Irfft, FftU, RfftU, Convolve, ConvolveU, Czt, CztU, Deconvolve, DeconvolveU,
+}
 
 func scratch(f func() (int, error)) []xp.ComplexDouble {
 	if l, err := f(); err == nil {
@@ -499,18 +503,32 @@ func TestScratchLengthsAgreeOnErrors(t *testing.T) {
 	}
 }
 
-func TestInvalidInputGivesTheSameErrorTypeAndName(t *testing.T) {
-	nan := xp.FromFloat64(math.NaN())
+type invalidCase struct {
+	name string
+	want string
+	run  func(m impl) error
+}
+
+// invalidInputs holds the inputs that the cases use.
+type invalidInputs struct {
+	nan      xp.DoubleDouble
+	x, nanX  []xp.ComplexDouble
+	rx, a, b []xp.DoubleDouble
+	zeros    []xp.DoubleDouble
+}
+
+func newInvalidInputs() invalidInputs {
 	r := rng(12345)
-	x, rx, a, b := r.cx(4), r.dd(4), r.dd(3), r.dd(4)
-	nanX := append([]xp.ComplexDouble(nil), x...)
-	nanX[1].Im = nan
-	zeros := make([]xp.DoubleDouble, 4)
-	cases := []struct {
-		name string
-		want string
-		run  func(m impl) error
-	}{
+	in := invalidInputs{nan: xp.FromFloat64(math.NaN()), x: r.cx(4), rx: r.dd(4), a: r.dd(3), b: r.dd(4), zeros: make([]xp.DoubleDouble, 4)}
+	in.nanX = append([]xp.ComplexDouble(nil), in.x...)
+	in.nanX[1].Im = in.nan
+	return in
+}
+
+func TestInvalidTransformInputGivesTheSameErrorTypeAndName(t *testing.T) {
+	in := newInvalidInputs()
+	x, nanX, rx := in.x, in.nanX, in.rx
+	checkInvalid(t, []invalidCase{
 		{"fft nil x", "x", func(m impl) error {
 			return m.Fft(nil, xp.DirectionForward, make([]xp.ComplexDouble, 4), scratch(func() (int, error) { return m.FftScratchLen(4) }))
 		}},
@@ -530,6 +548,13 @@ func TestInvalidInputGivesTheSameErrorTypeAndName(t *testing.T) {
 		{"irfft nil x", "x", func(m impl) error {
 			return m.Irfft(nil, make([]xp.DoubleDouble, 4), scratch(func() (int, error) { return m.FftScratchLen(4) }))
 		}},
+	})
+}
+
+func TestInvalidProductInputGivesTheSameErrorTypeAndName(t *testing.T) {
+	in := newInvalidInputs()
+	x, a, b, nan, zeros := in.x, in.a, in.b, in.nan, in.zeros
+	checkInvalid(t, []invalidCase{
 		{"convolve nil a", "a", func(m impl) error {
 			return m.Convolve(nil, b, make([]xp.DoubleDouble, 3), scratch(func() (int, error) { return m.ConvolveScratchLen(3, 4) }))
 		}},
@@ -571,7 +596,11 @@ func TestInvalidInputGivesTheSameErrorTypeAndName(t *testing.T) {
 			return err
 		}},
 		{"unit zero n", "n", func(m impl) error { _, err := m.Unit(1, 0); return err }},
-	}
+	})
+}
+
+func checkInvalid(t *testing.T, cases []invalidCase) {
+	t.Helper()
 	for _, c := range cases {
 		g, e := c.run(goImpl), c.run(cImpl)
 		if g == nil || e == nil {
