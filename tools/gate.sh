@@ -411,7 +411,7 @@ step "Ada: gnatformat --check"
 gnatformat --check -P ada/ricemath_xprec_fft.gpr "-XXPREC_BUILD_DIR=$ADA_BUILD"
 
 step "Ada: gnatcheck (ada/gnatcheck.rules)"
-gnatcheck -q -P ada/ricemath_xprec_fft.gpr "-XXPREC_BUILD_DIR=$ADA_BUILD" -rules -from=ada/gnatcheck.rules
+gnatcheck -q -P ada/ricemath_xprec_fft.gpr "-XXPREC_BUILD_DIR=$ADA_BUILD" -rules -from="$PWD/ada/gnatcheck.rules"
 
 step "Ada: gnatprove level 2, silver, on the SPARK units"
 gnatprove -P ada/ricemath_xprec_fft.gpr "-XXPREC_BUILD_DIR=$ADA_BUILD" --level=2 --mode=silver -j2 --no-subprojects
