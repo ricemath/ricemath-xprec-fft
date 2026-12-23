@@ -15,13 +15,13 @@ our $VERSION = '0.0.0';
 # and rm_xprecfft_complex.
 {
 
-    package Math::RiceMath::XprecFft::FFI::Detail;    ## no critic (Modules::ProhibitMultiplePackages)
+    package Math::RiceMath::XprecFft::FFI::Detail;    ## no critic (Modules::ProhibitMultiplePackages) -- record classes
     use FFI::Platypus::Record;
     record_layout_1( sint32 => 'kind', 'string(32)' => 'name', 'string(128)' => 'reason' );
 }
 {
 
-    package Math::RiceMath::XprecFft::FFI::Complex;    ## no critic (Modules::ProhibitMultiplePackages)
+    package Math::RiceMath::XprecFft::FFI::Complex;    ## no critic (Modules::ProhibitMultiplePackages) -- record classes
     use FFI::Platypus::Record;
     record_layout_1( double => 're_hi', double => 're_lo', double => 'im_hi', double => 'im_lo' );
 }

@@ -30,12 +30,12 @@ sub class_for_kind {
 sub throw {
     my ( $class, %field ) = @_;
     my $self = bless {%field}, $class;
-    die $self;    ## no critic (ErrorHandling::RequireCarping)
+    die $self;    ## no critic (ErrorHandling::RequireCarping) -- throws an object
 }
 
 sub status    { my ($self) = @_; return $self->{status} }
 sub kind      { my ($self) = @_; return $self->{kind} }
-sub field     { my ($self) = @_; return $self->{field} }                                          ## no critic (Subroutines::ProhibitBuiltinHomonyms)
+sub field     { my ($self) = @_; return $self->{field} }                                          ## no critic (Subroutines::ProhibitBuiltinHomonyms) -- accessor name
 sub reason    { my ($self) = @_; return $self->{reason} }
 sub position  { my ($self) = @_; return $self->{position} }
 sub kind_name { my ($self) = @_; return $KIND_NAME{ $self->{kind} // 0 } // 'LibraryNotFound' }
