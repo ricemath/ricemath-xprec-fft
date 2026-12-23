@@ -14,8 +14,8 @@ class InstalledWheelTests(unittest.TestCase):
         native = importlib.import_module("pyrmathxprecfft._native")
         package = Path(api.__file__).resolve().parent
         source = Path(__file__).resolve().parents[1] / "pyrmathxprecfft"
-        self.assertNotEqual(package, source)
-        self.assertEqual(Path(native.LIB._name).resolve().parent, package / "_lib")
-        self.assertEqual(api.mul(2, 3), [6, 0])
-        self.assertEqual(api.convolve([1, 2], [3, 4]), [[3, 0], [10, 0], [8, 0]])
-        self.assertEqual(api.irfft(api.rfft([1, 2, 3, 4]), 4), [[1, 0], [2, 0], [3, 0], [4, 0]])
+        assert package != source
+        assert Path(vars(native.LIB)["_name"]).resolve().parent == package / "_lib"
+        assert api.mul(2, 3) == [6, 0]
+        assert api.convolve([1, 2], [3, 4]) == [[3, 0], [10, 0], [8, 0]]
+        assert api.irfft(api.rfft([1, 2, 3, 4]), 4) == [[1, 0], [2, 0], [3, 0], [4, 0]]
