@@ -80,6 +80,7 @@ czt_scratch_len <- function(n, count) .call("czt_scratch_len", .count(n), .count
 deconvolve_scratch_len <- function(n) .call("deconvolve_scratch_len", .count(n))
 .transform <- function(op, x, count, extras, std_dev, real = FALSE) {
   x <- .parts(x, if (real) 2L else 4L)
+  if (length(x) == 0L) stop("x: must not be empty")
   result <- .call(op, x, count, extras,
                   if (is.null(std_dev)) numeric() else .std(std_dev, real),
                   as.double(!is.null(std_dev)))
