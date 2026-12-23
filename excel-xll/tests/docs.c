@@ -19,6 +19,8 @@ static void dx_format(const XLOPER12 *r, char *dst, size_t cap)
         (void)snprintf(dst, cap, "(none)");
     } else if (r->xltype == xltypeErr && r->val.err == xlerrNum) {
         (void)snprintf(dst, cap, "#NUM!");
+    } else if (r->xltype == xltypeNum) {
+        (void)snprintf(dst, cap, "%.12g", r->val.num);
     } else if (r->xltype == xltypeMulti) {
         size_t used = 0;
         dst[0] = '\0';
