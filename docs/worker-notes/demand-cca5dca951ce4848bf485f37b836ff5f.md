@@ -1,2 +1,3 @@
 - Plan: resolve review findings (examples/bench_roots.rs, src/fourier.rs changed outside packet scope); check root table 8-fold symmetry in src/turn.rs, prove bit equality, bench, docs.
 - Findings: src/fourier.rs and examples/unfolding.rs come from merged row 6efb43c, not this task; fourier.rs calls fill_roots. Checking tests.
+- 2026-12-23T13:42:12Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: docs/worker-notes/demand-cca5dca951ce4848bf485f37b836ff5f.md, excel/eslint.config.mjs, excel/src/functions.ts, excel/tests/lib/fixtures.ts, excel/tests/replay.test.ts.
