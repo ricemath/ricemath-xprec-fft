@@ -1,0 +1,425 @@
+{
+  "allowCustomDataForDataTypeAny": true,
+  "functions": [
+    {
+      "id": "UNIT",
+      "name": "UNIT",
+      "description": "Cosine and sine of 2 pi k / n as double-double pairs.",
+      "parameters": [
+        {
+          "name": "k",
+          "description": "Index of the point, a whole number from 0 to 2^53.",
+          "dimensionality": "scalar",
+          "type": "number"
+        },
+        {
+          "name": "n",
+          "description": "Number of points on the circle, a whole number from 1 to 2^53.",
+          "dimensionality": "scalar",
+          "type": "number"
+        }
+      ],
+      "result": {
+        "description": "One row: cosine high, cosine low, sine high, sine low.",
+        "dimensionality": "matrix",
+        "type": "any"
+      }
+    },
+    {
+      "id": "FFT_SCRATCH_LEN",
+      "name": "FFT_SCRATCH_LEN",
+      "description": "Length of the scratch space that a transform of n points needs.",
+      "parameters": [
+        {
+          "name": "n",
+          "description": "Number of complex samples, a whole number from 0 to 2^32.",
+          "dimensionality": "scalar",
+          "type": "number"
+        }
+      ],
+      "result": {
+        "description": "Number of doubles.",
+        "dimensionality": "scalar",
+        "type": "number"
+      }
+    },
+    {
+      "id": "FFT",
+      "name": "FFT",
+      "description": "Fourier transform of complex samples.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Range of samples, row by row as re, im pairs.",
+          "dimensionality": "matrix",
+          "type": "any"
+        },
+        {
+          "name": "direction",
+          "description": "-1 for the forward transform, 1 for the inverse sign.",
+          "dimensionality": "scalar",
+          "type": "number"
+        }
+      ],
+      "result": {
+        "description": "A column of re, im values of the spectrum.",
+        "dimensionality": "matrix",
+        "type": "any"
+      }
+    },
+    {
+      "id": "RFFT",
+      "name": "RFFT",
+      "description": "Fourier transform of real samples.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Range of real samples, row by row.",
+          "dimensionality": "matrix",
+          "type": "any"
+        }
+      ],
+      "result": {
+        "description": "A column of re, im values of the half spectrum.",
+        "dimensionality": "matrix",
+        "type": "any"
+      }
+    },
+    {
+      "id": "IRFFT",
+      "name": "IRFFT",
+      "description": "Samples of a real signal from a half spectrum.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Range of the half spectrum, row by row as re hi, re lo, im hi, im lo.",
+          "dimensionality": "matrix",
+          "type": "any"
+        },
+        {
+          "name": "n",
+          "description": "Number of real samples to give, a whole number from 0 to 2^32.",
+          "dimensionality": "scalar",
+          "type": "number"
+        }
+      ],
+      "result": {
+        "description": "A column of hi, lo pairs of the samples.",
+        "dimensionality": "matrix",
+        "type": "any"
+      }
+    },
+    {
+      "id": "FFT_U",
+      "name": "FFT_U",
+      "description": "Fourier transform of complex samples with the uncertainty of each output.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Range of samples, row by row as re hi, re lo, im hi, im lo.",
+          "dimensionality": "matrix",
+          "type": "any"
+        },
+        {
+          "name": "direction",
+          "description": "-1 for the forward transform, 1 for the inverse sign.",
+          "dimensionality": "scalar",
+          "type": "number"
+        },
+        {
+          "name": "stdDev",
+          "description": "Range of standard deviations as re, im pairs, one per sample or one in all.",
+          "dimensionality": "matrix",
+          "type": "any"
+        }
+      ],
+      "result": {
+        "description": "A column: the values of the spectrum, then the variances re, im, cov of each output.",
+        "dimensionality": "matrix",
+        "type": "any"
+      }
+    },
+    {
+      "id": "RFFT_U",
+      "name": "RFFT_U",
+      "description": "Fourier transform of real samples with the uncertainty of each output.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Range of real samples, row by row as hi, lo pairs.",
+          "dimensionality": "matrix",
+          "type": "any"
+        },
+        {
+          "name": "stdDev",
+          "description": "Range of standard deviations, one per sample or one in all.",
+          "dimensionality": "matrix",
+          "type": "any"
+        }
+      ],
+      "result": {
+        "description": "A column: the values of the half spectrum, then the variances re, im, cov of each output.",
+        "dimensionality": "matrix",
+        "type": "any"
+      }
+    },
+    {
+      "id": "CONVOLVE_SCRATCH_LEN",
+      "name": "CONVOLVE_SCRATCH_LEN",
+      "description": "Length of the scratch space that a convolution needs.",
+      "parameters": [
+        {
+          "name": "n",
+          "description": "Number of samples of the first list, a whole number from 0 to 2^32.",
+          "dimensionality": "scalar",
+          "type": "number"
+        },
+        {
+          "name": "m",
+          "description": "Number of samples of the second list, a whole number from 0 to 2^32.",
+          "dimensionality": "scalar",
+          "type": "number"
+        }
+      ],
+      "result": {
+        "description": "Number of doubles.",
+        "dimensionality": "scalar",
+        "type": "number"
+      }
+    },
+    {
+      "id": "CZT_SCRATCH_LEN",
+      "name": "CZT_SCRATCH_LEN",
+      "description": "Length of the scratch space that a chirp z-transform needs.",
+      "parameters": [
+        {
+          "name": "n",
+          "description": "Number of input samples, a whole number from 0 to 2^32.",
+          "dimensionality": "scalar",
+          "type": "number"
+        },
+        {
+          "name": "count",
+          "description": "Number of output points, a whole number from 0 to 2^32.",
+          "dimensionality": "scalar",
+          "type": "number"
+        }
+      ],
+      "result": {
+        "description": "Number of doubles.",
+        "dimensionality": "scalar",
+        "type": "number"
+      }
+    },
+    {
+      "id": "CONVOLVE",
+      "name": "CONVOLVE",
+      "description": "Linear convolution of two real lists.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "Range of the first list, row by row as hi, lo pairs.",
+          "dimensionality": "matrix",
+          "type": "any"
+        },
+        {
+          "name": "b",
+          "description": "Range of the second list, row by row as hi, lo pairs.",
+          "dimensionality": "matrix",
+          "type": "any"
+        }
+      ],
+      "result": {
+        "description": "A column of hi, lo pairs of the result.",
+        "dimensionality": "matrix",
+        "type": "any"
+      }
+    },
+    {
+      "id": "CONVOLVE_U",
+      "name": "CONVOLVE_U",
+      "description": "Linear convolution of two real lists with the uncertainty of each output.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "Range of the first list, row by row as hi, lo pairs.",
+          "dimensionality": "matrix",
+          "type": "any"
+        },
+        {
+          "name": "b",
+          "description": "Range of the second list, row by row as hi, lo pairs.",
+          "dimensionality": "matrix",
+          "type": "any"
+        },
+        {
+          "name": "stdDevA",
+          "description": "Range of standard deviations of a, one per sample or one in all.",
+          "dimensionality": "matrix",
+          "type": "any"
+        },
+        {
+          "name": "stdDevB",
+          "description": "Range of standard deviations of b, one per sample or one in all.",
+          "dimensionality": "matrix",
+          "type": "any"
+        }
+      ],
+      "result": {
+        "description": "A column: the hi, lo pairs of the result, then the variance of each output.",
+        "dimensionality": "matrix",
+        "type": "any"
+      }
+    },
+    {
+      "id": "CZT",
+      "name": "CZT",
+      "description": "Chirp z-transform of complex samples.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Range of samples, row by row as re hi, re lo, im hi, im lo.",
+          "dimensionality": "matrix",
+          "type": "any"
+        },
+        {
+          "name": "start",
+          "description": "First frequency in cycles per sample.",
+          "dimensionality": "scalar",
+          "type": "number"
+        },
+        {
+          "name": "step",
+          "description": "Frequency step in cycles per sample.",
+          "dimensionality": "scalar",
+          "type": "number"
+        },
+        {
+          "name": "count",
+          "description": "Number of output points, a whole number from 0 to 2^32.",
+          "dimensionality": "scalar",
+          "type": "number"
+        }
+      ],
+      "result": {
+        "description": "A column of re hi, re lo, im hi, im lo of the points.",
+        "dimensionality": "matrix",
+        "type": "any"
+      }
+    },
+    {
+      "id": "CZT_U",
+      "name": "CZT_U",
+      "description": "Chirp z-transform of complex samples with the uncertainty of each output.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Range of samples, row by row as re hi, re lo, im hi, im lo.",
+          "dimensionality": "matrix",
+          "type": "any"
+        },
+        {
+          "name": "start",
+          "description": "First frequency in cycles per sample.",
+          "dimensionality": "scalar",
+          "type": "number"
+        },
+        {
+          "name": "step",
+          "description": "Frequency step in cycles per sample.",
+          "dimensionality": "scalar",
+          "type": "number"
+        },
+        {
+          "name": "count",
+          "description": "Number of output points, a whole number from 0 to 2^32.",
+          "dimensionality": "scalar",
+          "type": "number"
+        },
+        {
+          "name": "stdDev",
+          "description": "Range of standard deviations as re, im pairs, one per sample or one in all.",
+          "dimensionality": "matrix",
+          "type": "any"
+        }
+      ],
+      "result": {
+        "description": "A column: the values of the points, then the variances re, im, cov of each output.",
+        "dimensionality": "matrix",
+        "type": "any"
+      }
+    },
+    {
+      "id": "DECONVOLVE_SCRATCH_LEN",
+      "name": "DECONVOLVE_SCRATCH_LEN",
+      "description": "Length of the scratch space that a deconvolution needs.",
+      "parameters": [
+        {
+          "name": "n",
+          "description": "Number of samples, a whole number from 0 to 2^32.",
+          "dimensionality": "scalar",
+          "type": "number"
+        }
+      ],
+      "result": {
+        "description": "Number of doubles.",
+        "dimensionality": "scalar",
+        "type": "number"
+      }
+    },
+    {
+      "id": "DECONVOLVE",
+      "name": "DECONVOLVE",
+      "description": "Circular deconvolution of a list by a kernel.",
+      "parameters": [
+        {
+          "name": "y",
+          "description": "Range of the measured list, row by row as hi, lo pairs.",
+          "dimensionality": "matrix",
+          "type": "any"
+        },
+        {
+          "name": "h",
+          "description": "Range of the kernel, row by row as hi, lo pairs.",
+          "dimensionality": "matrix",
+          "type": "any"
+        }
+      ],
+      "result": {
+        "description": "A column: the hi, lo pairs of the result, then the factor (largest over smallest magnitude).",
+        "dimensionality": "matrix",
+        "type": "any"
+      }
+    },
+    {
+      "id": "DECONVOLVE_U",
+      "name": "DECONVOLVE_U",
+      "description": "Circular deconvolution with the uncertainty of each output.",
+      "parameters": [
+        {
+          "name": "y",
+          "description": "Range of the measured list, row by row as hi, lo pairs.",
+          "dimensionality": "matrix",
+          "type": "any"
+        },
+        {
+          "name": "h",
+          "description": "Range of the kernel, row by row as hi, lo pairs.",
+          "dimensionality": "matrix",
+          "type": "any"
+        },
+        {
+          "name": "stdDev",
+          "description": "Range of standard deviations of y, one per sample or one in all.",
+          "dimensionality": "matrix",
+          "type": "any"
+        }
+      ],
+      "result": {
+        "description": "A column: the hi, lo pairs of the result, the variance of each output, then the factor.",
+        "dimensionality": "matrix",
+        "type": "any"
+      }
+    }
+  ]
+}

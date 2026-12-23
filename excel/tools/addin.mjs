@@ -25,7 +25,7 @@ function fail(message) {
 export function buildMetadata(base = excel) {
   const srcDir = join(base, "src");
   const functions = [];
-  const pattern = /\/\*\*([\s\S]*?)\*\/\s*export function (\w+)\(([\s\S]*?)\)\s*:\s*([^{]+?)\s*\{/g;
+  const pattern = /\/\*\*((?:(?!\*\/)[\s\S])*)\*\/\s*export function (\w+)\(([\s\S]*?)\)\s*:\s*([^{]+?)\s*\{/g;
   for (const file of readdirSync(srcDir).filter((f) => f.endsWith(".ts")).sort()) {
     const text = readFileSync(join(srcDir, file), "utf8");
     for (const m of text.matchAll(pattern)) {
@@ -178,9 +178,9 @@ function build(out) {
   for (const f of need) if (!existsSync(join(dist, f))) fail("build lacks " + f);
 }
 
-const [command, arg] = process.argv.slice(2);
+const [command, arg, dir] = process.argv.slice(2);
 if (process.argv[1] !== undefined && resolve(process.argv[1]) === import.meta.filename) {
-  if (command === "functions-json") functionsJson(arg === "--check");
+  if (command === "functions-json") functionsJson(arg === "--check", dir === undefined ? excel : resolve(dir));
   else if (command === "check-manifest") checkManifest();
   else if (command === "build") build(arg);
   else fail("usage: functions-json [--check] | check-manifest | build <out>");
