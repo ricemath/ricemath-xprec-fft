@@ -23,7 +23,7 @@ test_that("Given generated fixtures, When every scalar runs, Then precision agre
   checked <- 0
   for (i in seq_len(nrow(rows))) {
     row <- rows[i, ]
-    name <- row$function
+    name <- row[["function"]]
     if (!(name %in% c("add", "sub", "mul", "div", "sqrt", "unit"))) next
     if (name == "unit") {
       a <- as.double(strsplit(row$args, ";", fixed = TRUE)[[1]])
@@ -51,7 +51,7 @@ test_that("Given transform fixtures, When wrappers run, Then all Rust bits agree
   indices <- list(dft = 0L, rfft = 0L, convolve = 0L, czt = 0L, deconvolve = 0L)
   checked <- 0
   for (i in seq_len(nrow(rows))) {
-    name <- rows$function[i]
+    name <- rows[["function"]][i]
     if (!(name %in% names(indices))) next
     a <- strsplit(rows$args[i], ";", fixed = TRUE)[[1]]
     result <- switch(name,
