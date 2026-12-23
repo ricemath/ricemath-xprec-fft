@@ -249,7 +249,7 @@ mod tests {
     /// Exhaustive check, run with `--ignored`: every length from 1 to 4096 is compared with `unit`.
     /// Prints each length whose bits differ, so the list of exceptions can be read from the output.
     #[test]
-    #[ignore]
+    #[ignore = "about 40 s in release; run by hand with --ignored"]
     fn fill_roots_bits_for_every_length_up_to_4096() {
         let mut differing = std::vec::Vec::new();
         for n in 1..=4096_usize {
