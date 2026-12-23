@@ -1,0 +1,13 @@
+Ada part 2: fixture reader, replay helper and float helpers
+
+The Rust crate has no Float trait. src/ calls four float operations: fma,
+floor, sqrt and hypot. The new generic package Ricemath_Xprec_Fft.Floats
+holds them, built on Ada.Numerics.Generic_Elementary_Functions (no libm port).
+The test code has the fixture reader (Fixture) and the replay rules (Replay).
+AUnit tests check the row counts of the Go reader (515 rows, per function),
+the line in a bad-row message, number parsing, the replay limits and the
+float helpers for Float and Long_Float.
+
+tools/gate.sh ends with GATE GREEN.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
