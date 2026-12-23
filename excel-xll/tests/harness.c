@@ -318,7 +318,7 @@ static const double k_real[4] = {1.0, 2.0, 3.0, 4.5};
 static const double k_cx[8] = {1.0, 0.5, 2.0, -1.0, 3.0, 0.25, 4.0, 2.0};
 static const double k_sdc[8] = {0.01, 0.02, 0.03, 0.04, 0.05, 0.06, 0.07, 0.08};
 static const double k_sdr[4] = {0.01, 0.02, 0.03, 0.04};
-static const double k_h[2] = {2.0, 0.5};
+static const double k_h[4] = {3.0, 1.0, 0.0, 1.0};
 static XLOPER12 g_cells[4][8];
 static XLOPER12 g_in[4];
 static rm_xprecfft_complex g_cx[4];
@@ -537,18 +537,19 @@ static void check_deconvolve(HMODULE xll)
         return;
     }
     mk(0, k_real, 1, 4);
-    mk(1, k_h, 1, 2);
+    mk(1, k_h, 1, 4);
     mk(2, k_sdr, 1, 4);
     memset(g_work, 0, sizeof g_work);
     memset(g_dd_b, 0, sizeof g_dd_b);
-    g_dd_b[0].hi = k_h[0];
-    g_dd_b[1].hi = k_h[1];
-    check(rm_xprecfft_deconvolve(g_dd_a, 4u, g_dd_b, 2u, g_dd_out, 4u, g_work, 256u, &g_factor, &d) == 0,
+    for (size_t i = 0; i < 4u; i++) {
+        g_dd_b[i].hi = k_h[i];
+    }
+    check(rm_xprecfft_deconvolve(g_dd_a, 4u, g_dd_b, 4u, g_dd_out, 4u, g_work, 256u, &g_factor, &d) == 0,
           "deconvolve reference");
     const XLOPER12 *r = f(&g_in[0], &g_in[1], 4.0, SCR);
     check(rows_are(r, 5) && match_dd(r, 0, g_dd_out, 4) && cell_is(r, 4, g_factor), "deconvolve bits");
     memset(g_work, 0, sizeof g_work);
-    check(rm_xprecfft_deconvolve_u(g_dd_a, 4u, g_dd_b, 2u, k_sdr, 4u, g_dd_out, 4u, g_real_var, 4u, g_work, 256u,
+    check(rm_xprecfft_deconvolve_u(g_dd_a, 4u, g_dd_b, 4u, k_sdr, 4u, g_dd_out, 4u, g_real_var, 4u, g_work, 256u,
                                    &g_factor, &d) == 0,
           "deconvolve_u reference");
     r = fu(&g_in[0], &g_in[1], &g_in[2], 4.0, 4.0, SCR);
