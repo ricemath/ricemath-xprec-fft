@@ -7,7 +7,6 @@ import (
 )
 
 var (
-	zeroC = ComplexDouble{}
 	noVar = ComplexVariance{}
 )
 
@@ -285,5 +284,4 @@ func TestFftUBadStdDevGivesAnErrorThatNamesStdDev(t *testing.T) {
 	if !errors.As(err, &in) || in.Name != "std_dev" {
 		t.Errorf("rfftu: %v", err)
 	}
-	_ = zeroC
 }
