@@ -58,6 +58,6 @@ test_that("Given invalid shapes and edge cases, When called, Then the process co
   expect_error(amplitude_phase_uncertainty(c(0, 0, 0, 0), c(1, 1, 0)), "value")
   expect_error(amplitude_phase_uncertainty(1, c(1, 1, 0)), "parts")
   expect_error(from_float(c(1, 2)), "one number")
-  expect_error(sqrt_dd(-1), "value")
+  expect_error(sqrt_dd(-1), "self")
   expect_equal(mul(2, 3), c(6, 0))
 })
