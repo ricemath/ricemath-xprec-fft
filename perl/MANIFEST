@@ -4,3 +4,6 @@ Makefile.PL
 MANIFEST
 lib/Math/RiceMath/XprecFft.pm
 t/00-dist.t
+lib/Math/RiceMath/XprecFft/Error.pm
+lib/Math/RiceMath/XprecFft/FFI.pm
+t/02-part2.t
