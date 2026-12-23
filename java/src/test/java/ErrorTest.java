@@ -69,8 +69,6 @@ public final class ErrorTest {
     }
 
     private static void threads() throws Exception {
-        final Support support = null;
-        Support.check(support == null, "no state");
         final double[] x = Support.complexSamples(12);
         final String want = Support.bits(XprecFft.fft(x, -1));
         final ExecutorService pool = Executors.newFixedThreadPool(4);
