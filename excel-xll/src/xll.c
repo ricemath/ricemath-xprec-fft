@@ -12,7 +12,7 @@
 #define MAX_N ((size_t)1024) /* largest count of complex items in x and out */
 #define MAX_SCRATCH ((size_t)8192) /* largest scratch count */
 #define MAX_IN ((size_t)2 * MAX_N) /* largest count of numbers read from a range */
-#define MAX_CELLS ((size_t)2 * MAX_N)
+#define MAX_CELLS ((size_t)5 * MAX_N + 2u) /* out re, im, then variance re, im, cov, and a factor */
 #define TWO_53 9007199254740992.0
 #define TWO_32 4294967295.0
 #define NO_COUNT ((size_t)-1)
@@ -414,6 +414,416 @@ static XLOPER12 *shape_rfft(rfft_fn fn, XLOPER12 *x, double out_n, double scratc
     return result_column(out_len);
 }
 
+/* ---- the shapes of the second part ---- */
+
+static _Thread_local rm_xprecfft_double t_dd_a[MAX_N];
+static _Thread_local rm_xprecfft_double t_dd_b[MAX_N];
+static _Thread_local rm_xprecfft_double t_dd_out[MAX_N];
+static _Thread_local rm_xprecfft_std_dev t_sd[MAX_N];
+static _Thread_local double t_sd_a[MAX_N];
+static _Thread_local double t_sd_b[MAX_N];
+static _Thread_local rm_xprecfft_variance t_var[MAX_N];
+static _Thread_local double t_var_real[MAX_N];
+
+typedef int32_t (*size2_fn)(size_t, size_t, size_t *, rm_xprecfft_detail *);
+typedef int32_t (*irfft_fn)(const rm_xprecfft_complex *, size_t, rm_xprecfft_double *, size_t,
+                            rm_xprecfft_complex *, size_t, rm_xprecfft_detail *);
+typedef int32_t (*fftu_fn)(const rm_xprecfft_complex *, size_t, int32_t, const rm_xprecfft_std_dev *, size_t,
+                           rm_xprecfft_complex *, size_t, rm_xprecfft_variance *, size_t, rm_xprecfft_complex *,
+                           size_t, rm_xprecfft_detail *);
+typedef int32_t (*rfftu_fn)(const rm_xprecfft_double *, size_t, const rm_xprecfft_std_dev *, size_t,
+                            rm_xprecfft_complex *, size_t, rm_xprecfft_variance *, size_t, rm_xprecfft_complex *,
+                            size_t, rm_xprecfft_detail *);
+typedef int32_t (*convolve_fn)(const rm_xprecfft_double *, size_t, const rm_xprecfft_double *, size_t,
+                               rm_xprecfft_double *, size_t, rm_xprecfft_complex *, size_t, rm_xprecfft_detail *);
+typedef int32_t (*convolveu_fn)(const rm_xprecfft_double *, size_t, const rm_xprecfft_double *, size_t,
+                                const double *, size_t, const double *, size_t, rm_xprecfft_double *, size_t,
+                                double *, size_t, rm_xprecfft_complex *, size_t, rm_xprecfft_detail *);
+typedef int32_t (*czt_fn)(const rm_xprecfft_complex *, size_t, double, double, rm_xprecfft_complex *, size_t,
+                          rm_xprecfft_complex *, size_t, rm_xprecfft_detail *);
+typedef int32_t (*cztu_fn)(const rm_xprecfft_complex *, size_t, double, double, const rm_xprecfft_std_dev *, size_t,
+                           rm_xprecfft_complex *, size_t, rm_xprecfft_variance *, size_t, rm_xprecfft_complex *,
+                           size_t, rm_xprecfft_detail *);
+typedef int32_t (*deconvolve_fn)(const rm_xprecfft_double *, size_t, const rm_xprecfft_double *, size_t,
+                                 rm_xprecfft_double *, size_t, rm_xprecfft_complex *, size_t, double *,
+                                 rm_xprecfft_detail *);
+typedef int32_t (*deconvolveu_fn)(const rm_xprecfft_double *, size_t, const rm_xprecfft_double *, size_t,
+                                  const double *, size_t, rm_xprecfft_double *, size_t, double *, size_t,
+                                  rm_xprecfft_complex *, size_t, double *, rm_xprecfft_detail *);
+
+/* Each reader gives 0, or the Excel error code: #VALUE! for a bad cell, #NUM! for an odd count of numbers. */
+static int read_cx(XLOPER12 *q, rm_xprecfft_complex *dst, size_t *len)
+{
+    const size_t count = collect(q, t_in, MAX_IN);
+    if (count == NO_COUNT) {
+        return xlerrValue;
+    }
+    if (count % 2u != 0u) {
+        return xlerrNum;
+    }
+    for (size_t i = 0; i < count / 2u && i < MAX_N; i++) {
+        dst[i].re.hi = t_in[2u * i];
+        dst[i].re.lo = 0.0;
+        dst[i].im.hi = t_in[2u * i + 1u];
+        dst[i].im.lo = 0.0;
+    }
+    *len = count / 2u;
+    return 0;
+}
+
+static int read_sd(XLOPER12 *q, rm_xprecfft_std_dev *dst, size_t *len)
+{
+    const size_t count = collect(q, t_in, MAX_IN);
+    if (count == NO_COUNT) {
+        return xlerrValue;
+    }
+    if (count % 2u != 0u) {
+        return xlerrNum;
+    }
+    for (size_t i = 0; i < count / 2u && i < MAX_N; i++) {
+        dst[i].re = t_in[2u * i];
+        dst[i].im = t_in[2u * i + 1u];
+    }
+    *len = count / 2u;
+    return 0;
+}
+
+static int read_dd(XLOPER12 *q, rm_xprecfft_double *dst, size_t *len)
+{
+    const size_t count = collect(q, t_in, MAX_N);
+    if (count == NO_COUNT) {
+        return xlerrValue;
+    }
+    for (size_t i = 0; i < count && i < MAX_N; i++) {
+        dst[i].hi = t_in[i];
+        dst[i].lo = 0.0;
+    }
+    *len = count;
+    return 0;
+}
+
+static int read_real(XLOPER12 *q, double *dst, size_t *len)
+{
+    const size_t count = collect(q, t_in, MAX_N);
+    if (count == NO_COUNT) {
+        return xlerrValue;
+    }
+    for (size_t i = 0; i < count && i < MAX_N; i++) {
+        dst[i] = t_in[i];
+    }
+    *len = count;
+    return 0;
+}
+
+/* Reads a count in 0..max. Gives 0 when v is not such a count. */
+static int read_count(double v, size_t max, size_t *dst)
+{
+    uint64_t u = 0;
+    if (!whole(v, (double)max, &u)) {
+        return 0;
+    }
+    *dst = (size_t)u;
+    return 1;
+}
+
+/* Each writer puts its values in the column from cell k on and gives the next cell. */
+static size_t put_cx(size_t k, const rm_xprecfft_complex *v, size_t n)
+{
+    size_t at = k;
+    for (size_t i = 0; i < n && i < MAX_N; i++) {
+        set_cell(at++, v[i].re.hi);
+        set_cell(at++, v[i].im.hi);
+    }
+    return at;
+}
+
+static size_t put_dd(size_t k, const rm_xprecfft_double *v, size_t n)
+{
+    size_t at = k;
+    for (size_t i = 0; i < n && i < MAX_N; i++) {
+        set_cell(at++, v[i].hi);
+    }
+    return at;
+}
+
+static size_t put_var(size_t k, const rm_xprecfft_variance *v, size_t n)
+{
+    size_t at = k;
+    for (size_t i = 0; i < n && i < MAX_N; i++) {
+        set_cell(at++, v[i].re);
+        set_cell(at++, v[i].im);
+        set_cell(at++, v[i].cov);
+    }
+    return at;
+}
+
+static size_t put_real(size_t k, const double *v, size_t n)
+{
+    size_t at = k;
+    for (size_t i = 0; i < n && i < MAX_N; i++) {
+        set_cell(at++, v[i]);
+    }
+    return at;
+}
+
+static XLOPER12 *column(size_t cells)
+{
+    return res_array(cells, 1u);
+}
+
+static XLOPER12 *shape_size2(size2_fn fn, double n, double m)
+{
+    uint64_t nn = 0;
+    uint64_t mm = 0;
+    size_t len = 0;
+    rm_xprecfft_detail detail;
+    memset(&detail, 0, sizeof detail);
+    if (!whole(n, TWO_32, &nn) || !whole(m, TWO_32, &mm)) {
+        return res_err(xlerrNum);
+    }
+    const int32_t status = fn((size_t)nn, (size_t)mm, &len, &detail);
+    if (status != RM_XPRECFFT_SUCCESS) {
+        return res_status(status);
+    }
+    return res_num((double)len);
+}
+
+static XLOPER12 *shape_irfft(irfft_fn fn, XLOPER12 *x, double out_n, double scratch_n)
+{
+    size_t out_len = 0;
+    size_t scratch_len = 0;
+    size_t len = 0;
+    rm_xprecfft_detail detail;
+    memset(&detail, 0, sizeof detail);
+    if (!read_counts(out_n, scratch_n, &out_len, &scratch_len)) {
+        return res_err(xlerrNum);
+    }
+    const int bad = read_cx(x, t_cx, &len);
+    if (bad != 0) {
+        return res_err(bad);
+    }
+    memset(t_scratch, 0, sizeof t_scratch);
+    const int32_t status = fn(t_cx, len, t_dd_out, out_len, t_scratch, scratch_len, &detail);
+    if (status != RM_XPRECFFT_SUCCESS) {
+        return res_status(status);
+    }
+    return column(put_dd(0, t_dd_out, out_len));
+}
+
+static XLOPER12 *shape_fftu(fftu_fn fn, XLOPER12 *x, double direction, XLOPER12 *sd, double out_n, double var_n,
+                            double scratch_n)
+{
+    size_t out_len = 0;
+    size_t scratch_len = 0;
+    size_t var_len = 0;
+    size_t len = 0;
+    size_t sd_len = 0;
+    rm_xprecfft_detail detail;
+    memset(&detail, 0, sizeof detail);
+    if (!(direction == -1.0 || direction == 1.0) || !read_counts(out_n, scratch_n, &out_len, &scratch_len) ||
+        !read_count(var_n, MAX_N, &var_len)) {
+        return res_err(xlerrNum);
+    }
+    int bad = read_cx(x, t_cx, &len);
+    bad = bad != 0 ? bad : read_sd(sd, t_sd, &sd_len);
+    if (bad != 0) {
+        return res_err(bad);
+    }
+    memset(t_scratch, 0, sizeof t_scratch);
+    const int32_t status = fn(t_cx, len, direction < 0.0 ? -1 : 1, t_sd, sd_len, t_out, out_len, t_var, var_len,
+                              t_scratch, scratch_len, &detail);
+    if (status != RM_XPRECFFT_SUCCESS) {
+        return res_status(status);
+    }
+    return column(put_var(put_cx(0, t_out, out_len), t_var, var_len));
+}
+
+static XLOPER12 *shape_rfftu(rfftu_fn fn, XLOPER12 *x, XLOPER12 *sd, double out_n, double var_n, double scratch_n)
+{
+    size_t out_len = 0;
+    size_t scratch_len = 0;
+    size_t var_len = 0;
+    size_t len = 0;
+    size_t sd_len = 0;
+    rm_xprecfft_detail detail;
+    memset(&detail, 0, sizeof detail);
+    if (!read_counts(out_n, scratch_n, &out_len, &scratch_len) || !read_count(var_n, MAX_N, &var_len)) {
+        return res_err(xlerrNum);
+    }
+    int bad = read_dd(x, t_dd_a, &len);
+    bad = bad != 0 ? bad : read_sd(sd, t_sd, &sd_len);
+    if (bad != 0) {
+        return res_err(bad);
+    }
+    memset(t_scratch, 0, sizeof t_scratch);
+    const int32_t status = fn(t_dd_a, len, t_sd, sd_len, t_out, out_len, t_var, var_len, t_scratch, scratch_len,
+                              &detail);
+    if (status != RM_XPRECFFT_SUCCESS) {
+        return res_status(status);
+    }
+    return column(put_var(put_cx(0, t_out, out_len), t_var, var_len));
+}
+
+static XLOPER12 *shape_convolve(convolve_fn fn, XLOPER12 *a, XLOPER12 *b, double out_n, double scratch_n)
+{
+    size_t out_len = 0;
+    size_t scratch_len = 0;
+    size_t a_len = 0;
+    size_t b_len = 0;
+    rm_xprecfft_detail detail;
+    memset(&detail, 0, sizeof detail);
+    if (!read_counts(out_n, scratch_n, &out_len, &scratch_len)) {
+        return res_err(xlerrNum);
+    }
+    int bad = read_dd(a, t_dd_a, &a_len);
+    bad = bad != 0 ? bad : read_dd(b, t_dd_b, &b_len);
+    if (bad != 0) {
+        return res_err(bad);
+    }
+    memset(t_scratch, 0, sizeof t_scratch);
+    const int32_t status = fn(t_dd_a, a_len, t_dd_b, b_len, t_dd_out, out_len, t_scratch, scratch_len, &detail);
+    if (status != RM_XPRECFFT_SUCCESS) {
+        return res_status(status);
+    }
+    return column(put_dd(0, t_dd_out, out_len));
+}
+
+static XLOPER12 *shape_convolveu(convolveu_fn fn, XLOPER12 *a, XLOPER12 *b, XLOPER12 *sda, XLOPER12 *sdb,
+                                 double out_n, double var_n, double scratch_n)
+{
+    size_t out_len = 0;
+    size_t scratch_len = 0;
+    size_t var_len = 0;
+    size_t a_len = 0;
+    size_t b_len = 0;
+    size_t sda_len = 0;
+    size_t sdb_len = 0;
+    rm_xprecfft_detail detail;
+    memset(&detail, 0, sizeof detail);
+    if (!read_counts(out_n, scratch_n, &out_len, &scratch_len) || !read_count(var_n, MAX_N, &var_len)) {
+        return res_err(xlerrNum);
+    }
+    int bad = read_dd(a, t_dd_a, &a_len);
+    bad = bad != 0 ? bad : read_dd(b, t_dd_b, &b_len);
+    bad = bad != 0 ? bad : read_real(sda, t_sd_a, &sda_len);
+    bad = bad != 0 ? bad : read_real(sdb, t_sd_b, &sdb_len);
+    if (bad != 0) {
+        return res_err(bad);
+    }
+    memset(t_scratch, 0, sizeof t_scratch);
+    const int32_t status = fn(t_dd_a, a_len, t_dd_b, b_len, t_sd_a, sda_len, t_sd_b, sdb_len, t_dd_out, out_len,
+                              t_var_real, var_len, t_scratch, scratch_len, &detail);
+    if (status != RM_XPRECFFT_SUCCESS) {
+        return res_status(status);
+    }
+    return column(put_real(put_dd(0, t_dd_out, out_len), t_var_real, var_len));
+}
+
+static XLOPER12 *shape_czt(czt_fn fn, XLOPER12 *x, double start, double step, double out_n, double scratch_n)
+{
+    size_t out_len = 0;
+    size_t scratch_len = 0;
+    size_t len = 0;
+    rm_xprecfft_detail detail;
+    memset(&detail, 0, sizeof detail);
+    if (!read_counts(out_n, scratch_n, &out_len, &scratch_len)) {
+        return res_err(xlerrNum);
+    }
+    const int bad = read_cx(x, t_cx, &len);
+    if (bad != 0) {
+        return res_err(bad);
+    }
+    memset(t_scratch, 0, sizeof t_scratch);
+    const int32_t status = fn(t_cx, len, start, step, t_out, out_len, t_scratch, scratch_len, &detail);
+    if (status != RM_XPRECFFT_SUCCESS) {
+        return res_status(status);
+    }
+    return column(put_cx(0, t_out, out_len));
+}
+
+static XLOPER12 *shape_cztu(cztu_fn fn, XLOPER12 *x, double start, double step, XLOPER12 *sd, double out_n,
+                            double var_n, double scratch_n)
+{
+    size_t out_len = 0;
+    size_t scratch_len = 0;
+    size_t var_len = 0;
+    size_t len = 0;
+    size_t sd_len = 0;
+    rm_xprecfft_detail detail;
+    memset(&detail, 0, sizeof detail);
+    if (!read_counts(out_n, scratch_n, &out_len, &scratch_len) || !read_count(var_n, MAX_N, &var_len)) {
+        return res_err(xlerrNum);
+    }
+    int bad = read_cx(x, t_cx, &len);
+    bad = bad != 0 ? bad : read_sd(sd, t_sd, &sd_len);
+    if (bad != 0) {
+        return res_err(bad);
+    }
+    memset(t_scratch, 0, sizeof t_scratch);
+    const int32_t status = fn(t_cx, len, start, step, t_sd, sd_len, t_out, out_len, t_var, var_len, t_scratch,
+                              scratch_len, &detail);
+    if (status != RM_XPRECFFT_SUCCESS) {
+        return res_status(status);
+    }
+    return column(put_var(put_cx(0, t_out, out_len), t_var, var_len));
+}
+
+static XLOPER12 *shape_deconvolve(deconvolve_fn fn, XLOPER12 *y, XLOPER12 *h, double out_n, double scratch_n)
+{
+    size_t out_len = 0;
+    size_t scratch_len = 0;
+    size_t y_len = 0;
+    size_t h_len = 0;
+    double factor = 0.0;
+    rm_xprecfft_detail detail;
+    memset(&detail, 0, sizeof detail);
+    if (!read_counts(out_n, scratch_n, &out_len, &scratch_len)) {
+        return res_err(xlerrNum);
+    }
+    int bad = read_dd(y, t_dd_a, &y_len);
+    bad = bad != 0 ? bad : read_dd(h, t_dd_b, &h_len);
+    if (bad != 0) {
+        return res_err(bad);
+    }
+    memset(t_scratch, 0, sizeof t_scratch);
+    const int32_t status = fn(t_dd_a, y_len, t_dd_b, h_len, t_dd_out, out_len, t_scratch, scratch_len, &factor,
+                              &detail);
+    if (status != RM_XPRECFFT_SUCCESS) {
+        return res_status(status);
+    }
+    return column(put_real(put_dd(0, t_dd_out, out_len), &factor, 1u));
+}
+
+static XLOPER12 *shape_deconvolveu(deconvolveu_fn fn, XLOPER12 *y, XLOPER12 *h, XLOPER12 *sd, double out_n,
+                                   double var_n, double scratch_n)
+{
+    size_t out_len = 0;
+    size_t scratch_len = 0;
+    size_t var_len = 0;
+    size_t y_len = 0;
+    size_t h_len = 0;
+    size_t sd_len = 0;
+    double factor = 0.0;
+    rm_xprecfft_detail detail;
+    memset(&detail, 0, sizeof detail);
+    if (!read_counts(out_n, scratch_n, &out_len, &scratch_len) || !read_count(var_n, MAX_N, &var_len)) {
+        return res_err(xlerrNum);
+    }
+    int bad = read_dd(y, t_dd_a, &y_len);
+    bad = bad != 0 ? bad : read_dd(h, t_dd_b, &h_len);
+    bad = bad != 0 ? bad : read_real(sd, t_sd_a, &sd_len);
+    if (bad != 0) {
+        return res_err(bad);
+    }
+    memset(t_scratch, 0, sizeof t_scratch);
+    const int32_t status = fn(t_dd_a, y_len, t_dd_b, h_len, t_sd_a, sd_len, t_dd_out, out_len, t_var_real, var_len,
+                              t_scratch, scratch_len, &factor, &detail);
+    if (status != RM_XPRECFFT_SUCCESS) {
+        return res_status(status);
+    }
+    return column(put_real(put_real(put_dd(0, t_dd_out, out_len), t_var_real, var_len), &factor, 1u));
+}
+
 /* ---- the UDFs: one signature and one body for each shape ---- */
 
 #define XLL_SIG_UNIT(fn) XLOPER12 *xll_##fn(double k, double n) // NOLINT(bugprone-macro-parentheses): a function head cannot have parentheses
@@ -424,6 +834,26 @@ static XLOPER12 *shape_rfft(rfft_fn fn, XLOPER12 *x, double out_n, double scratc
 #define XLL_CALL_FFT(fn) (shape_fft(rm_xprecfft_##fn, x, direction, out, scratch))
 #define XLL_SIG_RFFT(fn) XLOPER12 *xll_##fn(XLOPER12 *x, double out, double scratch) // NOLINT(bugprone-macro-parentheses): a function head cannot have parentheses
 #define XLL_CALL_RFFT(fn) (shape_rfft(rm_xprecfft_##fn, x, out, scratch))
+#define XLL_SIG_SIZE2(fn) XLOPER12 *xll_##fn(double n, double m) // NOLINT(bugprone-macro-parentheses): a function head cannot have parentheses
+#define XLL_CALL_SIZE2(fn) (shape_size2(rm_xprecfft_##fn, n, m))
+#define XLL_SIG_IRFFT(fn) XLOPER12 *xll_##fn(XLOPER12 *x, double out, double scratch) // NOLINT(bugprone-macro-parentheses): a function head cannot have parentheses
+#define XLL_CALL_IRFFT(fn) (shape_irfft(rm_xprecfft_##fn, x, out, scratch))
+#define XLL_SIG_FFTU(fn) XLOPER12 *xll_##fn(XLOPER12 *x, double direction, XLOPER12 *std_dev, double out, double variance, double scratch) // NOLINT(bugprone-macro-parentheses): a function head cannot have parentheses
+#define XLL_CALL_FFTU(fn) (shape_fftu(rm_xprecfft_##fn, x, direction, std_dev, out, variance, scratch))
+#define XLL_SIG_RFFTU(fn) XLOPER12 *xll_##fn(XLOPER12 *x, XLOPER12 *std_dev, double out, double variance, double scratch) // NOLINT(bugprone-macro-parentheses): a function head cannot have parentheses
+#define XLL_CALL_RFFTU(fn) (shape_rfftu(rm_xprecfft_##fn, x, std_dev, out, variance, scratch))
+#define XLL_SIG_CONVOLVE(fn) XLOPER12 *xll_##fn(XLOPER12 *a, XLOPER12 *b, double out, double scratch) // NOLINT(bugprone-macro-parentheses): a function head cannot have parentheses
+#define XLL_CALL_CONVOLVE(fn) (shape_convolve(rm_xprecfft_##fn, a, b, out, scratch))
+#define XLL_SIG_CONVOLVEU(fn) XLOPER12 *xll_##fn(XLOPER12 *a, XLOPER12 *b, XLOPER12 *std_dev_a, XLOPER12 *std_dev_b, double out, double variance, double scratch) // NOLINT(bugprone-macro-parentheses): a function head cannot have parentheses
+#define XLL_CALL_CONVOLVEU(fn) (shape_convolveu(rm_xprecfft_##fn, a, b, std_dev_a, std_dev_b, out, variance, scratch))
+#define XLL_SIG_CZT(fn) XLOPER12 *xll_##fn(XLOPER12 *x, double start, double step, double out, double scratch) // NOLINT(bugprone-macro-parentheses): a function head cannot have parentheses
+#define XLL_CALL_CZT(fn) (shape_czt(rm_xprecfft_##fn, x, start, step, out, scratch))
+#define XLL_SIG_CZTU(fn) XLOPER12 *xll_##fn(XLOPER12 *x, double start, double step, XLOPER12 *std_dev, double out, double variance, double scratch) // NOLINT(bugprone-macro-parentheses): a function head cannot have parentheses
+#define XLL_CALL_CZTU(fn) (shape_cztu(rm_xprecfft_##fn, x, start, step, std_dev, out, variance, scratch))
+#define XLL_SIG_DECONVOLVE(fn) XLOPER12 *xll_##fn(XLOPER12 *y, XLOPER12 *h, double out, double scratch) // NOLINT(bugprone-macro-parentheses): a function head cannot have parentheses
+#define XLL_CALL_DECONVOLVE(fn) (shape_deconvolve(rm_xprecfft_##fn, y, h, out, scratch))
+#define XLL_SIG_DECONVOLVEU(fn) XLOPER12 *xll_##fn(XLOPER12 *y, XLOPER12 *h, XLOPER12 *std_dev, double out, double variance, double scratch) // NOLINT(bugprone-macro-parentheses): a function head cannot have parentheses
+#define XLL_CALL_DECONVOLVEU(fn) (shape_deconvolveu(rm_xprecfft_##fn, y, h, std_dev, out, variance, scratch))
 
 #define XLL_UDF(fn, id, shape, types, args, help) XLL_EXPORT XLL_SIG_##shape(fn);
 #include "udf_list.h"
