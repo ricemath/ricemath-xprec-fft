@@ -9,3 +9,6 @@ lib/Math/RiceMath/XprecFft/FFI.pm
 t/02-part2.t
 t/10-replay.t
 t/lib/Replay.pm
+t/20-docs.t
+t/21-dist.t
+examples/example.pl
