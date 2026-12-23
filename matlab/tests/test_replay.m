@@ -78,16 +78,16 @@ end
 %!  w = str2func(['ricemath.xprecfft.' name]);
 %!  switch name
 %!    case {'add', 'sub', 'mul', 'div'}
-%!      [r, err] = w(to_dd(a{1}), to_dd(a{2}));
+%!      [r, err] = w(to_dd([a{1}, a{2}]), to_dd([a{3}, a{4}]));
 %!      if isempty(err), flat = from_dd(r); end
 %!    case 'sqrt'
-%!      [r, err] = w(to_dd(a{1}));
+%!      [r, err] = w(to_dd([a{1}, a{2}]));
 %!      if isempty(err), flat = from_dd(r); end
 %!    case 'unit'
 %!      [r, err] = w(a{1}, a{2});
 %!      if isempty(err), flat = from_complex(r); end
 %!    case 'dft'
-%!      [r, err] = ricemath.xprecfft.fft(to_complex(a{3}), a{1});
+%!      [r, err] = ricemath.xprecfft.fft(to_complex(a{2}), a{1});
 %!      if isempty(err), flat = from_complex(r); end
 %!    case 'rfft'
 %!      [r, err] = w(to_dd(a{1}));
