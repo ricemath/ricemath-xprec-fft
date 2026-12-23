@@ -201,4 +201,53 @@ step "Excel: add-in build"
 if [ -f excel/tools/addin.mjs ] && have tsc; then node excel/tools/addin.mjs build target/excel/dist
 else echo "SKIPPED: excel/tools/addin.mjs or tsc is missing"; fi
 
+# ---- XLL (Excel add-in over the C library): own declarations, cross build, lint, wine harness ----
+XLL_CC=x86_64-w64-mingw32-gcc
+XLL_TARGET=x86_64-pc-windows-gnu
+xll_missing() {
+  # Gives 0 (true) and prints the SKIPPED reason when the compiler or the Rust target is missing.
+  have "$XLL_CC" || return 0
+  if ! rustup target list --installed 2>/dev/null | grep -qx "$XLL_TARGET"; then echo "SKIPPED: Rust target $XLL_TARGET is not installed"; return 0; fi
+  return 1
+}
+XLL_FLAGS="-std=c11 -O2 -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -Werror -Icapi/include -Iexcel-xll/src"
+XLL_LIB="target/$XLL_TARGET/release/libricemath_xprec_fft_capi.a"
+XLL_NATIVE="-lkernel32 -ladvapi32 -lntdll -luserenv -lws2_32 -lbcrypt"
+
+step "XLL: capi static library (windows-gnu)"
+if ! xll_missing; then
+  cargo build --offline --locked $J --release --target "$XLL_TARGET" -p ricemath-xprec-fft-capi
+fi
+
+step "XLL: cross build with -Werror"
+if ! xll_missing; then
+  mkdir -p target/xll
+  found=$(cargo rustc --offline --locked $J --release --target "$XLL_TARGET" -p ricemath-xprec-fft-capi --crate-type staticlib -- --print native-static-libs 2>&1 | sed -n 's/.*native-static-libs: //p' | tail -n 1 || true)
+  if [ -n "$found" ]; then XLL_NATIVE="$found"; fi
+  # shellcheck disable=SC2086
+  $XLL_CC $XLL_FLAGS -shared -static-libgcc excel-xll/src/xll.c "$XLL_LIB" $XLL_NATIVE -o target/xll/ricemath_xprecfft.xll
+  # shellcheck disable=SC2086
+  $XLL_CC $XLL_FLAGS -static-libgcc excel-xll/tests/harness.c "$XLL_LIB" $XLL_NATIVE -o target/xll/harness.exe
+fi
+
+step "XLL: clang-tidy and cppcheck"
+if ! xll_missing; then
+  XLL_SYS_INC=$(dirname "$(dirname "$("$XLL_CC" -print-file-name=include)")")/include
+  if have clang-tidy; then
+    clang-tidy --config-file=excel-xll/.clang-tidy --quiet excel-xll/src/xll.c excel-xll/tests/harness.c -- --target=x86_64-w64-mingw32 -isystem "$XLL_SYS_INC" -std=c11 -Icapi/include -Iexcel-xll/src
+  fi
+  if have cppcheck; then
+    cppcheck --platform=win64 --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c11 --quiet -Icapi/include -Iexcel-xll/src excel-xll/src/xll.c excel-xll/tests/harness.c
+  fi
+fi
+
+step "XLL: UDF harness under wine"
+if ! xll_missing && have wine; then
+  mkdir -p target/xll/wine target/xll/runtime
+  chmod 700 target/xll/runtime
+  cargo run --offline --locked $J --quiet -p ricemath-xprec-fft-wasm --example fixture_results > target/xll/fixture_results.tsv
+  XDG_RUNTIME_DIR="$PWD/target/xll/runtime" TMPDIR="$PWD/target/xll/runtime" WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" \
+    wine target/xll/harness.exe target/xll/ricemath_xprecfft.xll target/xll/fixture_results.tsv tests/fixtures
+fi
+
 printf '\nGATE GREEN\n'
