@@ -390,6 +390,15 @@ func TestCztUMatchesTheDirectSumOfSquares(t *testing.T) {
 	}
 }
 
+func TestCheckFiniteNamesTheInput(t *testing.T) {
+	for _, name := range []string{"x", "other"} {
+		err := checkFinite(name, nil)
+		if err == nil || nameOf(t, err) != name {
+			t.Errorf("empty list, name %q: %v", name, err)
+		}
+	}
+}
+
 func TestBadStdDevNamesStdDev(t *testing.T) {
 	a, b := reals(3, 1), reals(4, 2)
 	out := make([]DoubleDouble, 6)

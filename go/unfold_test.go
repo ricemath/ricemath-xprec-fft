@@ -168,6 +168,36 @@ func TestAZeroInTheSpectrumOfHNamesH(t *testing.T) {
 	}
 }
 
+// checkKernelVariance compares the variances with the direct sum over the
+// kernel g of the map y -> x: the response to a unit sample.
+func checkKernelVariance(t *testing.T, h []DoubleDouble, sd, variance []float64) {
+	t.Helper()
+	n := len(h)
+	g := make([][]float64, n)
+	for j := range g {
+		unit := make([]DoubleDouble, n)
+		unit[j] = One()
+		o := make([]DoubleDouble, n)
+		if _, err := Deconvolve(unit, h, o, decScratch(t, n)); err != nil {
+			t.Fatal(err)
+		}
+		g[j] = make([]float64, n)
+		for k, v := range o {
+			g[j][k] = v.Hi()
+		}
+	}
+	for k := range variance {
+		want := 0.0
+		for j := range g {
+			p := g[j][k] * sd[j]
+			want += p * p
+		}
+		if math.Abs(variance[k]-want) > 1e-9*want+1e-300 {
+			t.Errorf("n %d k %d: %g %g", n, k, variance[k], want)
+		}
+	}
+}
+
 func TestVariancesAgreeWithTheDirectSumAndValuesHaveTheSameBits(t *testing.T) {
 	for _, n := range []int{1, 2, 5, 8, 13, 24} {
 		h, y := kernel(n, 40+u64(n)), kernel(n, 80+u64(n))
@@ -194,30 +224,7 @@ func TestVariancesAgreeWithTheDirectSumAndValuesHaveTheSameBits(t *testing.T) {
 				t.Errorf("n %d k %d: values differ", n, k)
 			}
 		}
-		// The kernel g of the map y -> x: the response to a unit sample.
-		g := make([][]float64, n)
-		for j := range g {
-			unit := make([]DoubleDouble, n)
-			unit[j] = One()
-			o := make([]DoubleDouble, n)
-			if _, err := Deconvolve(unit, h, o, decScratch(t, n)); err != nil {
-				t.Fatal(err)
-			}
-			g[j] = make([]float64, n)
-			for k, v := range o {
-				g[j][k] = v.Hi()
-			}
-		}
-		for k := range variance {
-			want := 0.0
-			for j := range g {
-				p := g[j][k] * sd[j]
-				want += p * p
-			}
-			if math.Abs(variance[k]-want) > 1e-9*want+1e-300 {
-				t.Errorf("n %d k %d: %g %g", n, k, variance[k], want)
-			}
-		}
+		checkKernelVariance(t, h, sd, variance)
 		zeros := make([]float64, n)
 		if _, err := DeconvolveU(y, h, []float64{0}, with, zeros, decScratch(t, n)); err != nil {
 			t.Fatal(err)
