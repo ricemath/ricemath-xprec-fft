@@ -4,7 +4,6 @@ package body Ricemath_Xprec_Fft.Fourier
   with SPARK_Mode => Off
 is
    use D;
-   use type D.Real;
    use type U64;
 
    package Tn is new Ricemath_Xprec_Fft.Turn (D);
@@ -41,9 +40,11 @@ is
    is (Re => V, Im => D.Ty.Zero);
 
    function From_Natural (V : Natural) return DD
-   is (D.From (Real (V / 4_294_967_296))
+   is (D.From (Real (U64 (V) / 4_294_967_296))
        * D.From (4_294_967_296.0)
-       + D.From (Real (V mod 4_294_967_296)));
+       + D.From (Real (U64 (V) mod 4_294_967_296)));
+
+   function Is_Smooth (N0 : Natural) return Boolean;
 
    function Is_Smooth (N0 : Natural) return Boolean is
       N : Natural := N0;
@@ -298,6 +299,8 @@ is
    is (if Found = Expected then (Failed => False)
        else Fail_Length (Name, Found, Expected));
 
+   function Check_Scratch (N : Natural; Scratch : CA) return Status;
+
    function Check_Scratch (N : Natural; Scratch : CA) return Status is
       Need : constant Length_Result := Fft_Scratch_Len (U64 (N));
    begin
@@ -313,6 +316,8 @@ is
       return (Failed => False);
    end Check_Scratch;
 
+   function Check_Finite (Name : String; X : CA) return Status;
+
    function Check_Finite (Name : String; X : CA) return Status is
    begin
       if X'Length = 0 then
@@ -325,6 +330,8 @@ is
       end loop;
       return (Failed => False);
    end Check_Finite;
+
+   function Check_Real (Name : String; X : D.Double_Array) return Status;
 
    function Check_Real (Name : String; X : D.Double_Array) return Status is
    begin
@@ -466,6 +473,8 @@ is
       end;
    end Irfft;
 
+   function Check_Std (Std_Dev : D.Pair_Array; N : Natural) return Status;
+
    function Check_Std (Std_Dev : D.Pair_Array; N : Natural) return Status is
    begin
       if Std_Dev'Length /= 1 and then Std_Dev'Length /= N then
@@ -511,8 +520,11 @@ is
         (if Inverse then D.Ty.One / (From_Natural (N) * From_Natural (N))
          else D.Ty.One);
 
+      function Hi_Of (A : DD) return Real
+      is (A.Hi);
+
       function F (V : DD) return Real
-      is (Real'Max ((V * Half * Norm).Hi, 0.0));
+      is (Real'Max (Hi_Of (V * Half * Norm), 0.0));
    begin
       for J in 0 .. N - 1 loop
          declare
@@ -535,7 +547,7 @@ is
             Variance (Variance'First + K) :=
               (Re  => F (Sum + Pk.Re),
                Im  => F (Sum - Pk.Re),
-               Cov => (Pk.Im * Half * Norm).Hi);
+               Cov => Hi_Of (Pk.Im * Half * Norm));
          end;
       end loop;
    end Variances;

@@ -49,7 +49,6 @@ package body Test_Turn_Fourier is
 
    package body Checks is
       use D;
-      use type D.Real;
       use type D.Double_Double;
       use type D.Complex_Double;
 
@@ -302,7 +301,7 @@ package body Test_Turn_Fourier is
       Tol : constant Real := (if Single then 2.0 ** (-14) else 1.0E-29);
       --  The size of the round-trip error, relative to the largest sample.
 
-      Two : Long_Float := 2.0;
+      Two : constant Long_Float := Long_Float'Value ("2.0");
       --  A variable, so that Inf is made at run time.
 
       Long_Lengths : constant array (1 .. 6) of Positive :=
