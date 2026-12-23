@@ -54,3 +54,4 @@ The Python package `pyrmathxprecfft` is in `python/`. See [its page](python/READ
 A pure Go port of every function is in `go/` (package `xprecfft`, standard library only); see [docs/go.md](docs/go.md).
 
 - The MATLAB and Octave functions (`ricemath.xprecfft`, one MEX gateway over the C library) are in `matlab/`; see [docs/matlab.md](docs/matlab.md).
+- The Perl module `Math::RiceMath::XprecFft` (FFI::Platypus over the C library, not on CPAN) is in `perl/`; see [docs/perl.md](docs/perl.md).
