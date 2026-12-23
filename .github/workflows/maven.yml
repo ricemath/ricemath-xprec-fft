@@ -1,0 +1,204 @@
+name: Maven
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  LIB_CAPI_PACKAGE: ricemath-xprec-fft-capi
+  LIB_CAPI_FILE: ricemath_xprec_fft_capi
+  CARGO_BUILD_JOBS: '2'
+  GIT_CONFIG_COUNT: '2'
+  GIT_CONFIG_KEY_0: core.autocrlf
+  GIT_CONFIG_VALUE_0: 'false'
+  GIT_CONFIG_KEY_1: core.eol
+  GIT_CONFIG_VALUE_1: lf
+  CARGO_TERM_COLOR: never
+
+concurrency:
+  group: maven-${{ github.ref }}
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-gnu
+            os: ubuntu-24.04
+            dir: linux-x86_64
+            shared: so
+          - target: aarch64-unknown-linux-gnu
+            os: ubuntu-24.04-arm
+            dir: linux-aarch64
+            shared: so
+          - target: x86_64-apple-darwin
+            os: macos-15-intel
+            dir: macos-x86_64
+            shared: dylib
+          - target: aarch64-apple-darwin
+            os: macos-15
+            dir: macos-aarch64
+            shared: dylib
+          - target: x86_64-pc-windows-msvc
+            os: windows-2025
+            dir: windows-x86_64
+            shared: dll
+          - target: aarch64-pc-windows-msvc
+            os: windows-11-arm
+            dir: windows-aarch64
+            shared: dll
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      TARGET: ${{ matrix.target }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # stable
+        with:
+          toolchain: 1.100.1
+          targets: ${{ matrix.target }}
+      - name: Fetch locked dependencies before the offline build
+        run: cargo fetch --locked --target "$TARGET"
+      - name: Build the C library
+        run: cargo build --offline --locked --release --target "$TARGET" -p "$LIB_CAPI_PACKAGE"
+      - name: Build the reference file
+        run: cargo run --offline --locked -q -p ricemath-xprec-fft-wasm --example reference > target/java-reference.txt
+      - name: Stage the library for the jar
+        run: |
+          if [[ "$RUNNER_OS" == Windows ]]; then prefix=""; else prefix="lib"; fi
+          file="${prefix}${LIB_CAPI_FILE}.${{ matrix.shared }}"
+          mkdir -p "stage/native/${{ matrix.dir }}"
+          cp "target/$TARGET/release/$file" "stage/native/${{ matrix.dir }}/"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: native-${{ matrix.dir }}
+          path: stage/native
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: matrix.dir == 'linux-x86_64'
+        with:
+          name: java-reference
+          path: target/java-reference.txt
+          if-no-files-found: error
+
+  jar:
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: native-*
+          merge-multiple: true
+          path: java/target/native-staging/native
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: java-reference
+          path: reference
+      - name: Check the platform set and the version
+        run: |
+          for d in linux-x86_64 linux-aarch64 macos-x86_64 macos-aarch64 windows-x86_64 windows-aarch64; do
+            test -n "$(ls java/target/native-staging/native/$d)"
+          done
+          version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)
+          grep -q "<version>$version</version>" java/pom.xml
+      - name: Build the jars with Maven
+        working-directory: java
+        run: mvn -B -ntp -DskipTests package
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: jars
+          path: java/target/*.jar
+          if-no-files-found: error
+
+  replay:
+    needs: jar
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+          - os: ubuntu-24.04-arm
+          - os: macos-15-intel
+          - os: macos-15
+          - os: windows-2025
+          - os: windows-11-arm
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: jars
+          path: jars
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: java-reference
+          path: target
+      - name: Replay from the jar with no library property and no library path
+        run: |
+          mkdir -p target/replay-classes
+          jar=$(ls jars/ricemath-xprec-fft-*.jar | grep -v -e sources -e javadoc | head -n 1)
+          javac -d target/replay-classes -cp "$jar" java/src/test/java/*.java
+          sep=":"; if [[ "$RUNNER_OS" == Windows ]]; then sep=";"; fi
+          java --enable-native-access=ALL-UNNAMED -Dxprecfft.root="$PWD" -Dxprecfft.reference=target/java-reference.txt \
+            -cp "$jar${sep}target/replay-classes" ReplayTest
+
+  publish:
+    needs: replay
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    environment: maven-central
+    env:
+      MAVEN_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+      MAVEN_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+      GPG_PRIVATE_KEY: ${{ secrets.MAVEN_GPG_PRIVATE_KEY }}
+      MAVEN_GPG_PASSPHRASE: ${{ secrets.MAVEN_GPG_PASSPHRASE }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Stop when the secrets are not set
+        run: |
+          for name in MAVEN_USERNAME MAVEN_PASSWORD GPG_PRIVATE_KEY MAVEN_GPG_PASSPHRASE; do
+            if [ -z "${!name}" ]; then
+              echo "::error::The secret for $name is not set in the environment maven-central. Nothing is published."
+              exit 1
+            fi
+          done
+      - name: Check the tag and the version on Maven Central
+        run: |
+          version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)
+          test "${GITHUB_REF_NAME#v}" = "$version"
+          code=$(python3 -c "import sys, urllib.request, urllib.error
+try:
+    urllib.request.urlopen(sys.argv[1]); print(200)
+except urllib.error.HTTPError as e:
+    print(e.code)" "https://repo1.maven.org/maven2/com/ricemath/ricemath-xprec-fft/$version/ricemath-xprec-fft-$version.pom")
+          if [ "$code" = 200 ]; then
+            echo "VERSION_EXISTS=true" >> "$GITHUB_ENV"
+            echo "Version $version is already on Maven Central. Nothing to do."
+          fi
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: env.VERSION_EXISTS != 'true'
+        with:
+          pattern: native-*
+          merge-multiple: true
+          path: java/target/native-staging/native
+      - name: Import the signing key
+        if: env.VERSION_EXISTS != 'true'
+        run: printf '%s' "$GPG_PRIVATE_KEY" | gpg --batch --import
+      - name: Deploy to Maven Central
+        if: env.VERSION_EXISTS != 'true'
+        working-directory: java
+        run: |
+          mkdir -p ~/.m2
+          printf '<settings><servers><server><id>central</id><username>%s</username><password>%s</password></server></servers></settings>' "$MAVEN_USERNAME" "$MAVEN_PASSWORD" > ~/.m2/settings.xml
+          mvn -B -ntp -DskipTests -Prelease deploy
