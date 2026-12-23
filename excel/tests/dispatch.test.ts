@@ -5,9 +5,9 @@ import { init } from '../../wasm/js/index.js';
 import { engine, setEngine } from '../src/engine.ts';
 import { fft, fftScratchLen, rfft, unit } from '../src/functions.ts';
 
-function same(a: readonly number[], b: readonly number[]): void {
+function same(a: ArrayLike<number>, b: ArrayLike<number>): void {
   assert.equal(a.length, b.length);
-  a.forEach((v, i) => {
+  Array.from(a).forEach((v, i) => {
     assert.ok(Object.is(v, b[i]), 'bit mismatch at ' + String(i));
   });
 }
