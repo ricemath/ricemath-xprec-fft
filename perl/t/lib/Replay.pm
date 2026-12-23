@@ -29,29 +29,38 @@ sub _double_of {
     return unpack 'd>', pack 'H16', $hex;
 }
 
+sub _slurp_lines {
+    my ($path) = @_;
+    open my $fh, '<', $path or croak "cannot open $path: $!";
+    my @lines = <$fh>;
+    close $fh or croak "close $path: $!";
+    return @lines;
+}
+
 # Reads the results file: returns the R lines (as hashes) and the END count.
 sub read_results {
     my ($path) = @_;
-    open my $fh, '<', $path or croak "cannot open $path: $!";
+    my @lines = _slurp_lines($path);
     my ( @rows, $end );
-    while ( my $line = <$fh> ) {
+    my $lineno = 0;
+    for my $line (@lines) {
+        $lineno++;
         chomp $line;
         my @field = split /\t/xms, $line, -1;
         if ( $field[0] eq 'R' ) {
-            croak "bad R line $.: expected 8 fields" if @field != 8;
+            croak "bad R line $lineno: expected 8 fields" if @field != 8;
             my %row;
             @row{qw(tag type number id args results status detail)} = @field;
             ( $row{name}, $row{case} ) = split /:/xms, $row{id};
             push @rows, \%row;
         }
-        elsif ( $line =~ m{\A END [ \t] (\d+) \z}xms ) {
-            $end = $1;
+        elsif ( my ($count) = $line =~ m{\A END [ \t] (\d+) \z}xms ) {
+            $end = $count;
         }
         else {
-            croak "bad line $.: unknown tag";
+            croak "bad line $lineno: unknown tag";
         }
     }
-    close $fh or croak "close $path: $!";
     croak "no END line in $path" if !defined $end;
     return ( \@rows, $end );
 }
@@ -65,15 +74,16 @@ sub _parse_args {
         my $token = shift @token;
         croak "missing argument for kind $kind" if !defined $token;
         if ( $kind eq 'i' ) {
-            croak "integer expected: $token" if $token !~ m{\A i (-?\d+) \z}xms;
-            push @item, $1 + 0;
+            my ($int) = $token =~ m{\A i (-?\d+) \z}xms;
+            croak "integer expected: $token" if !defined $int;
+            push @item, $int + 0;
         }
         elsif ( $kind eq 'f' ) {
             push @item, _double_of($token);
         }
         else {
-            croak "list expected: $token" if $token !~ m{\A n (\d+) \z}xms;
-            my $count = $1;
+            my ($count) = $token =~ m{\A n (\d+) \z}xms;
+            croak "list expected: $token" if !defined $count;
             croak 'list is too short' if @token < $count;
             push @item, [ map { _double_of($_) } splice @token, 0, $count ];
         }
