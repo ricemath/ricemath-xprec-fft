@@ -3,7 +3,7 @@ package Math::RiceMath::XprecFft::Error;
 use strict;
 use warnings;
 
-use overload '""' => \&message, 'bool' => sub { 1 }, fallback => 1;
+use overload '""' => \&message, 'bool' => sub {1}, fallback => 1;
 
 our $VERSION = '0.0.0';
 
@@ -30,21 +30,21 @@ sub class_for_kind {
 sub throw {
     my ( $class, %field ) = @_;
     my $self = bless {%field}, $class;
-    die $self;
+    die $self;    ## no critic (ErrorHandling::RequireCarping)
 }
 
-sub status    { return $_[0]{status} }
-sub kind      { return $_[0]{kind} }
-sub field     { return $_[0]{field} }
-sub reason    { return $_[0]{reason} }
-sub position  { return $_[0]{position} }
-sub kind_name { return $KIND_NAME{ $_[0]{kind} // 0 } // 'LibraryNotFound' }
+sub status    { my ($self) = @_; return $self->{status} }
+sub kind      { my ($self) = @_; return $self->{kind} }
+sub field     { my ($self) = @_; return $self->{field} }                                          ## no critic (Subroutines::ProhibitBuiltinHomonyms)
+sub reason    { my ($self) = @_; return $self->{reason} }
+sub position  { my ($self) = @_; return $self->{position} }
+sub kind_name { my ($self) = @_; return $KIND_NAME{ $self->{kind} // 0 } // 'LibraryNotFound' }
 
 sub message {
     my ($self) = @_;
     return $self->{message} if defined $self->{message};
     my $text = $self->kind_name;
-    $text .= " in '$self->{field}'" if defined $self->{field} && length $self->{field};
+    $text .= " in '$self->{field}'" if defined $self->{field}  && length $self->{field};
     $text .= ": $self->{reason}"    if defined $self->{reason} && length $self->{reason};
     return $text;
 }

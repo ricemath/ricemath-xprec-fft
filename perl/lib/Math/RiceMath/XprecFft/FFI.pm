@@ -3,7 +3,7 @@ package Math::RiceMath::XprecFft::FFI;
 use strict;
 use warnings;
 
-use Cwd qw(abs_path);
+use Cwd            qw(abs_path);
 use File::Basename qw(dirname);
 use File::Spec;
 use FFI::Platypus 2.00;
@@ -15,13 +15,13 @@ our $VERSION = '0.0.0';
 # and rm_xprecfft_complex.
 {
 
-    package Math::RiceMath::XprecFft::FFI::Detail;
+    package Math::RiceMath::XprecFft::FFI::Detail;    ## no critic (Modules::ProhibitMultiplePackages)
     use FFI::Platypus::Record;
     record_layout_1( sint32 => 'kind', 'string(32)' => 'name', 'string(128)' => 'reason' );
 }
 {
 
-    package Math::RiceMath::XprecFft::FFI::Complex;
+    package Math::RiceMath::XprecFft::FFI::Complex;    ## no critic (Modules::ProhibitMultiplePackages)
     use FFI::Platypus::Record;
     record_layout_1( double => 're_hi', double => 're_lo', double => 'im_hi', double => 'im_lo' );
 }
@@ -54,8 +54,8 @@ sub library_path {
 sub ffi {
     return $FFI if $FFI;
     my $ffi = FFI::Platypus->new( api => 2, lib => [ library_path() ] );
-    $ffi->type('record(Math::RiceMath::XprecFft::FFI::Detail)*' => 'detail_t');
-    $ffi->type('record(Math::RiceMath::XprecFft::FFI::Complex)*' => 'complex_t');
+    $ffi->type( 'record(Math::RiceMath::XprecFft::FFI::Detail)*'  => 'detail_t' );
+    $ffi->type( 'record(Math::RiceMath::XprecFft::FFI::Complex)*' => 'complex_t' );
     $FFI = $ffi;
     return $FFI;
 }
@@ -72,7 +72,10 @@ sub new_detail {
 
 sub new_complex {
     return Math::RiceMath::XprecFft::FFI::Complex->new(
-        re_hi => 0, re_lo => 0, im_hi => 0, im_lo => 0
+        re_hi => 0,
+        re_lo => 0,
+        im_hi => 0,
+        im_lo => 0
     );
 }
 

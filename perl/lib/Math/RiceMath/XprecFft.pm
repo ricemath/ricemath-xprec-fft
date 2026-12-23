@@ -16,50 +16,71 @@ our $VERSION = '0.0.0';
 #   input lists:  cin (complex) din (double-double) sd (std dev re/im) f64s (doubles)
 #   lengths:      cout dout vout rvar scr
 my %SCALAR_TYPE = ( u64 => 'uint64', usize => 'size_t', i32 => 'sint32', f64 => 'double' );
-my %ITEM_BYTES  = ( cin => 32, din => 16, sd => 16, f64s => 8, cout => 32, dout => 16, vout => 24,
-    rvar => 8, scr => 32 );
+my %ITEM_BYTES  = (
+    cin  => 32,
+    din  => 16,
+    sd   => 16,
+    f64s => 8,
+    cout => 32,
+    dout => 16,
+    vout => 24,
+    rvar => 8,
+    scr  => 32
+);
 
 # name, C name, argument names, kinds, default of out, default of scratch, extra outputs.
 # Out defaults: x (length of the first list), half (x/2+1), conv (a+b-1), none (required).
 # Scratch defaults: fft, conv, czt, dec (the C scratch helpers).
 my @TABLE = (
-    [ 'unit', 'unit', [qw(k n)], [qw(u64 u64)], undef, undef, 'cres' ],
-    [ 'fft_scratch_len', 'fft_scratch_len', ['n'], ['usize'], undef, undef, 'usz' ],
-    [ 'fft', 'fft', [qw(x direction out scratch)], [qw(cin i32 cout scr)], 'x', 'fft' ],
-    [ 'rfft',  'rfft',  [qw(x out scratch)], [qw(din cout scr)],  'half', 'fft' ],
-    [ 'irfft', 'irfft', [qw(x out scratch)], [qw(cin dout scr)],  'none', 'fft' ],
-    [   'fft_u', 'fft_u', [qw(x direction std_dev out variance scratch)],
-        [qw(cin i32 sd cout vout scr)], 'x', 'fft'
+    [ 'unit',            'unit',            [qw(k n)], [qw(u64 u64)], undef, undef, 'cres' ],
+    [ 'fft_scratch_len', 'fft_scratch_len', ['n'],     ['usize'],     undef, undef, 'usz' ],
+    [ 'fft',   'fft',   [qw(x direction out scratch)], [qw(cin i32 cout scr)], 'x',    'fft' ],
+    [ 'rfft',  'rfft',  [qw(x out scratch)],           [qw(din cout scr)],     'half', 'fft' ],
+    [ 'irfft', 'irfft', [qw(x out scratch)],           [qw(cin dout scr)],     'none', 'fft' ],
+    [   'fft_u', 'fft_u',
+        [qw(x direction std_dev out variance scratch)],
+        [qw(cin i32 sd cout vout scr)],
+        'x', 'fft'
     ],
-    [   'rfft_u', 'rfft_u', [qw(x std_dev out variance scratch)], [qw(din sd cout vout scr)],
+    [   'rfft_u', 'rfft_u',
+        [qw(x std_dev out variance scratch)],
+        [qw(din sd cout vout scr)],
         'half', 'fft'
     ],
-    [ 'convolve_scratch_len', 'convolve_scratch_len', [qw(n m)], [qw(usize usize)], undef, undef, 'usz' ],
+    [   'convolve_scratch_len', 'convolve_scratch_len', [qw(n m)], [qw(usize usize)], undef, undef,
+        'usz'
+    ],
     [ 'czt_scratch_len', 'czt_scratch_len', [qw(n count)], [qw(usize usize)], undef, undef, 'usz' ],
     [ 'convolve', 'convolve', [qw(a b out scratch)], [qw(din din dout scr)], 'conv', 'conv' ],
-    [   'convolve_u', 'convolve_u', [qw(a b std_dev_a std_dev_b out variance scratch)],
-        [qw(din din f64s f64s dout rvar scr)], 'conv', 'conv'
+    [   'convolve_u', 'convolve_u',
+        [qw(a b std_dev_a std_dev_b out variance scratch)],
+        [qw(din din f64s f64s dout rvar scr)],
+        'conv', 'conv'
     ],
     [ 'czt', 'czt', [qw(x start step out scratch)], [qw(cin f64 f64 cout scr)], 'x', 'czt' ],
-    [   'czt_u', 'czt_u', [qw(x start step std_dev out variance scratch)],
-        [qw(cin f64 f64 sd cout vout scr)], 'x', 'czt'
+    [   'czt_u', 'czt_u',
+        [qw(x start step std_dev out variance scratch)],
+        [qw(cin f64 f64 sd cout vout scr)],
+        'x', 'czt'
     ],
     [ 'deconvolve_scratch_len', 'deconvolve_scratch_len', ['n'], ['usize'], undef, undef, 'usz' ],
     [   'deconvolve', 'deconvolve', [qw(y h out scratch)], [qw(din din dout scr)], 'x', 'dec',
         'fac'
     ],
-    [   'deconvolve_u', 'deconvolve_u', [qw(y h std_dev out variance scratch)],
-        [qw(din din f64s dout rvar scr)], 'x', 'dec', 'fac'
+    [   'deconvolve_u', 'deconvolve_u',
+        [qw(y h std_dev out variance scratch)],
+        [qw(din din f64s dout rvar scr)],
+        'x', 'dec', 'fac'
     ],
 );
 
-our @EXPORT_OK = map { $_->[0] } @TABLE;
+our @EXPORT_OK   = map { $_->[0] } @TABLE;
 our %EXPORT_TAGS = ( all => [@EXPORT_OK] );
 
 sub _dd {
     my ($v) = @_;
     return ( $v->{hi} // 0, $v->{lo} // 0 ) if ref $v eq 'HASH';
-    return ( $v, 0 );
+    return ( $v,            0 );
 }
 
 sub _cx {
@@ -71,10 +92,10 @@ sub _cx {
 sub _sd {
     my ($v) = @_;
     return ( $v->{re} // 0, $v->{im} // 0 ) if ref $v eq 'HASH';
-    return ( $v, 0 );
+    return ( $v,            0 );
 }
 
-sub _plain { return $_[0] }
+sub _plain { my ($v) = @_; return $v }
 
 my %PACK_ITEM = ( cin => \&_cx, din => \&_dd, sd => \&_sd, f64s => \&_plain );
 
@@ -104,12 +125,18 @@ sub _unpack_items {
 
 my %UNPACK = (
     cout => sub {
-        return [ map { { re => { hi => $_->[0], lo => $_->[1] }, im => { hi => $_->[2], lo => $_->[3] } } }
-                _unpack_items( $_[0], 4 ) ];
+        return [
+            map {
+                { re => { hi => $_->[0], lo => $_->[1] }, im => { hi => $_->[2], lo => $_->[3] } }
+            } _unpack_items( $_[0], 4 )
+        ];
     },
-    dout => sub { return [ map { { hi => $_->[0], lo => $_->[1] } } _unpack_items( $_[0], 2 ) ] },
+    dout => sub {
+        return [ map { { hi => $_->[0], lo => $_->[1] } } _unpack_items( $_[0], 2 ) ];
+    },
     vout => sub {
-        return [ map { { re => $_->[0], im => $_->[1], cov => $_->[2] } } _unpack_items( $_[0], 3 ) ];
+        return [ map { { re => $_->[0], im => $_->[1], cov => $_->[2] } }
+                _unpack_items( $_[0], 3 ) ];
     },
     rvar => sub { return [ unpack 'd<*', $_[0] ] },
 );
@@ -123,18 +150,20 @@ my %OUT_DEFAULT = (
 
 # Scratch length from the C helpers. $x is the first list length, $y the second, $out the out length.
 my %SCRATCH_DEFAULT = (
-    fft  => sub { return scratch_len( 'fft_scratch_len',         ( $_[0] > $_[2] ? $_[0] : $_[2] ) ) },
-    conv => sub { return scratch_len( 'convolve_scratch_len',    $_[0], $_[1] ) },
-    czt  => sub { return scratch_len( 'czt_scratch_len',         $_[0], $_[2] ) },
-    dec  => sub { return scratch_len( 'deconvolve_scratch_len',  $_[0] ) },
+    fft  => sub { return scratch_len( 'fft_scratch_len',      ( $_[0] > $_[2] ? $_[0] : $_[2] ) ) },
+    conv => sub { return scratch_len( 'convolve_scratch_len', $_[0], $_[1] ) },
+    czt  => sub { return scratch_len( 'czt_scratch_len',      $_[0], $_[2] ) },
+    dec  => sub { return scratch_len( 'deconvolve_scratch_len', $_[0] ) },
 );
 
 sub scratch_len {
     my ( $c_name, @args ) = @_;
     my $detail = Math::RiceMath::XprecFft::FFI::new_detail();
     my $out    = "\0" x 8;
-    my $code   = Math::RiceMath::XprecFft::FFI::function( "rm_xprecfft_$c_name",
-        ( ('size_t') x scalar @args ), 'opaque', 'detail_t' );
+    my $code
+        = Math::RiceMath::XprecFft::FFI::function( "rm_xprecfft_$c_name",
+        ( ('size_t') x scalar @args ),
+        'opaque', 'detail_t' );
     my $status = $code->( @args, _pointer( \$out ), $detail );
     Math::RiceMath::XprecFft::FFI::check_status( $status, $detail );
     return unpack 'Q<', $out;
@@ -157,9 +186,9 @@ sub _lengths {
 
 # Builds the C types and arguments of one call.
 sub _build_call {
-    my ( $row, $args ) = @_;
+    my ( $row, $args )                                           = @_;
     my ( undef, undef, undef, $kinds, $out_mode, $scratch_mode ) = @{$row};
-    my ( $packed, $lists ) = _lengths( $row, $args );
+    my ( $packed, $lists )                                       = _lengths( $row, $args );
     my $out_len;
     my ( @types, @values, @buffers, %outputs );
     for my $i ( 0 .. $#{$kinds} ) {
@@ -167,7 +196,7 @@ sub _build_call {
         if ( exists $packed->{$i} ) {
             my ( $buffer, $count ) = @{ $packed->{$i} };
             push @buffers, $buffer;
-            push @types,   'opaque', 'size_t';
+            push @types,   'opaque',             'size_t';
             push @values,  _pointer( \$buffer ), $count;
         }
         elsif ( exists $SCALAR_TYPE{$kind} ) {
@@ -179,11 +208,11 @@ sub _build_call {
             if ( !defined $length ) {
                 $length = _default_length( $kind, $out_mode, $scratch_mode, $lists, $out_len );
             }
-            $out_len = $length if $kind =~ /^[cd]out$/;
+            $out_len = $length if $kind =~ /^ [cd] out $/x;
             my $buffer = "\0" x ( $length * $ITEM_BYTES{$kind} );
             $outputs{$i} = $buffer;
             push @buffers, $buffer;
-            push @types,   'opaque', 'size_t';
+            push @types,   'opaque',             'size_t';
             push @values,  _pointer( \$buffer ), $length;
         }
     }
@@ -193,7 +222,7 @@ sub _build_call {
 sub _default_length {
     my ( $kind, $out_mode, $scratch_mode, $lists, $out_len ) = @_;
     my @sizes = ( @{$lists}, 0, 0 );
-    return $out_len                                  if $kind eq 'vout' || $kind eq 'rvar';
+    return $out_len if $kind eq 'vout' || $kind eq 'rvar';
     return $SCRATCH_DEFAULT{$scratch_mode}->( @sizes[ 0, 1 ], $out_len // 0 ) if $kind eq 'scr';
     my $rule = $OUT_DEFAULT{$out_mode} or die "argument out is required\n";
     return $rule->( @sizes[ 0, 1 ] );
@@ -209,7 +238,8 @@ sub _call {
     my ( $result, $scalar ) = _extra_output($extra);
     push @{$types},  @{$scalar};
     push @{$values}, _extra_argument( $extra, $result );
-    my $code = Math::RiceMath::XprecFft::FFI::function( "rm_xprecfft_$c_name", @{$types}, 'detail_t' );
+    my $code
+        = Math::RiceMath::XprecFft::FFI::function( "rm_xprecfft_$c_name", @{$types}, 'detail_t' );
     Math::RiceMath::XprecFft::FFI::check_status( $code->( @{$values}, $detail ), $detail );
     my @out = map { $UNPACK{ $kinds->[$_] }->( $outputs->{$_} ) }
         grep { exists $outputs->{$_} && exists $UNPACK{ $kinds->[$_] } } 0 .. $#{$kinds};
@@ -219,9 +249,9 @@ sub _call {
 # Types and storage of the extra scalar output (record, size, or factor).
 sub _extra_output {
     my ($extra) = @_;
-    return ( undef, [] ) if !defined $extra;
+    return ( undef,                                        [] )            if !defined $extra;
     return ( Math::RiceMath::XprecFft::FFI::new_complex(), ['complex_t'] ) if $extra eq 'cres';
-    return ( "\0" x 8, ['opaque'] );
+    return ( "\0" x 8,                                     ['opaque'] );
 }
 
 sub _extra_argument {
