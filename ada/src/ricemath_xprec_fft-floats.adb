@@ -8,6 +8,8 @@ package body Ricemath_Xprec_Fft.Floats with SPARK_Mode => Off is
      2.0 ** ((Real'Machine_Mantissa + 1) / 2) + 1.0;
    --  The Veltkamp constant of the type.
 
+   procedure Split (X : Real; Hi, Lo : out Real);
+
    procedure Split (X : Real; Hi, Lo : out Real) is
       T : constant Real := Split_Factor * X;
    begin
