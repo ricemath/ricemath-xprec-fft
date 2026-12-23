@@ -6,6 +6,14 @@ import (
 	"testing"
 )
 
+// u64 converts a non-negative test size.
+func u64(n int) uint64 {
+	if n < 0 {
+		return 0
+	}
+	return uint64(n)
+}
+
 var noVar = ComplexVariance{}
 
 func random(state *uint64) float64 {
@@ -94,7 +102,7 @@ func TestFftForwardThenInverseReturnsTheInputForLengths1To200(t *testing.T) {
 
 func TestFftIrfftRealTransformRoundTripsAndMatchesTheComplexOne(t *testing.T) {
 	for _, n := range []int{1, 2, 3, 7, 8, 9, 30, 31, 64, 97} {
-		x := realParts(samples(n, 7+uint64(n)))
+		x := realParts(samples(n, 7+u64(n)))
 		xc := make([]ComplexDouble, n)
 		for i, v := range x {
 			xc[i] = ComplexDouble{Re: v}
@@ -166,7 +174,7 @@ func TestFftBadInputGivesAnErrorThatNamesTheArgument(t *testing.T) {
 func direct(x [][2]float64, k, n int, inverse bool) ComplexVariance {
 	var v ComplexVariance
 	for j, p := range x {
-		w, _ := Unit(uint64(j*k%n), uint64(n))
+		w, _ := Unit(u64(j*k%n), u64(n))
 		c, s := w.Re.Hi(), -w.Im.Hi()
 		if inverse {
 			s = w.Im.Hi()
@@ -188,8 +196,8 @@ func near(t *testing.T, label string, got, want, tol float64, n, k int) {
 
 func TestFftUVariancesAgreeWithTheDirectSumAndValuesKeepTheirBits(t *testing.T) {
 	for _, n := range []int{1, 2, 3, 5, 7, 8, 12, 13, 30, 49} {
-		x := samples(n, 99+uint64(n))
-		s := uint64(n)
+		x := samples(n, 99+u64(n))
+		s := u64(n)
 		std := make([][2]float64, n)
 		for i := range std {
 			std[i] = [2]float64{math.Abs(random(&s)) * 2, math.Abs(random(&s))}
