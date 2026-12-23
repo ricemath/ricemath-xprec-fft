@@ -69,6 +69,7 @@ procedure Test_Runner is
    end Register_Tests;
 
    Case_1 : aliased Basics;
+   Case_2 : aliased Test_Fixture.Fixture_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite;
 
@@ -77,6 +78,7 @@ procedure Test_Runner is
         new AUnit.Test_Suites.Test_Suite;
    begin
       S.Add_Test (Case_1'Unrestricted_Access);
+      S.Add_Test (Case_2'Unrestricted_Access);
       return S;
    end Suite;
 
