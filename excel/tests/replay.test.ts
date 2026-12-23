@@ -68,18 +68,25 @@ const rowsOf = (list: number[], width: number): number[][] => {
   return out;
 };
 
-/** Replays one row through the custom function; checks the bits and the fixture value. */
-function replay(f64: XprecFft, r: FixtureRow): void {
-  const lim = Number(r.scale) * 2 ** -100;
-  const e = numbers(r.value);
-  const what = r.function + " " + r.args.join(";").slice(0, 30);
-  if (r.function === "unit") {
-    const [k, n] = r.args.map(Number) as [number, number];
-    const got = functions.unit(k, n).flat();
-    sameBits(got, f64.unit(BigInt(k), BigInt(n)), what);
-    near([got[0] ?? 0, got[1] ?? 0, 0, 0], [e[0] ?? 0, e[1] ?? 0, 0, 0], lim, what);
-    near([got[2] ?? 0, got[3] ?? 0, 0, 0], [e[2] ?? 0, e[3] ?? 0, 0, 0], lim, what);
-  } else if (r.function === "dft") {
+/** What a replay of one row knows. */
+interface Case {
+  f64: XprecFft;
+  r: FixtureRow;
+  lim: number;
+  e: number[];
+  what: string;
+}
+
+function replayUnit({ f64, r, lim, e, what }: Case): void {
+  const [k, n] = r.args.map(Number) as [number, number];
+  const got = functions.unit(k, n).flat();
+  sameBits(got, f64.unit(BigInt(k), BigInt(n)), what);
+  near([got[0] ?? 0, got[1] ?? 0, 0, 0], [e[0] ?? 0, e[1] ?? 0, 0, 0], lim, what);
+  near([got[2] ?? 0, got[3] ?? 0, 0, 0], [e[2] ?? 0, e[3] ?? 0, 0, 0], lim, what);
+}
+
+function replayDft({ f64, r, lim, e, what }: Case): void {
+  {
     const dir = r.args[0] === "-1" ? -1 : 1;
     const x = numbers(r.args[1] ?? "");
     const n = x.length / 4;
@@ -92,24 +99,40 @@ function replay(f64: XprecFft, r: FixtureRow): void {
       back.push(v[0] ?? 0, v[1] ?? 0);
     }
     near(back, e, lim, what);
-  } else if (r.function === "rfft") {
+  }
+}
+
+function replayRfft({ f64, r, lim, e, what }: Case): void {
+  {
     const x = numbers(r.args[0] ?? "");
     const got = functions.rfft(asRange(x)).flat();
     sameBits(got, f64.rfft(x), what);
     near(got, e, lim, what);
-  } else if (r.function === "convolve") {
+  }
+}
+
+function replayConvolve({ f64, r, lim, e, what }: Case): void {
+  {
     const a = numbers(r.args[0] ?? "");
     const b = numbers(r.args[1] ?? "");
     const got = functions.convolve(asRange(a), asRange(b)).flat();
     sameBits(got, f64.convolve(a, b), what);
     near(got, e, lim, what);
-  } else if (r.function === "czt") {
+  }
+}
+
+function replayCzt({ f64, r, lim, e, what }: Case): void {
+  {
     const [start, step, count] = r.args.slice(0, 3).map(Number) as [number, number, number];
     const x = numbers(r.args[3] ?? "");
     const got = functions.czt(asRange(x), start, step, count).flat();
     sameBits(got, f64.czt(x, start, step, count), what);
     near(got, e, lim, what);
-  } else {
+  }
+}
+
+function replayDeconvolve({ f64, r, lim, e, what }: Case): void {
+  {
     const y = numbers(r.args[0] ?? "");
     const h = numbers(r.args[1] ?? "");
     const got = functions.deconvolve(asRange(y), asRange(h)).flat();
@@ -121,6 +144,23 @@ function replay(f64: XprecFft, r: FixtureRow): void {
       assert.ok(g <= lim, what + ": gap at " + String(k));
     }
   }
+}
+
+const REPLAY: Record<string, (c: Case) => void> = {
+  unit: replayUnit,
+  dft: replayDft,
+  rfft: replayRfft,
+  convolve: replayConvolve,
+  czt: replayCzt,
+  deconvolve: replayDeconvolve,
+};
+
+/** Replays one row through the custom function; checks the bits and the fixture value. */
+function replay(f64: XprecFft, r: FixtureRow): void {
+  const what = r.function + " " + r.args.join(";").slice(0, 30);
+  const run = REPLAY[r.function];
+  assert.ok(run !== undefined, "no replay for " + r.function);
+  run({ f64, r, lim: Number(r.scale) * 2 ** -100, e: numbers(r.value), what });
 }
 
 await test("every fixture row of a bound function replays with equal bits", async (): Promise<void> => {
