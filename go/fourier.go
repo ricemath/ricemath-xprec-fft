@@ -44,7 +44,12 @@ func conj(a ComplexDouble) ComplexDouble { return ComplexDouble{Re: a.Re, Im: a.
 
 func realPart(v DoubleDouble) ComplexDouble { return ComplexDouble{Re: v} }
 
-func fromInt(v int) DoubleDouble { return fromU64(uint64(v)) }
+func fromInt(v int) DoubleDouble {
+	if v < 0 {
+		return fromU64(0)
+	}
+	return fromU64(uint64(v))
+}
 
 func isSmooth(n int) bool {
 	for _, r := range [3]int{2, 3, 5} {
@@ -57,8 +62,13 @@ func isSmooth(n int) bool {
 
 // mulInt gives a * b, or false when it does not fit.
 func mulInt(a, b int) (int, bool) {
-	hi, lo := bits.Mul64(uint64(a), uint64(b))
-	return int(lo), hi == 0 && lo <= math.MaxInt
+	if a <= 0 || b <= 0 {
+		return 0, a == 0 || b == 0
+	}
+	if a > math.MaxInt/b {
+		return 0, false
+	}
+	return a * b, true
 }
 
 // bluesteinSize gives the power of 2 that is at least 2 n - 1, or false.
