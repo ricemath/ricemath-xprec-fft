@@ -1,19 +1,19 @@
-function result = ricemath_xprecfft_call(name, varargin)
+function varargout = ricemath_xprecfft_call(name, varargin)
     % RICEMATH_XPRECFFT_CALL  Call the MEX gateway of ricemath.xprecfft.
     %
-    %   result = ricemath_xprecfft_call(name, arg1, ...)
+    %   [out1, out2] = ricemath_xprecfft_call(name, arg1, ...)
     %
     % Inputs:
     %   name - function name, or the command version or functions (text).
     %   arg  - real arrays or structs of real arrays; each is converted to double.
     % Outputs:
-    %   result - the answer of the C library; no arithmetic is done here.
+    %   varargout - the answers of the C library; no arithmetic is done here.
     % Errors:
     %   ricemath:xprecfft:invalid_input for an argument that is not numeric.
     %
     % Copyright (c) 2026 Kevin J. Rice
     args = cellfun(@to_double, varargin, 'UniformOutput', false);
-    result = ricemath_xprecfft_mex(name, args{:});
+    [varargout{1:max(nargout, 1)}] = ricemath_xprecfft_mex(name, args{:});
 end
 
 function value = to_double(value)
