@@ -4,6 +4,7 @@
 #include <math.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <windows.h>
 
@@ -108,6 +109,9 @@ typedef XLOPER12 *(*unit_udf)(double, double);
 typedef XLOPER12 *(*size_udf)(double);
 typedef XLOPER12 *(*fft_udf)(XLOPER12 *, double, double, double);
 typedef XLOPER12 *(*rfft_udf)(XLOPER12 *, double, double);
+typedef XLOPER12 *(*size2_udf)(double, double);
+typedef XLOPER12 *(*pair_udf)(XLOPER12 *, XLOPER12 *, double, double);
+typedef XLOPER12 *(*czt_udf)(XLOPER12 *, double, double, double, double);
 
 /* Copies the address of an exported function into a typed function pointer. */
 #define LOAD(var, name)                                 \
@@ -156,6 +160,9 @@ static int cell_is(const XLOPER12 *r, size_t i, double want)
     return r->xltype == xltypeMulti && r->val.array.lparray[i].xltype == xltypeNum &&
            bits(r->val.array.lparray[i].val.num) == bits(want);
 }
+
+/* The replay is a second source file of the harness; the gate compiles only this file, so it is included. */
+#include "replay.c" // NOLINT(bugprone-suspicious-include): replay.c is part of this unit and needs its helpers
 
 static void check_registration(void)
 {

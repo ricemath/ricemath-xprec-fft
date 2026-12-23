@@ -188,7 +188,7 @@ static int rp_two_slices(const rp_row *row, size_t *first, size_t *second)
 
 static int rp_convolve(HMODULE xll, rp_row *row)
 {
-    size2_fn_udf f = NULL;
+    pair_udf f = NULL;
     double scratch = 0.0;
     size_t first = 0;
     size_t second = 0;
@@ -207,7 +207,7 @@ static int rp_convolve(HMODULE xll, rp_row *row)
 
 static int rp_deconvolve(HMODULE xll, rp_row *row)
 {
-    size2_fn_udf f = NULL;
+    pair_udf f = NULL;
     double scratch = 0.0;
     size_t first = 0;
     size_t second = 0;
