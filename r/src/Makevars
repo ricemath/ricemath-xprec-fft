@@ -1,0 +1,1 @@
+PKG_LIBS = libricemath_xprec_fft_capi.a -ldl -lpthread -lm

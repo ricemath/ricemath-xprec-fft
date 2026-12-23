@@ -1,0 +1,14 @@
+Package: rmathxprecfft
+Type: Package
+Title: Double Double Fourier Transforms and Convolution
+Version: 0.0.0
+Authors@R: person("Kevin J.", "Rice", role = c("aut", "cre"), email = "kevin@ricemath.com")
+Description: Fourier transforms, convolution, chirp transforms and circular
+    deconvolution with about 32 decimal digits. Calls the C interface of
+    ricemath-xprec-fft and propagates independent sample uncertainties.
+License: MIT + file LICENSE
+Encoding: UTF-8
+Suggests: testthat (>= 3.0.0)
+Config/testthat/edition: 3
+SystemRequirements: C99, Rust (for a source build of the C library)
+NeedsCompilation: yes
