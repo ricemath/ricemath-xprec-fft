@@ -43,7 +43,7 @@ function err = make_error(caught)
     kind = caught.identifier(19:end);
     err = struct('status', find(strcmp(kinds, kind), 1), 'kind_name', kind, ...
                  'message', caught.message);
-    found = regexp(caught.message, '^[^:]*: argument ([^:]*): (.*)$', 'tokens', 'once');
+    found = regexp(caught.message, ': argument ([^:]+): (.*)$', 'tokens', 'once');
     if ~isempty(found)
         err.name = found{1};
         err.reason = found{2};
