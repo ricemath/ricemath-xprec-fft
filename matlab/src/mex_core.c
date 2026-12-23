@@ -88,7 +88,14 @@ static int rm_same_dims(const mxArray *a, const mxArray *b)
     if (ndim != mxGetNumberOfDimensions(b)) {
         return 0;
     }
-    return memcmp(mxGetDimensions(a), mxGetDimensions(b), ndim * sizeof(mwSize)) == 0;
+    const mwSize *dims_a = mxGetDimensions(a);
+    const mwSize *dims_b = mxGetDimensions(b);
+    for (mwSize k = 0; k < ndim; k++) {
+        if (dims_a[k] != dims_b[k]) {
+            return 0;
+        }
+    }
+    return 1;
 }
 
 static void rm_set_result(mxArray *result, const char *group, const char *field, mxArray *value)
