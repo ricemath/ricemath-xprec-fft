@@ -9,9 +9,9 @@ use File::Find ();
 use File::Path qw(make_path);
 use File::Spec ();
 use File::Temp qw(tempdir);
-use FindBin ();
+use FindBin    ();
 
-my $make = $ENV{MAKE} // 'make';
+my $make      = $ENV{MAKE} // 'make';
 my $have_make = system( $make, '--version' ) == 0;
 skip_all('make is not installed') if !$have_make;
 
@@ -41,7 +41,7 @@ sub in_copy {
     croak "fork: $!" if !defined $pid;
     if ( !$pid ) {
         chdir $copy or croak "chdir: $!";
-        open STDOUT, '>', $log or croak "log: $!";
+        open STDOUT, '>',  $log     or croak "log: $!";
         open STDERR, '>&', \*STDOUT or croak "log: $!";
         exec @command or croak "exec: $!";
     }
@@ -56,9 +56,9 @@ sub in_copy {
     return $status;
 }
 
-is in_copy( $^X, 'Makefile.PL' ), 0, 'perl Makefile.PL works';
-is in_copy( $make, 'distcheck' ),  0, 'make distcheck works';
-is in_copy( $make, 'dist' ),       0, 'make dist works';
+is in_copy( $^X,   'Makefile.PL' ), 0, 'perl Makefile.PL works';
+is in_copy( $make, 'distcheck' ),   0, 'make distcheck works';
+is in_copy( $make, 'dist' ),        0, 'make dist works';
 my @tarballs = glob File::Spec->catfile( $copy, '*.tar.gz' );
 is scalar @tarballs, 1, 'make dist made one tarball';
 

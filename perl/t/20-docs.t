@@ -10,7 +10,7 @@ use File::Spec ();
 my $perl_dir = File::Spec->catdir( $FindBin::Bin, File::Spec->updir );
 my $root_dir = File::Spec->catdir( $perl_dir,     File::Spec->updir );
 my $example  = File::Spec->catfile( $perl_dir, 'examples', 'example.pl' );
-my $document = File::Spec->catfile( $root_dir, 'docs', 'perl.md' );
+my $document = File::Spec->catfile( $root_dir, 'docs',     'perl.md' );
 
 sub slurp {
     my ($path) = @_;
