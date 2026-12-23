@@ -143,3 +143,99 @@ pub fn unit(k: u64, n: u64) -> Result<ComplexDouble, Error> {
     };
     Ok(ComplexDouble { re, im })
 }
+
+/// Places the pair `(c, s)` of the first eighth in the octant `octant` of the circle, as
+/// [`unit`] does.
+fn place(octant: usize, c: DoubleDouble, s: DoubleDouble) -> ComplexDouble {
+    let (re, im) = match (octant / 2) % 4 {
+        0 => (c, s),
+        1 => (-s, c),
+        2 => (-c, -s),
+        _ => (s, -c),
+    };
+    ComplexDouble { re, im }
+}
+
+/// Fills `tw` with the roots of unity `e^(2 pi i k / n)` for `k` from 0 to `n - 1`, with `n` the
+/// length of `tw`. Each entry has the same bits as [`unit`].
+///
+/// When `n` is a multiple of 8, the series runs only for the first eighth (`k` up to `n / 8`).
+/// Every other root is that point moved by an exchange of the parts and a sign, as [`unit`]
+/// does for its octants. Other lengths run [`unit`] for every entry.
+pub(crate) fn fill_roots(tw: &mut [ComplexDouble]) {
+    let len = tw.len();
+    let zero = ComplexDouble {
+        re: DoubleDouble::ZERO,
+        im: DoubleDouble::ZERO,
+    };
+    let n = u64::try_from(len).unwrap_or(1);
+    if len % 8 != 0 {
+        for (k, slot) in (0_u64..).zip(tw.iter_mut()) {
+            *slot = unit(k, n).unwrap_or(zero);
+        }
+        return;
+    }
+    let e = len / 8;
+    let pi_4 = DoubleDouble::new(PI_4_HI, PI_4_LO);
+    // The first eighth: the series at the angle 8 r / n turns of pi / 4, for r from 0 to e.
+    for (r, slot) in (0_u64..).zip(tw.iter_mut().take(e + 1)) {
+        let (c, s) = taylor(from_u64(8 * r) / from_u64(n) * pi_4);
+        *slot = ComplexDouble { re: c, im: s };
+    }
+    // The other roots read only the first eighth, which the loop above has filled.
+    for k in (e + 1)..len {
+        let octant = k / e;
+        let r = k % e;
+        let (b, negative) = if octant % 2 == 0 {
+            (r, false)
+        } else {
+            (e - r, true)
+        };
+        let p = tw[b];
+        let s = if negative { -p.im } else { p.im };
+        tw[k] = place(if negative { octant + 1 } else { octant }, p.re, s);
+    }
+    // The root at k = e is the one of the first octant boundary; it is written last.
+    let p = tw[e];
+    tw[e] = place(2, p.re, -p.im);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{ComplexDouble, fill_roots, unit};
+    use crate::DoubleDouble;
+
+    /// True when both parts of the two numbers have the same bits.
+    fn same(a: DoubleDouble, b: DoubleDouble) -> bool {
+        a.hi().to_bits() == b.hi().to_bits() && a.lo().to_bits() == b.lo().to_bits()
+    }
+
+    /// True when `fill_roots` gives the bits of `unit` for every entry of a table of length `n`.
+    fn table_matches_unit(n: usize) -> bool {
+        let zero = ComplexDouble {
+            re: DoubleDouble::ZERO,
+            im: DoubleDouble::ZERO,
+        };
+        let mut tw = vec![zero; n];
+        fill_roots(&mut tw);
+        let len = u64::try_from(n).unwrap_or(1);
+        (0..n).all(|k| {
+            let Ok(want) = unit(u64::try_from(k).unwrap_or(0), len) else {
+                return false;
+            };
+            same(tw[k].re, want.re) && same(tw[k].im, want.im)
+        })
+    }
+
+    #[test]
+    fn fill_roots_has_the_bits_of_unit_up_to_512() {
+        assert!((1..=512).all(table_matches_unit));
+    }
+
+    #[test]
+    fn fill_roots_has_the_bits_of_unit_for_some_larger_lengths() {
+        for n in [1000, 1024, 2048, 3000, 4096, 4104] {
+            assert!(table_matches_unit(n), "length {n}");
+        }
+    }
+}
