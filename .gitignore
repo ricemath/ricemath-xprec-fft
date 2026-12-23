@@ -7,3 +7,9 @@ __pycache__/
 *.swp
 .codegraph/
 .ruff_cache/
+
+# Staged C libraries and Python build output.
+/python/pyrmathxprecfft/_lib/
+/python/build/
+/python/dist/
+/python/*.egg-info/
