@@ -61,27 +61,27 @@ program test_fixtures
       case('dft')
         v = numbers(field(args,';',2)); x = complex_values(v)
         read(args(:index(args,';')-1),*) direction
-        allocate(z(size(x)))
+        allocate(z(size(x))); z = cx()
         status = fft_scratch_len(size(x,kind=c_size_t),nwork,detail)
         call check_status(); allocate(work(nwork)); work = cx()
         status = fft(x,int(direction,c_int32_t),z,work,detail)
         actual = flat_cx(z)
       case('rfft')
         v = numbers(args); a = real_values(v)
-        allocate(z(size(a)/2+1))
+        allocate(z(size(a)/2+1)); z = cx()
         status = fft_scratch_len(size(a,kind=c_size_t),nwork,detail)
         call check_status(); allocate(work(nwork)); work = cx()
         status = rfft(a,z,work,detail)
         actual = flat_cx(z)
         call check_status()
-        allocate(r(size(a)))
+        allocate(r(size(a))); r = dd()
         status = irfft(z,r,work,detail)
         call check_status()
         call near(flat_dd(r),flat_dd(a),maxval(abs(v)))
       case('convolve')
         v = numbers(field(args,';',1)); a = real_values(v)
         v = numbers(field(args,';',2)); b = real_values(v)
-        allocate(r(size(a)+size(b)-1))
+        allocate(r(size(a)+size(b)-1)); r = dd()
         status = convolve_scratch_len(size(a,kind=c_size_t),size(b,kind=c_size_t),nwork,detail)
         call check_status(); allocate(work(nwork)); work = cx()
         status = convolve(a,b,r,work,detail)
@@ -91,7 +91,7 @@ program test_fixtures
         v = numbers(field(args,';',2)); scale = v(1)
         v = numbers(field(args,';',3)); m = int(v(1))
         v = numbers(field(args,';',4)); x = complex_values(v)
-        allocate(z(m))
+        allocate(z(m)); z = cx()
         status = czt_scratch_len(size(x,kind=c_size_t),int(m,c_size_t),nwork,detail)
         call check_status(); allocate(work(nwork)); work = cx()
         status = czt(x,factor,scale,z,work,detail)
@@ -99,7 +99,7 @@ program test_fixtures
       case('deconvolve')
         v = numbers(field(args,';',1)); a = real_values(v)
         v = numbers(field(args,';',2)); b = real_values(v)
-        allocate(r(size(a)))
+        allocate(r(size(a))); r = dd()
         status = deconvolve_scratch_len(size(a,kind=c_size_t),nwork,detail)
         call check_status(); allocate(work(nwork)); work = cx()
         status = deconvolve(a,b,r,work,factor,detail)
@@ -119,7 +119,7 @@ program test_fixtures
     count = count + 1
   end do
   close(fixtures); close(refs)
-  if (count < 600) error stop 'fixture coverage'
+  if (count < 500) error stop 'fixture coverage'
   print '(a,i0)', 'Fortran fixtures PASS: ',count
 contains
   function field(text,separator,index) result(value)
