@@ -44,7 +44,7 @@ func ddList(v []float64) []DoubleDouble {
 	return out
 }
 
-func direct(a, b []DoubleDouble) []DoubleDouble {
+func directSum(a, b []DoubleDouble) []DoubleDouble {
 	out := make([]DoubleDouble, len(a)+len(b)-1)
 	for i, u := range a {
 		for j, v := range b {
@@ -161,7 +161,7 @@ func TestConvolveAgreesWithTheDirectSumForLengths1To40(t *testing.T) {
 				sb += math.Abs(v.Hi())
 			}
 			size := sa * sb
-			for k, w := range direct(a, b) {
+			for k, w := range directSum(a, b) {
 				if g := gapOf(out[k], w.Hi(), w.Lo()); g > size*math.Ldexp(1, -100) {
 					t.Fatalf("%d %d %d: error %g", n, m, k, g)
 				}
