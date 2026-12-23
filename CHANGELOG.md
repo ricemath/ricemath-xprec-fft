@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `fortran`: ISO C module and fpm package for all C functions, with optional uncertainties, fixture replay, and status errors.
+
 - Python wheels use the C library staged in `_lib/` and load it first.
 
 - Seed: type `DoubleDouble` with `+`, `-`, `*` and `/`, the error type, the fixtures and the gate.

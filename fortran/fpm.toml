@@ -1,0 +1,13 @@
+name = "ricemath-xprec-fft"
+version = "0.0.0"
+license = "MIT OR Apache-2.0"
+description = "Double-double transforms through the C library"
+[build]
+auto-executables = false
+auto-tests = true
+auto-examples = true
+link = ["ricemath_xprec_fft_capi", "dl", "pthread", "m"]
+[library]
+source-dir = "src"
+[install]
+library = true
