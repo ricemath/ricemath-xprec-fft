@@ -6,9 +6,7 @@ import (
 	"testing"
 )
 
-var (
-	noVar = ComplexVariance{}
-)
+var noVar = ComplexVariance{}
 
 func gap(a DoubleDouble, hi, lo float64) float64 { return gapOf(a, hi, lo) }
 
@@ -270,7 +268,10 @@ func TestFftUBadStdDevGivesAnErrorThatNamesStdDev(t *testing.T) {
 	x := samples(4, 3)
 	out, sc, vr := make([]ComplexDouble, 4), scratchFor(t, 4), make([]ComplexVariance, 4)
 	cases := [][][2]float64{
-		{{-1, 0}}, {{0, math.NaN()}}, {{math.Inf(1), 0}}, {},
+		{{-1, 0}},
+		{{0, math.NaN()}},
+		{{math.Inf(1), 0}},
+		{},
 		make([][2]float64, 3), make([][2]float64, 5),
 	}
 	for _, c := range cases {

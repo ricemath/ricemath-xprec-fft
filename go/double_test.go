@@ -52,8 +52,12 @@ func TestReplayDoubleDoubleErrorRowsMatchByKindAndName(t *testing.T) {
 		spec string
 		want bool
 	}{
-		{e, "invalid_input", true}, {e, "invalid_input:n", true}, {e, "invalid_input:x", false},
-		{e, "length", false}, {nil, "length", false}, {&LengthError{Name: "out"}, "length:out", true},
+		{e, "invalid_input", true},
+		{e, "invalid_input:n", true},
+		{e, "invalid_input:x", false},
+		{e, "length", false},
+		{nil, "length", false},
+		{&LengthError{Name: "out"}, "length:out", true},
 		{&OverflowError{}, "overflow", true},
 	}
 	for _, c := range cases {
