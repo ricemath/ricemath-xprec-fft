@@ -1,10 +1,13 @@
-//! Times the forward transform of 4,096 points. Run with `cargo run --release --example bench_roots`.
+//! Times the forward transform of 4,096 points. Run with
+//! `cargo test --release --test bench_roots -- --ignored --nocapture`. It is not a pass/fail test.
 
 use ricemath_xprec_fft::{ComplexDouble, Direction, DoubleDouble, fft, fft_scratch_len};
 use std::io::Write;
 use std::time::Instant;
 
-fn main() {
+#[test]
+#[ignore = "timing run; prints the time per call"]
+fn bench_forward_4096() {
     let n: usize = 4096;
     let zero = ComplexDouble {
         re: DoubleDouble::from(0.0),
