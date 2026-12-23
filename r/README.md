@@ -3,7 +3,7 @@
 Fourier transforms, convolution, chirp transforms and circular deconvolution
 with about 32 decimal digits. The package calls the C library.
 
-Languages: [Rust](../docs/pages/functions.md) | [C](../capi/) | [JavaScript](../wasm/js/README.md) | [Python](../python/README.md) | R
+Languages: [Rust](../docs/pages/functions.md) | [C](../capi/) | [JavaScript](../wasm/js/README.md) | [Python](../python/README.md) | R | [C# and .NET](../csharp/README.md)
 
 ## Install
 

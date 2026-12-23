@@ -83,7 +83,9 @@ internal static class Program
             string method = Pascal(function.EndsWith("_u", StringComparison.Ordinal) ? function[..^2] : function);
             bool listed = ExceptionList.Contains(function) && readme.Contains($"`{function}`", StringComparison.Ordinal);
             Require(methods.Contains(method) || listed, $"{function} has no method {method} and no reason in the README");
-            Require(readme.Contains($"`{method}`", StringComparison.Ordinal), $"the README does not describe {method}");
+            Require(
+                readme.Contains($"`{method}`", StringComparison.Ordinal) || readme.Contains($"`{method}(", StringComparison.Ordinal),
+                $"the README does not describe {method}");
         }
     }
 
