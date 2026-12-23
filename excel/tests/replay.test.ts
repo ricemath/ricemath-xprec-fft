@@ -95,7 +95,8 @@ function replayDft({ f64, r, lim, e, what }: Case): void {
     // The fixture has no factor: undo the 1 / n of the inverse with the wrapper's product.
     const back: number[] = [];
     for (let i = 0; i < got.length; i += 2) {
-      const v = dir === 1 ? f64.ddMul([got[i] ?? 0, got[i + 1] ?? 0], [n, 0]) : [got[i], got[i + 1]];
+      const pair = [got[i] ?? 0, got[i + 1] ?? 0];
+      const v = dir === 1 ? f64.ddMul(pair, [n, 0]) : pair;
       back.push(v[0] ?? 0, v[1] ?? 0);
     }
     near(back, e, lim, what);
@@ -163,7 +164,7 @@ function replay(f64: XprecFft, r: FixtureRow): void {
   run({ f64, r, lim: Number(r.scale) * 2 ** -100, e: numbers(r.value), what });
 }
 
-await test("every fixture row of a bound function replays with equal bits", async (): Promise<void> => {
+await test("every fixture row of a bound function replays", async (): Promise<void> => {
   const f64 = await load();
   const all = readFixtures();
   assert.equal(all.length, 515, "fixture row count");
@@ -184,7 +185,7 @@ await test("every fixture row of a bound function replays with equal bits", asyn
   assert.equal(replayed, 75);
 });
 
-await test("every wrapper member has a custom function or is in the fixed list", async (): Promise<void> => {
+await test("every wrapper member has a custom function or is listed", async (): Promise<void> => {
   const f64 = await load();
   const exported = new Set(Object.keys(functions));
   const missing = Object.keys(f64).filter((m) => !exported.has(m) && !UNBOUND.includes(m));
@@ -196,7 +197,7 @@ await test("every wrapper member has a custom function or is in the fixed list",
   );
 });
 
-await test("the functions with uncertainty keep the bits of the plain ones", async (): Promise<void> => {
+await test("uncertainty functions keep the bits of the plain ones", async (): Promise<void> => {
   const f64 = await load();
   const x = [1, 0, 0.5, 0, -2, 0, 0.25, 0];
   const std = [[0.1], [0.2]];
