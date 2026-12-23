@@ -11,12 +11,12 @@ our @EXPORT_OK = qw(read_results run_line bits_of function_names missing_names);
 # Fixture functions that have a public Perl sub, with the kinds of their arguments.
 # Kinds: i = integer, f = double, s = list of doubles.
 my %TABLE = (
-    unit        => { kinds => 'ii',  code => \&_unit },
-    dft         => { kinds => 'is',  code => \&_dft },
-    rfft        => { kinds => 's',   code => \&_rfft },
-    convolve    => { kinds => 'ss',  code => \&_convolve },
-    czt         => { kinds => 'ffis', code => \&_czt },
-    deconvolve  => { kinds => 'ss',  code => \&_deconvolve },
+    unit       => { kinds => 'ii',   code => \&_unit },
+    dft        => { kinds => 'is',   code => \&_dft },
+    rfft       => { kinds => 's',    code => \&_rfft },
+    convolve   => { kinds => 'ss',   code => \&_convolve },
+    czt        => { kinds => 'ffis', code => \&_czt },
+    deconvolve => { kinds => 'ss',   code => \&_deconvolve },
 );
 
 sub bits_of {
@@ -84,7 +84,7 @@ sub _parse_args {
         else {
             my ($count) = $token =~ m{\A n (\d+) \z}xms;
             croak "list expected: $token" if !defined $count;
-            croak 'list is too short' if @token < $count;
+            croak 'list is too short'     if @token < $count;
             push @item, [ map { _double_of($_) } splice @token, 0, $count ];
         }
     }
@@ -144,7 +144,7 @@ sub _czt {
 }
 
 sub _deconvolve {
-    my ( $y, $h ) = @_;
+    my ( $y, $h )      = @_;
     my ( $x, $factor ) = deconvolve( _double_doubles($y), _double_doubles($h) );
     return ( _flat_dd($x), $factor );
 }

@@ -56,7 +56,7 @@ for my $row ( @{$rows} ) {
     my ( $gs, $ws, $gd, $wd ) = ( $got->{status}, $row->{status}, $got->{detail}, $row->{detail} );
     push @bad, "status $gs want $ws" if $gs != $ws;
     push @bad, "detail $gd want $wd" if $gd ne $wd;
-    push @bad, 'result bits differ' if join( q{,}, @{ $got->{results} } ) ne join q{,}, @want;
+    push @bad, 'result bits differ'  if join( q{,}, @{ $got->{results} } ) ne join q{,}, @want;
     push @difference, "$row->{id}: " . join '; ', @bad if @bad;
 }
 
