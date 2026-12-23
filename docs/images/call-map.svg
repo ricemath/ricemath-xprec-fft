@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 330" width="640" height="330" role="img">
+<title>Map of the function groups of ricemath-xprec-fft</title>
+<desc>DoubleDouble and unit feed fft. The functions convolve, czt and deconvolve call fft. Each has a _u form that adds variances and a scratch_len function that gives the buffer size.</desc>
+<style>.t{fill:#222;font:14px sans-serif}.h{fill:#222;font:bold 15px sans-serif}.b{fill:#6b8cc7;fill-opacity:.25;stroke:#6b8cc7;stroke-width:1.5}.c{fill:#d9822b;fill-opacity:.25;stroke:#d9822b;stroke-width:1.5}.l{stroke:#6b8cc7;stroke-width:1.5;fill:none}@media (prefers-color-scheme:dark){.t,.h{fill:#eee}}</style>
+<text class="h" x="20" y="26">Which function builds on which</text>
+<rect class="b" x="20" y="45" width="260" height="50" rx="6"/><text class="t" x="32" y="66">DoubleDouble: + - * /, sqrt</text><text class="t" x="32" y="86">about 32 decimal digits</text>
+<rect class="b" x="350" y="45" width="270" height="50" rx="6"/><text class="t" x="362" y="66">unit(k, n)</text><text class="t" x="362" y="86">cos and sin of 2 pi k / n</text>
+<path class="l" d="M150 95 L290 140"/><path class="l" d="M485 95 L350 140"/>
+<rect class="c" x="190" y="140" width="260" height="50" rx="6"/><text class="t" x="202" y="161">fft, rfft, irfft</text><text class="t" x="202" y="181">Fourier transform of any length</text>
+<path class="l" d="M260 190 L110 235"/><path class="l" d="M320 190 L320 235"/><path class="l" d="M380 190 L530 235"/>
+<rect class="b" x="20" y="235" width="180" height="50" rx="6"/><text class="t" x="32" y="256">convolve</text><text class="t" x="32" y="276">sum of products</text>
+<rect class="b" x="230" y="235" width="180" height="50" rx="6"/><text class="t" x="242" y="256">czt</text><text class="t" x="242" y="276">chosen frequencies</text>
+<rect class="b" x="440" y="235" width="180" height="50" rx="6"/><text class="t" x="452" y="256">deconvolve</text><text class="t" x="452" y="276">undo a smearing</text>
+<text class="t" x="20" y="312">Each one has a _u form (adds variances) and a _scratch_len function.</text>
+</svg>

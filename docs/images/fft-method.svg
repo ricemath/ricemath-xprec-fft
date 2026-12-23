@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 270" width="640" height="270" role="img">
+<title>How fft chooses its method from the length n</title>
+<desc>If n has only the prime factors 2, 3 and 5, fft runs a Stockham transform. Any other n runs Bluestein's method on a power of 2 that is at least 2n - 1.</desc>
+<style>.t{fill:#222;font:14px sans-serif}.h{fill:#222;font:bold 15px sans-serif}.b{fill:#6b8cc7;fill-opacity:.25;stroke:#6b8cc7;stroke-width:1.5}.c{fill:#d9822b;fill-opacity:.25;stroke:#d9822b;stroke-width:1.5}.l{stroke:#6b8cc7;stroke-width:1.5;fill:none}@media (prefers-color-scheme:dark){.t,.h{fill:#eee}}</style>
+<text class="h" x="20" y="28">fft: the method depends on the length n</text>
+<rect class="b" x="220" y="45" width="200" height="40" rx="6"/><text class="t" x="232" y="70">Is n = 2^a 3^b 5^c ?</text>
+<path class="l" d="M270 85 L150 130"/><path class="l" d="M370 85 L490 130"/>
+<text class="t" x="170" y="108">yes</text><text class="t" x="430" y="108">no</text>
+<rect class="b" x="30" y="130" width="250" height="90" rx="6"/>
+<text class="t" x="42" y="155">Stockham transform</text>
+<text class="t" x="42" y="177">steps of radix 5, 3 and 2</text>
+<text class="t" x="42" y="199">e.g. n = 8, 12, 60, 1000</text>
+<rect class="c" x="350" y="130" width="260" height="90" rx="6"/>
+<text class="t" x="362" y="155">Bluestein's method</text>
+<text class="t" x="362" y="177">on a power of 2 that is &gt;= 2n - 1</text>
+<text class="t" x="362" y="199">e.g. n = 7, 11, 1009</text>
+<text class="t" x="20" y="250">Both ways give the same kind of result. The 2^-95 error bound holds for each.</text>
+</svg>

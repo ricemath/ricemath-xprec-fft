@@ -31,6 +31,9 @@ Read `PLAN.md` first.
    its count in `tools/lint/baseline.txt`. Do not weaken the lint tables.
 2. Each public function has a doc comment with its rule, its errors and a tested example.
 3. No `unsafe`, no panic, no allocation in `src/`.
+   `capi/` uses `unsafe` only at the C boundary. Each use has a `// SAFETY:` comment.
 4. `tools/gate.sh` must end with `GATE GREEN`. It needs no network.
 5. Do not publish, push or tag. Each language is a directory of this repository.
 6. Write documents in short, simple sentences (ASD-STE100).
+7. `wasm/` has no `unsafe` code and no `wasm-bindgen`. The gate builds it, checks the types of `wasm/js/` and replays the fixtures under Node. Its example `reference` makes the Rust bits that Node compares.
+8. `python/` calls the C library with `ctypes`. Its wheel holds the library. The gate builds it offline and checks the Python fixtures, threads, types and examples.

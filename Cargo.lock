@@ -14,3 +14,17 @@ version = "0.0.0"
 dependencies = [
  "libm",
 ]
+
+[[package]]
+name = "ricemath-xprec-fft-capi"
+version = "0.0.0"
+dependencies = [
+ "ricemath-xprec-fft",
+]
+
+[[package]]
+name = "ricemath-xprec-fft-wasm"
+version = "0.0.0"
+dependencies = [
+ "ricemath-xprec-fft",
+]

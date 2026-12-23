@@ -13,6 +13,9 @@ step() { printf '\n== %s\n' "$*"; }
 step "fixtures match tests/fixtures/MANIFEST (standard-library check)"
 python3 -I tools/check_fixtures.py
 
+step "generated C header and documented example"
+python3 -I tools/gen_capi.py --check
+
 step "cargo fmt --check"
 cargo fmt --all --check
 
@@ -32,6 +35,8 @@ elif have gcc; then
   for f in $C_FILES; do gcc -std=c99 $W -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -fanalyzer $C_INC -c "$f" -o /dev/null; done
   for h in $C_HEADERS; do echo "#include \"$h\"" | gcc -std=c11 $W -fsyntax-only -I . -x c -; echo "#include \"$h\"" | g++ -std=c++11 $W -fsyntax-only -I . -x c++ -; done
   if [ -f capi/tests/smoke.c ]; then gcc -std=c99 -g -fsanitize=address,undefined -fno-sanitize-recover=all $C_INC capi/tests/smoke.c target/release/lib*_capi.a -ldl -lpthread -lm -o target/release/lint-asan; target/release/lint-asan > /dev/null; fi
+  gcc -std=c99 $W $C_INC capi/examples/basic.c target/release/libricemath_xprec_fft_capi.a -ldl -lpthread -lm -o target/release/capi-example
+  python3 -I tools/gen_capi.py --example-output "$(target/release/capi-example)"
   if have clang-tidy; then clang-tidy --config-file=tools/lint/clang-tidy.yaml --quiet $C_FILES -- -std=c99 $C_INC; fi
   if have cppcheck; then cppcheck --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c99 --quiet $C_INC $C_FILES; fi
 fi
@@ -40,6 +45,28 @@ JS_FILES=$(find wasm js tools \( -name '*.js' -o -name '*.mjs' \) 2>/dev/null | 
 if [ -z "$JS_FILES" ]; then echo "SKIPPED: no JavaScript files"; fi
 for f in $JS_FILES; do if have node; then node --check "$f"; fi; done
 if [ -n "$(find wasm/js -name '*.js' 2>/dev/null || true)" ] && have tsc; then tsc -p tools/lint/tsconfig.lint.json; fi
+step "wasm package: build, JavaScript types, Node replay of the fixtures"
+if have node && have tsc && rustup target list --installed 2>/dev/null | grep -qx wasm32-unknown-unknown; then
+  cargo build --offline --locked $J --release --target wasm32-unknown-unknown -p ricemath-xprec-fft-wasm
+  WASM=target/wasm32-unknown-unknown/release/ricemath_xprec_fft_wasm.wasm
+  cp "$WASM" wasm/js/xprec_fft.wasm
+  tsc -p wasm/js/tsconfig.json
+  tsc -p wasm/js/tsconfig.types.json
+  CARGO_VERSION=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)
+  grep -q "\"version\": \"$CARGO_VERSION\"" wasm/js/package.json
+  cargo run --offline --locked $J -q -p ricemath-xprec-fft-wasm --example reference > target/wasm-reference.txt
+  node wasm/js/test/replay.mjs "$WASM" target/wasm-reference.txt .
+fi
+step "Python package: offline build, fixtures, threads and wheel"
+cargo build --offline --locked $J --release -p ricemath-xprec-fft-capi
+PY_LIBRARY=$(python3 -c 'import sys; print(("" if sys.platform == "win32" else "lib") + "ricemath_xprec_fft_capi" + (".dll" if sys.platform == "win32" else ".dylib" if sys.platform == "darwin" else ".so"))')
+mkdir -p target/python-package/pyrmathxprecfft
+cp python/pyrmathxprecfft/*.py python/pyrmathxprecfft/py.typed target/python-package/pyrmathxprecfft/
+cp "target/release/$PY_LIBRARY" target/python-package/pyrmathxprecfft/
+cargo run --offline --locked $J -q -p ricemath-xprec-fft-wasm --example reference > target/python-reference.txt
+PYTHONPATH=target/python-package python3 -m unittest discover -s python/tests -v
+if have ruff; then ruff check --config tools/lint/ruff.toml python; fi
+if have mypy; then mypy --strict python/pyrmathxprecfft; fi
 step "Python lint v1"
 if have ruff; then ruff check --config tools/lint/ruff-baseline.toml $(find tools tests -name '*.py' | sort); fi
 step "shell lint v1"
