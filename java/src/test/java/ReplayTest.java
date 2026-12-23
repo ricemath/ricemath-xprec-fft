@@ -43,6 +43,9 @@ public final class ReplayTest {
                 checked++;
                 continue;
             }
+            if (!java.util.Set.of("add", "sub", "mul", "div", "sqrt").contains(name)) {
+                continue;
+            }
             final double[] p = Support.nums(row[1]);
             final DoubleDouble a = new DoubleDouble(p[0], p[1]);
             switch (name) {

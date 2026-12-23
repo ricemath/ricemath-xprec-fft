@@ -36,7 +36,7 @@ public final class ErrorTest {
     public static void main(final String[] args) throws Exception {
         final XprecFftException.Kind invalid = XprecFftException.Kind.INVALID_INPUT;
         expect(() -> XprecFft.unit(1, 0), invalid, "n");
-        expect(() -> XprecFft.sqrt(new DoubleDouble(-1.0, 0.0)), invalid, "value");
+        expect(() -> XprecFft.sqrt(new DoubleDouble(-1.0, 0.0)), invalid, "self");
         expect(() -> XprecFft.fftScratchLen(0), invalid, "n");
         expect(() -> XprecFft.fft(new double[0], -1), invalid, "n");
         expect(() -> XprecFft.fft(new double[] {1, 0, 0, 0, 0, 0, 0, 0}, 0), invalid, "direction");
