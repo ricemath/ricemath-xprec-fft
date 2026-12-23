@@ -190,7 +190,7 @@ await test("every wrapper member has a custom function or is in the fixed list",
   const missing = Object.keys(f64).filter((m) => !exported.has(m) && !UNBOUND.includes(m));
   assert.deepEqual(missing, [], "wrapper members without a custom function: " + missing.join(", "));
   assert.deepEqual(
-    UNBOUND.filter((m) => m in f64 === false),
+    UNBOUND.filter((m) => !(m in f64)),
     NOT_IN_WRAPPER,
     "the list of names the wrapper does not give changed",
   );
