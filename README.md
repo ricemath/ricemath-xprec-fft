@@ -49,3 +49,6 @@ The WebAssembly package for JavaScript and TypeScript is in `wasm/`. See [its pa
 The Python package `pyrmathxprecfft` is in `python/`. See [its page](python/README.md).
 
 - [Excel XLL](docs/excel-xll.md)
+
+
+A pure Go port of every function is in `go/` (package `xprecfft`, standard library only); see [docs/go.md](docs/go.md).
