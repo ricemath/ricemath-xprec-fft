@@ -1,5 +1,8 @@
+package main;
+
 use strict;
 use warnings;
+use Carp qw(croak);
 use Test2::V0;
 use Math::RiceMath::XprecFft qw(:all);
 
@@ -64,11 +67,13 @@ ok( $e->isa('Math::RiceMath::XprecFft::Error::InvalidInput'), 'turn error class'
 is( $e->field, 'n', 'turn detail' );
 
 # Every exported name has POD.
-open my $fh, '<', $INC{'Math/RiceMath/XprecFft.pm'} or die "open: $!";
+open my $fh, '<', $INC{'Math/RiceMath/XprecFft.pm'} or croak "open: $!";
 my $source = do { local $/ = undef; <$fh> };
-close $fh or die "close: $!";
+close $fh or croak "close: $!";
 for my $name (@Math::RiceMath::XprecFft::EXPORT_OK) {
-    like( $source, qr/^=head2 \Q$name\E$/m, "POD for $name" );
+    like( $source, qr/^=head2 [ ] \Q$name\E $/mx, "POD for $name" );
 }
 
 done_testing;
+
+1;
