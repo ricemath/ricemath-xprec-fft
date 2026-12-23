@@ -46,7 +46,7 @@ static size_t dx_make_lines(HMODULE xll, char lines[DX_LINES][DX_LINE])
     }
     static const double a[3] = {1.0, 2.0, 3.0};
     static const double b[2] = {4.0, 5.0};
-    char text[DX_LINE];
+    char text[DX_LINE / 2u];
     dx_format(unit(1.0, 8.0), text, sizeof text);
     (void)snprintf(lines[0], DX_LINE, "XPRECFFT.UNIT(1, 8) = %s", text);
     dx_format(size(8.0), text, sizeof text);
@@ -97,7 +97,7 @@ static void dx_compare(const char *block, char lines[DX_LINES][DX_LINE], size_t 
         const size_t len = end == NULL ? strlen(p) : (size_t)(end - p);
         const size_t want = strlen(lines[i]);
         if (len != want || strncmp(p, lines[i], want) != 0) {
-            (void)printf("FAIL: docs line %zu differs\n  document: %.*s\n  harness:  %s\n", i + 1u, (int)len, p, lines[i]);
+            (void)printf("FAIL: docs line %lu differs\n  document: %.*s\n  harness:  %s\n", (unsigned long)(i + 1u), (int)len, p, lines[i]);
             g_checks++;
             g_failures++;
             return;
