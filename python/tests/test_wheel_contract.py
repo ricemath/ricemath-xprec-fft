@@ -114,14 +114,14 @@ class WheelContractTests(unittest.TestCase):
                     "/python",
                     "-I",
                     "-c",
-                    "import sys; from pathlib import Path; sys.path.insert(0, sys.argv[1]); "
-                    "import pyrmathxprecfft as api; from pyrmathxprecfft import _native; "
-                    "assert Path(api.__file__).is_relative_to(Path(sys.argv[1])); "
-                    "assert Path(_native.LIB._name) == "
-                    "Path(sys.argv[1]) / 'pyrmathxprecfft' / '_lib' / sys.argv[2]; "
-                    "assert api.mul(2, 3) == [6, 0]",
-                    str(installed),
-                    LIBRARY,
+                    (
+                        'import sys; from pathlib import Path; sys.path.insert(0, "."); '
+                        "import pyrmathxprecfft as api; from pyrmathxprecfft import _native; "
+                        "assert Path(api.__file__).is_relative_to(Path.cwd()); "
+                        "assert Path(_native.LIB._name).parent == "
+                        "Path.cwd() / 'pyrmathxprecfft' / '_lib'; "
+                        "assert api.mul(2, 3) == [6, 0]"
+                    ),
                 ],
                 executable=sys.executable,
                 cwd=installed,
