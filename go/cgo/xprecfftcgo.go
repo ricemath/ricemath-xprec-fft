@@ -44,7 +44,9 @@ type InternalError struct {
 }
 
 // Error gives the name and the reason of the C error record.
-func (e *InternalError) Error() string { return fmt.Sprintf("internal error: %s: %s", e.Name, e.Reason) }
+func (e *InternalError) Error() string {
+	return fmt.Sprintf("internal error: %s: %s", e.Name, e.Reason)
+}
 
 // text gives the zero terminated string of a field of the error record.
 func text(field []C.uint8_t) string {
@@ -135,12 +137,16 @@ func FftScratchLen(n int) (int, error) {
 
 // ConvolveScratchLen gives the scratch length of Convolve (the Rust convolve_scratch_len, with the C items).
 func ConvolveScratchLen(n, m int) (int, error) {
-	return length(func(o *C.size_t, d *cDetail) C.int32_t { return C.rm_xprecfft_convolve_scratch_len(size(n), size(m), o, d) }, "convolve_scratch_len")
+	return length(func(o *C.size_t, d *cDetail) C.int32_t {
+		return C.rm_xprecfft_convolve_scratch_len(size(n), size(m), o, d)
+	}, "convolve_scratch_len")
 }
 
 // CztScratchLen gives the scratch length of Czt (the Rust czt_scratch_len, with the C items).
 func CztScratchLen(n, count int) (int, error) {
-	return length(func(o *C.size_t, d *cDetail) C.int32_t { return C.rm_xprecfft_czt_scratch_len(size(n), size(count), o, d) }, "czt_scratch_len")
+	return length(func(o *C.size_t, d *cDetail) C.int32_t {
+		return C.rm_xprecfft_czt_scratch_len(size(n), size(count), o, d)
+	}, "czt_scratch_len")
 }
 
 // DeconvolveScratchLen gives the scratch length of Deconvolve (the Rust deconvolve_scratch_len, with the C items).
@@ -245,4 +251,3 @@ func DeconvolveU(y, h []xp.DoubleDouble, stdDev []float64, out []xp.DoubleDouble
 	})
 	return float64(factor), err
 }
-
