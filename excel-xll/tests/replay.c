@@ -394,8 +394,9 @@ static void check_replay(HMODULE xll, const char *path)
         at = next != NULL ? next + 1 : at + strlen(at);
     }
     free(text);
-    (void)printf("replay: %zu R lines, %zu replayed, %zu not registered yet, %zu input with a low part, %zu input too large, %zu differences\n",
-                 g_rp.lines, g_rp.replayed, g_rp.unregistered, g_rp.skipped_low, g_rp.skipped_big, g_rp.differences);
+    (void)printf("replay: %lu R lines, %lu replayed, %lu not registered yet, %lu input with a low part, %lu input too large, %lu differences\n",
+                 (unsigned long)g_rp.lines, (unsigned long)g_rp.replayed, (unsigned long)g_rp.unregistered,
+                 (unsigned long)g_rp.skipped_low, (unsigned long)g_rp.skipped_big, (unsigned long)g_rp.differences);
     for (size_t i = 0; i < g_rp.differences && i < RP_DIFFS; i++) {
         (void)printf("replay difference: %s\n", g_rp.diff[i]);
     }
