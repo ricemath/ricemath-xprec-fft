@@ -17,7 +17,7 @@ test('engine() before setEngine throws', () => {
 });
 
 test('functions equal the wrapper bit for bit', async () => {
-  const path = process.env['RICEMATH_XPREC_FFT_WASM'];
+  const path = process.env.RICEMATH_XPREC_FFT_WASM;
   assert.ok(path !== undefined && path !== '', 'RICEMATH_XPREC_FFT_WASM is not set');
   const f64 = await init(readFileSync(path));
   setEngine({ f64 });
