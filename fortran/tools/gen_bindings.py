@@ -44,7 +44,8 @@ for name, args in re.findall(r'int32_t rm_xprecfft_(\w+)\((.*?)\);', header):
         arr = '(*)' if pointer and array_call and param in ARRAYS else ''
         declarations.append(f'      {TYPES[ctype]}{attrs} :: {param}{arr}')
     # Keep free-form source lines below the standard limit.
-    lines += [f'    ! C {name}: returns status and leaves results unchanged on error.',
+    lines += [f'    !> C {name}: returns status and leaves results unchanged on error.',
+              '!> See README.md for its rule, units, and tested examples.',
               f'    function c_{name}( &', '      ' + ', &\n      '.join(params) + f') bind(c, name="rm_xprecfft_{name}") result(status)',
               '      import', '      integer(c_int32_t) :: status', *declarations, '    end function']
 lines += ['  end interface', 'end module', '']

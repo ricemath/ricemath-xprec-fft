@@ -36,7 +36,8 @@ module ricemath_xprec_fft_c
     real(c_double) :: phase = 0.0_c_double
   end type
   interface
-    ! C new: returns status and leaves results unchanged on error.
+    !> C new: returns status and leaves results unchanged on error.
+!> See README.md for its rule, units, and tested examples.
     function c_new( &
       hi, &
       lo, &
@@ -49,7 +50,8 @@ module ricemath_xprec_fft_c
       type(dd), intent(inout) :: out
       type(error_detail), intent(inout) :: detail
     end function
-    ! C from: returns status and leaves results unchanged on error.
+    !> C from: returns status and leaves results unchanged on error.
+!> See README.md for its rule, units, and tested examples.
     function c_from( &
       value, &
       out, &
@@ -60,7 +62,8 @@ module ricemath_xprec_fft_c
       type(dd), intent(inout) :: out
       type(error_detail), intent(inout) :: detail
     end function
-    ! C hi: returns status and leaves results unchanged on error.
+    !> C hi: returns status and leaves results unchanged on error.
+!> See README.md for its rule, units, and tested examples.
     function c_hi( &
       value, &
       out, &
@@ -71,7 +74,8 @@ module ricemath_xprec_fft_c
       real(c_double), intent(inout) :: out
       type(error_detail), intent(inout) :: detail
     end function
-    ! C lo: returns status and leaves results unchanged on error.
+    !> C lo: returns status and leaves results unchanged on error.
+!> See README.md for its rule, units, and tested examples.
     function c_lo( &
       value, &
       out, &
@@ -82,7 +86,8 @@ module ricemath_xprec_fft_c
       real(c_double), intent(inout) :: out
       type(error_detail), intent(inout) :: detail
     end function
-    ! C is_finite: returns status and leaves results unchanged on error.
+    !> C is_finite: returns status and leaves results unchanged on error.
+!> See README.md for its rule, units, and tested examples.
     function c_is_finite( &
       value, &
       out, &
@@ -93,7 +98,8 @@ module ricemath_xprec_fft_c
       integer(c_int32_t), intent(inout) :: out
       type(error_detail), intent(inout) :: detail
     end function
-    ! C add: returns status and leaves results unchanged on error.
+    !> C add: returns status and leaves results unchanged on error.
+!> See README.md for its rule, units, and tested examples.
     function c_add( &
       a, &
       b, &
@@ -106,7 +112,8 @@ module ricemath_xprec_fft_c
       type(dd), intent(inout) :: out
       type(error_detail), intent(inout) :: detail
     end function
-    ! C sub: returns status and leaves results unchanged on error.
+    !> C sub: returns status and leaves results unchanged on error.
+!> See README.md for its rule, units, and tested examples.
     function c_sub( &
       a, &
       b, &
@@ -119,7 +126,8 @@ module ricemath_xprec_fft_c
       type(dd), intent(inout) :: out
       type(error_detail), intent(inout) :: detail
     end function
-    ! C mul: returns status and leaves results unchanged on error.
+    !> C mul: returns status and leaves results unchanged on error.
+!> See README.md for its rule, units, and tested examples.
     function c_mul( &
       a, &
       b, &
@@ -132,7 +140,8 @@ module ricemath_xprec_fft_c
       type(dd), intent(inout) :: out
       type(error_detail), intent(inout) :: detail
     end function
-    ! C div: returns status and leaves results unchanged on error.
+    !> C div: returns status and leaves results unchanged on error.
+!> See README.md for its rule, units, and tested examples.
     function c_div( &
       a, &
       b, &
@@ -145,7 +154,8 @@ module ricemath_xprec_fft_c
       type(dd), intent(inout) :: out
       type(error_detail), intent(inout) :: detail
     end function
-    ! C neg: returns status and leaves results unchanged on error.
+    !> C neg: returns status and leaves results unchanged on error.
+!> See README.md for its rule, units, and tested examples.
     function c_neg( &
       value, &
       out, &
@@ -156,7 +166,8 @@ module ricemath_xprec_fft_c
       type(dd), intent(inout) :: out
       type(error_detail), intent(inout) :: detail
     end function
-    ! C sqrt: returns status and leaves results unchanged on error.
+    !> C sqrt: returns status and leaves results unchanged on error.
+!> See README.md for its rule, units, and tested examples.
     function c_sqrt( &
       value, &
       out, &
@@ -167,7 +178,8 @@ module ricemath_xprec_fft_c
       type(dd), intent(inout) :: out
       type(error_detail), intent(inout) :: detail
     end function
-    ! C unit: returns status and leaves results unchanged on error.
+    !> C unit: returns status and leaves results unchanged on error.
+!> See README.md for its rule, units, and tested examples.
     function c_unit( &
       k, &
       n, &
@@ -180,7 +192,8 @@ module ricemath_xprec_fft_c
       type(cx), intent(inout) :: out
       type(error_detail), intent(inout) :: detail
     end function
-    ! C fft_scratch_len: returns status and leaves results unchanged on error.
+    !> C fft_scratch_len: returns status and leaves results unchanged on error.
+!> See README.md for its rule, units, and tested examples.
     function c_fft_scratch_len( &
       n, &
       out, &
@@ -191,7 +204,8 @@ module ricemath_xprec_fft_c
       integer(c_size_t), intent(inout) :: out
       type(error_detail), intent(inout) :: detail
     end function
-    ! C convolve_scratch_len: returns status and leaves results unchanged on error.
+    !> C convolve_scratch_len: returns status and leaves results unchanged on error.
+!> See README.md for its rule, units, and tested examples.
     function c_convolve_scratch_len( &
       n, &
       m, &
@@ -204,7 +218,8 @@ module ricemath_xprec_fft_c
       integer(c_size_t), intent(inout) :: out
       type(error_detail), intent(inout) :: detail
     end function
-    ! C czt_scratch_len: returns status and leaves results unchanged on error.
+    !> C czt_scratch_len: returns status and leaves results unchanged on error.
+!> See README.md for its rule, units, and tested examples.
     function c_czt_scratch_len( &
       n, &
       count, &
@@ -217,7 +232,8 @@ module ricemath_xprec_fft_c
       integer(c_size_t), intent(inout) :: out
       type(error_detail), intent(inout) :: detail
     end function
-    ! C deconvolve_scratch_len: returns status and leaves results unchanged on error.
+    !> C deconvolve_scratch_len: returns status and leaves results unchanged on error.
+!> See README.md for its rule, units, and tested examples.
     function c_deconvolve_scratch_len( &
       n, &
       out, &
@@ -228,7 +244,8 @@ module ricemath_xprec_fft_c
       integer(c_size_t), intent(inout) :: out
       type(error_detail), intent(inout) :: detail
     end function
-    ! C fft: returns status and leaves results unchanged on error.
+    !> C fft: returns status and leaves results unchanged on error.
+!> See README.md for its rule, units, and tested examples.
     function c_fft( &
       x, &
       x_len, &
@@ -249,7 +266,8 @@ module ricemath_xprec_fft_c
       integer(c_size_t), value :: scratch_len
       type(error_detail), intent(inout) :: detail
     end function
-    ! C rfft: returns status and leaves results unchanged on error.
+    !> C rfft: returns status and leaves results unchanged on error.
+!> See README.md for its rule, units, and tested examples.
     function c_rfft( &
       x, &
       x_len, &
@@ -268,7 +286,8 @@ module ricemath_xprec_fft_c
       integer(c_size_t), value :: scratch_len
       type(error_detail), intent(inout) :: detail
     end function
-    ! C irfft: returns status and leaves results unchanged on error.
+    !> C irfft: returns status and leaves results unchanged on error.
+!> See README.md for its rule, units, and tested examples.
     function c_irfft( &
       x, &
       x_len, &
@@ -287,7 +306,8 @@ module ricemath_xprec_fft_c
       integer(c_size_t), value :: scratch_len
       type(error_detail), intent(inout) :: detail
     end function
-    ! C fft_u: returns status and leaves results unchanged on error.
+    !> C fft_u: returns status and leaves results unchanged on error.
+!> See README.md for its rule, units, and tested examples.
     function c_fft_u( &
       x, &
       x_len, &
@@ -316,7 +336,8 @@ module ricemath_xprec_fft_c
       integer(c_size_t), value :: scratch_len
       type(error_detail), intent(inout) :: detail
     end function
-    ! C rfft_u: returns status and leaves results unchanged on error.
+    !> C rfft_u: returns status and leaves results unchanged on error.
+!> See README.md for its rule, units, and tested examples.
     function c_rfft_u( &
       x, &
       x_len, &
@@ -343,7 +364,8 @@ module ricemath_xprec_fft_c
       integer(c_size_t), value :: scratch_len
       type(error_detail), intent(inout) :: detail
     end function
-    ! C convolve: returns status and leaves results unchanged on error.
+    !> C convolve: returns status and leaves results unchanged on error.
+!> See README.md for its rule, units, and tested examples.
     function c_convolve( &
       a, &
       a_len, &
@@ -366,7 +388,8 @@ module ricemath_xprec_fft_c
       integer(c_size_t), value :: scratch_len
       type(error_detail), intent(inout) :: detail
     end function
-    ! C convolve_u: returns status and leaves results unchanged on error.
+    !> C convolve_u: returns status and leaves results unchanged on error.
+!> See README.md for its rule, units, and tested examples.
     function c_convolve_u( &
       a, &
       a_len, &
@@ -401,7 +424,8 @@ module ricemath_xprec_fft_c
       integer(c_size_t), value :: scratch_len
       type(error_detail), intent(inout) :: detail
     end function
-    ! C czt: returns status and leaves results unchanged on error.
+    !> C czt: returns status and leaves results unchanged on error.
+!> See README.md for its rule, units, and tested examples.
     function c_czt( &
       x, &
       x_len, &
@@ -424,7 +448,8 @@ module ricemath_xprec_fft_c
       integer(c_size_t), value :: scratch_len
       type(error_detail), intent(inout) :: detail
     end function
-    ! C czt_u: returns status and leaves results unchanged on error.
+    !> C czt_u: returns status and leaves results unchanged on error.
+!> See README.md for its rule, units, and tested examples.
     function c_czt_u( &
       x, &
       x_len, &
@@ -455,7 +480,8 @@ module ricemath_xprec_fft_c
       integer(c_size_t), value :: scratch_len
       type(error_detail), intent(inout) :: detail
     end function
-    ! C deconvolve: returns status and leaves results unchanged on error.
+    !> C deconvolve: returns status and leaves results unchanged on error.
+!> See README.md for its rule, units, and tested examples.
     function c_deconvolve( &
       y, &
       y_len, &
@@ -480,7 +506,8 @@ module ricemath_xprec_fft_c
       real(c_double), intent(inout) :: factor
       type(error_detail), intent(inout) :: detail
     end function
-    ! C deconvolve_u: returns status and leaves results unchanged on error.
+    !> C deconvolve_u: returns status and leaves results unchanged on error.
+!> See README.md for its rule, units, and tested examples.
     function c_deconvolve_u( &
       y, &
       y_len, &
@@ -513,7 +540,8 @@ module ricemath_xprec_fft_c
       real(c_double), intent(inout) :: factor
       type(error_detail), intent(inout) :: detail
     end function
-    ! C amplitude_phase_uncertainty: returns status and leaves results unchanged on error.
+    !> C amplitude_phase_uncertainty: returns status and leaves results unchanged on error.
+!> See README.md for its rule, units, and tested examples.
     function c_amplitude_phase_uncertainty( &
       value, &
       variance, &

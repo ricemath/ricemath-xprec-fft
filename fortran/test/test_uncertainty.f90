@@ -93,6 +93,16 @@ program test_uncertainty
   call rejected(); call same_dd(r,expected_r)
   status=irfft(z,r(:7),work(:0),detail)
   call rejected(); call same_dd(r,expected_r)
+  status=fft(x(:0),-1_c_int32_t,z(:0),work,detail)
+  call rejected(); call same_cx(z,expected_z)
+  ! Given zero uncertainties, when transformed, then values keep their bits.
+  status=fft(x,-1_c_int32_t,expected_z,work,detail)
+  reference_status=success
+  call check_status()
+  std_dev=sample_std_dev()
+  status=fft(x,-1_c_int32_t,z,work,detail,std_dev,variance)
+  call check_status(); call same_cx(z,expected_z)
+  call same(transfer(variance,[0.0_c_double],21),spread(0.0_c_double,1,21))
   ! Success after all rejections proves the process can continue.
   status=fft(x,-1_c_int32_t,z,work,detail)
   reference_status=success

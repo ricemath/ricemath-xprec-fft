@@ -83,6 +83,7 @@ contains
     end do
   end function
   !> fft: arrays follow the C rules; errors leave out unchanged.
+  !> Example (fixture replay): status = fft(x,direction,out,scratch,detail)
   !> See README.md for units, errors, and the tested basic example.
   function fft(x, direction, out, scratch, detail, std_dev, variance) result(status)
     type(cx), intent(in) :: x(:)
@@ -124,6 +125,7 @@ contains
     end if
   end function
   !> rfft: arrays follow the C rules; errors leave out unchanged.
+  !> Example (fixture replay): status = rfft(x,out,scratch,detail)
   !> See README.md for units, errors, and the tested basic example.
   function rfft(x, out, scratch, detail, std_dev, variance) result(status)
     type(dd), intent(in) :: x(:)
@@ -162,6 +164,7 @@ contains
     end if
   end function
   !> irfft: arrays follow the C rules; errors leave out unchanged.
+  !> Example (fixture replay): status = irfft(x,out,scratch,detail)
   !> See README.md for units, errors, and the tested basic example.
   function irfft(x, out, scratch, detail) result(status)
     type(cx), intent(in) :: x(:)
@@ -179,6 +182,7 @@ contains
       detail)
   end function
   !> convolve: arrays follow the C rules; errors leave out unchanged.
+  !> Example (fixture replay): status = convolve(a,b,out,scratch,detail)
   !> See README.md for units, errors, and the tested basic example.
   function convolve(a, b, out, scratch, detail, std_dev, variance) result(status)
     type(dd), intent(in) :: a(:)
@@ -228,6 +232,7 @@ contains
     end if
   end function
   !> czt: arrays follow the C rules; errors leave out unchanged.
+  !> Example (fixture replay): status = czt(x,start,step,out,scratch,detail)
   !> See README.md for units, errors, and the tested basic example.
   function czt(x, start, step, out, scratch, detail, std_dev, variance) result(status)
     type(cx), intent(in) :: x(:)
@@ -272,6 +277,7 @@ contains
     end if
   end function
   !> deconvolve: arrays follow the C rules; errors leave out unchanged.
+  !> Example (fixture replay): status = deconvolve(y,h,out,scratch,factor,detail)
   !> See README.md for units, errors, and the tested basic example.
   function deconvolve(y, h, out, scratch, factor, detail, std_dev, variance) result(status)
     type(dd), intent(in) :: y(:)
