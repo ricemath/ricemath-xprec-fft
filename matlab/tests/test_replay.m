@@ -133,8 +133,8 @@ end
 %! diffs = {};
 %! for k = 1:numel(lines)
 %!   fields = strsplit(lines{k}, "\t");
-%!   if strcmp(fields{1}, 'END')
-%!     ended = str2double(fields{2});
+%!   if strncmp(fields{1}, 'END', 3)
+%!     ended = str2double(fields{1}(4:end));
 %!     continue
 %!   end
 %!   if !strcmp(fields{1}, 'R')
@@ -169,4 +169,4 @@ end
 %! unbound = {'amplitude_phase_uncertainty', 'convolve_scratch_len', 'convolve_u', 'czt_scratch_len', 'czt_u', ...
 %!            'deconvolve_scratch_len', 'deconvolve_u', 'fft_scratch_len', 'fft_u', 'from', 'hi', 'irfft', ...
 %!            'is_finite', 'lo', 'neg', 'new', 'rfft_u'};
-%! assert(sort(setdiff(wrappers, replay_names)), sort(unbound));
+%! assert(sort(setdiff(wrappers(:)', replay_names(:)')), sort(unbound));
