@@ -19,9 +19,16 @@ var goNames = []string{
 	"Deconvolve", "DeconvolveScratchLen", "DeconvolveU",
 }
 
-func readText(t *testing.T, path string) string {
+// readFile reads the document (doc true) or the example file (doc false).
+func readFile(t *testing.T, doc bool) string {
 	t.Helper()
-	b, err := os.ReadFile(path)
+	var b []byte
+	var err error
+	if doc {
+		b, err = os.ReadFile(docPath)
+	} else {
+		b, err = os.ReadFile(examplePath)
+	}
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -32,12 +39,12 @@ func readText(t *testing.T, path string) string {
 // the indentation removed.
 func markedParts(src string) []string {
 	var parts []string
-	var cur []string
+	cur := make([]string, 0, 16)
 	in := false
 	for _, line := range strings.Split(src, "\n") {
 		switch trimmed := strings.TrimSpace(line); {
 		case trimmed == "// docs:start":
-			in, cur = true, nil
+			in, cur = true, cur[:0]
 		case trimmed == "// docs:end":
 			if in {
 				parts = append(parts, strings.Join(cur, "\n"))
@@ -53,12 +60,12 @@ func markedParts(src string) []string {
 // goBlocks gives the text of each go block of the document.
 func goBlocks(doc string) []string {
 	var blocks []string
-	var cur []string
+	cur := make([]string, 0, 16)
 	in := false
 	for _, line := range strings.Split(doc, "\n") {
 		switch {
 		case !in && line == "```go":
-			in, cur = true, nil
+			in, cur = true, cur[:0]
 		case in && line == "```":
 			blocks = append(blocks, strings.Join(cur, "\n"))
 			in = false
@@ -106,8 +113,8 @@ func textAfterMarker(doc string) ([]string, bool) {
 }
 
 func TestDocsGoHoldsTheExample(t *testing.T) {
-	doc := readText(t, docPath)
-	src := readText(t, examplePath)
+	doc := readFile(t, true)
+	src := readFile(t, false)
 	parts := markedParts(src)
 	if len(parts) != 2 {
 		t.Fatalf("example_test.go has %d marked parts, want 2", len(parts))
@@ -147,7 +154,7 @@ func TestDocsGoNamesEveryFunction(t *testing.T) {
 	if len(goNames) != len(goFunctions) {
 		t.Fatalf("goNames has %d names, goFunctions has %d", len(goNames), len(goFunctions))
 	}
-	doc := readText(t, docPath)
+	doc := readFile(t, true)
 	for _, name := range goNames {
 		if !strings.Contains(doc, "`"+name+"`") {
 			t.Errorf("%s does not name the function %s", docPath, name)
