@@ -1,0 +1,22 @@
+# Wheels of the Python package on every platform, through the shared workflow.
+# The publish job is not in this file yet. When it is added, it stays in this file: PyPI checks it.
+name: wheels
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  platform-wheels:
+    uses: ricemath/ricemath-beams/.github/workflows/platform-wheels.yml@cf8d8115f098bbce09c3b430c688cb653932723a
+    with:
+      package-kind: ctypes
+      python-package: pyrmathxprecfft
+      c-library-package: ricemath-xprec-fft-capi
+      replay-package: ricemath-xprec-fft-capi
+      replay-results-variable: RICEMATH_XPREC_FFT_REPLAY_RESULTS
+      library-stem: ricemath_xprec_fft_capi

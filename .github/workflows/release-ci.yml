@@ -1,0 +1,17 @@
+name: release-ci
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  platform-tests:
+    uses: ricemath/ricemath-beams/.github/workflows/platform-tests.yml@cf8d8115f098bbce09c3b430c688cb653932723a
+    with:
+      crate-name: ricemath-xprec-fft
+      c-library-package: ricemath-xprec-fft-capi
+      wasm-package: ricemath-xprec-fft-wasm
