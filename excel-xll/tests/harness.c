@@ -110,10 +110,14 @@ typedef XLOPER12 *(*fft_udf)(XLOPER12 *, double, double, double);
 typedef XLOPER12 *(*rfft_udf)(XLOPER12 *, double, double);
 
 /* Copies the address of an exported function into a typed function pointer. */
-#define LOAD(var, name)                               \
-    do {                                              \
-        const FARPROC p_ = GetProcAddress(xll, name); \
-        memcpy(&(var), &p_, sizeof(var));             \
+#define LOAD(var, name)                                 \
+    do {                                                \
+        union {                                         \
+            FARPROC raw;                                \
+            __typeof__(var) typed;                      \
+        } cast_;                                        \
+        cast_.raw = GetProcAddress(xll, name);          \
+        (var) = cast_.typed;                            \
     } while (0)
 
 static uint64_t bits(double v)
@@ -191,7 +195,7 @@ static void check_unit(HMODULE xll)
         check(0, "unit reference");
         return;
     }
-    XLOPER12 *r = f(1.0, 8.0);
+    const XLOPER12 *r = f(1.0, 8.0);
     check(cell_is(r, 0, z.re.hi) && cell_is(r, 1, z.re.lo) && cell_is(r, 2, z.im.hi) && cell_is(r, 3, z.im.lo),
           "unit(1, 8) bits");
     check(r->val.array.rows == 1 && r->val.array.columns == 4, "unit gives one row of 4");
@@ -213,9 +217,11 @@ static size_t check_scratch(HMODULE xll)
         check(0, "scratch reference");
         return 0;
     }
-    XLOPER12 *r = f(4.0);
+    const XLOPER12 *r = f(4.0);
     check(r->xltype == xltypeNum && bits(r->val.num) == bits((double)want), "fft_scratch_len(4) bits");
-    check(is_err(f(0.0), xlerrNum), "fft_scratch_len(0) is #NUM!");
+    check(f(0.0)->xltype == xltypeNum && f(0.0)->val.num == 0.0, "fft_scratch_len(0) is 0");
+    check(is_err(f(0.5), xlerrNum), "fft_scratch_len(0.5) is #NUM!");
+    check(is_err(f(-1.0), xlerrNum), "fft_scratch_len(-1) is #NUM!");
     return want;
 }
 
@@ -310,9 +316,8 @@ int main(int argc, char **argv)
         (void)fprintf(stderr, "harness: cannot load %s (error %lu)\n", argv[1], GetLastError());
         return 1;
     }
-    FARPROC open = GetProcAddress(xll, "xlAutoOpen");
     int (*auto_open)(void) = NULL;
-    memcpy(&auto_open, &open, sizeof auto_open);
+    LOAD(auto_open, "xlAutoOpen");
     check(auto_open != NULL && auto_open() == 1, "xlAutoOpen returns 1");
     check_registration();
     check_unit(xll);

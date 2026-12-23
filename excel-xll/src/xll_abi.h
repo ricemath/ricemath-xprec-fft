@@ -74,7 +74,7 @@ enum { xlretSuccess = 0 };
 enum {
     xlSpecial = 0x4000,
     xlfRegister = 149,
-    xlFree = 0 | xlSpecial,
+    xlFree = xlSpecial, /* function number 0 */
     xlCoerce = 2 | xlSpecial,
     xlGetName = 9 | xlSpecial
 };

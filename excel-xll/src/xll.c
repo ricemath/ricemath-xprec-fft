@@ -9,10 +9,10 @@
 
 #define XLL_EXPORT __declspec(dllexport)
 #define XLTYPE_MASK 0x0FFFu
-#define MAX_N 1024u          /* largest count of complex items in x and out */
-#define MAX_SCRATCH 8192u    /* largest scratch count */
-#define MAX_IN (2u * MAX_N)  /* largest count of numbers read from a range */
-#define MAX_CELLS (2u * MAX_N)
+#define MAX_N ((size_t)1024) /* largest count of complex items in x and out */
+#define MAX_SCRATCH ((size_t)8192) /* largest scratch count */
+#define MAX_IN ((size_t)2 * MAX_N) /* largest count of numbers read from a range */
+#define MAX_CELLS ((size_t)2 * MAX_N)
 #define TWO_53 9007199254740992.0
 #define TWO_32 4294967295.0
 #define NO_COUNT ((size_t)-1)
@@ -47,15 +47,16 @@ static int excel12v(int fn, XLOPER12 *res, int count, XLOPER12 **args)
 
 static void bind_callback(void)
 {
+    union {
+        FARPROC raw;
+        xll_excel12v_fn typed;
+    } cast;
     const HMODULE host = GetModuleHandleW(NULL);
-    FARPROC proc = NULL;
+    cast.raw = NULL;
     if (host != NULL) {
-        proc = GetProcAddress(host, "MdCallBack12");
+        cast.raw = GetProcAddress(host, "MdCallBack12");
     }
-    g_callback = NULL;
-    if (proc != NULL) {
-        memcpy(&g_callback, &proc, sizeof g_callback);
-    }
+    g_callback = cast.raw != NULL ? cast.typed : NULL;
 }
 
 /* Makes a counted string in buf from the text s. Gives 0 when s is too long. */
@@ -416,13 +417,13 @@ static XLOPER12 *shape_rfft(rfft_fn fn, XLOPER12 *x, double out_n, double scratc
 /* ---- the UDFs: one signature and one body for each shape ---- */
 
 #define XLL_SIG_UNIT(fn) XLOPER12 *xll_##fn(double k, double n)
-#define XLL_BODY_UNIT(fn) return shape_unit(rm_xprecfft_##fn, k, n);
+#define XLL_CALL_UNIT(fn) (shape_unit(rm_xprecfft_##fn, k, n))
 #define XLL_SIG_SIZE(fn) XLOPER12 *xll_##fn(double n)
-#define XLL_BODY_SIZE(fn) return shape_size(rm_xprecfft_##fn, n);
+#define XLL_CALL_SIZE(fn) (shape_size(rm_xprecfft_##fn, n))
 #define XLL_SIG_FFT(fn) XLOPER12 *xll_##fn(XLOPER12 *x, double direction, double out, double scratch)
-#define XLL_BODY_FFT(fn) return shape_fft(rm_xprecfft_##fn, x, direction, out, scratch);
+#define XLL_CALL_FFT(fn) (shape_fft(rm_xprecfft_##fn, x, direction, out, scratch))
 #define XLL_SIG_RFFT(fn) XLOPER12 *xll_##fn(XLOPER12 *x, double out, double scratch)
-#define XLL_BODY_RFFT(fn) return shape_rfft(rm_xprecfft_##fn, x, out, scratch);
+#define XLL_CALL_RFFT(fn) (shape_rfft(rm_xprecfft_##fn, x, out, scratch))
 
 #define XLL_UDF(fn, id, shape, types, args, help) XLL_EXPORT XLL_SIG_##shape(fn);
 #include "udf_list.h"
@@ -431,7 +432,7 @@ static XLOPER12 *shape_rfft(rfft_fn fn, XLOPER12 *x, double out_n, double scratc
 #define XLL_UDF(fn, id, shape, types, args, help) \
     XLL_SIG_##shape(fn)                           \
     {                                             \
-        XLL_BODY_##shape(fn)                      \
+        return XLL_CALL_##shape(fn);              \
     }
 #include "udf_list.h"
 #undef XLL_UDF
