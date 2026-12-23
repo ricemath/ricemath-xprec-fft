@@ -5,6 +5,7 @@ import doctest
 import importlib
 import inspect
 import math
+import os
 import re
 import struct
 import subprocess
@@ -264,7 +265,9 @@ def read_reference() -> dict[tuple[str, int], str]:
         (name, int(index)): value
         for name, index, value in (
             line.split("\t")
-            for line in (ROOT / "target/python-reference.txt").read_text().splitlines()
+            for line in Path(os.environ.get(
+                "RICEMATH_XPREC_FFT_REPLAY_RESULTS", str(ROOT / "target/python-reference.txt")
+            )).read_text().splitlines()
         )
     }
 

@@ -17,6 +17,9 @@ jobs:
       package-kind: ctypes
       python-package: pyrmathxprecfft
       c-library-package: ricemath-xprec-fft-capi
-      replay-package: ricemath-xprec-fft-capi
+      c-library-dir: capi
+      replay-package: ricemath-xprec-fft-wasm
+      replay-example: reference
       replay-results-variable: RICEMATH_XPREC_FFT_REPLAY_RESULTS
       library-stem: ricemath_xprec_fft_capi
+      test-command: python -I -m unittest discover -s python/tests -p test_package.py -v

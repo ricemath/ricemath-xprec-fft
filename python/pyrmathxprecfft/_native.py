@@ -60,7 +60,10 @@ class Polar(ct.Structure):
 _SUFFIX = ".dll" if sys.platform == "win32" else ".dylib" if sys.platform == "darwin" else ".so"
 _PREFIX = "" if sys.platform == "win32" else "lib"
 LIBRARY_NAME = _PREFIX + "ricemath_xprec_fft_capi" + _SUFFIX
-LIB = ct.CDLL(str(Path(__file__).with_name(LIBRARY_NAME)))
+_LIBRARY = Path(__file__).parent / "_lib" / LIBRARY_NAME
+if not _LIBRARY.is_file():
+    _LIBRARY = Path(__file__).with_name(LIBRARY_NAME)
+LIB = ct.CDLL(str(_LIBRARY))
 D = ct.POINTER(Double)
 C = ct.POINTER(Complex)
 V = ct.POINTER(Variance)

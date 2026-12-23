@@ -19,7 +19,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE / "native" if (HERE / "native").is_dir() else HERE.parent
 VERSION = next(
     line.split('"')[1]
-    for line in (ROOT / "Cargo.toml").read_text().splitlines()
+    for line in (HERE / "pyproject.toml").read_text().splitlines()
     if line.startswith("version = ")
 )
 NAME = "pyrmathxprecfft"
@@ -63,38 +63,41 @@ def build_wheel(
     config_settings: dict[str, object] | None = None,
     metadata_directory: str | None = None,
 ) -> str:
-    """Build the C library offline and include it in a platform wheel."""
+    """Pack a staged C library, or build it offline when no staged file exists."""
     del config_settings, metadata_directory
-    cargo = shutil.which("cargo")
-    if cargo is None:
-        msg = "cargo is required to build the C library"
-        raise RuntimeError(msg)
-    # The resolved executable selects Cargo. argv[0] is a fixed label.
-    subprocess.run(
-        [
-            "/cargo",
-            "build",
-            "--offline",
-            "--locked",
-            "-j",
-            "2",
-            "--release",
-            "-p",
-            "ricemath-xprec-fft-capi",
-        ],
-        executable=cargo,
-        cwd=ROOT,
-        check=True,
-    )
-    target = Path(os.environ.get("CARGO_TARGET_DIR", str(ROOT / "target")))
-    if not target.is_absolute():
-        target = ROOT / target
+    library = HERE / NAME / "_lib" / LIBRARY
+    if not library.is_file():
+        cargo = shutil.which("cargo")
+        if cargo is None:
+            msg = "cargo is required when no C library is staged in _lib"
+            raise RuntimeError(msg)
+        # The resolved executable selects Cargo. argv[0] is a fixed label.
+        subprocess.run(
+            [
+                "/cargo",
+                "build",
+                "--offline",
+                "--locked",
+                "-j",
+                "2",
+                "--release",
+                "-p",
+                "ricemath-xprec-fft-capi",
+            ],
+            executable=cargo,
+            cwd=ROOT,
+            check=True,
+        )
+        target = Path(os.environ.get("CARGO_TARGET_DIR", str(ROOT / "target")))
+        if not target.is_absolute():
+            target = ROOT / target
+        library = target / "release" / LIBRARY
     entries = {
         f"{NAME}/{p.name}": p.read_bytes()
         for p in (HERE / NAME).iterdir()
         if p.suffix == ".py" or p.name == "py.typed"
     }
-    entries[f"{NAME}/{LIBRARY}"] = (target / "release" / LIBRARY).read_bytes()
+    entries[f"{NAME}/_lib/{LIBRARY}"] = library.read_bytes()
     entries.update({f"{INFO}/{name}": data for name, data in _metadata().items()})
     records = io.StringIO(newline="")
     writer = csv.writer(records, lineterminator="\n")

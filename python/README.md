@@ -14,7 +14,13 @@ python3 -m pip wheel --no-deps --no-build-isolation --no-index ./python -w ./tar
 python3 -m pip install --no-deps --no-index --find-links ./target/wheels pyrmathxprecfft
 ```
 
-A source build needs Cargo and the locked `libm` source in its offline cache.
+The shared workflow puts its C library in `python/pyrmathxprecfft/_lib/`.
+The backend uses that file without Cargo. The wheel holds only that platform's
+library, under `pyrmathxprecfft/_lib/`. The loader checks this folder first.
+It also accepts the old location beside the Python modules.
+
+Without a staged library, a source build needs Cargo and the locked `libm`
+source in its offline cache.
 A wheel install needs no Rust tools. Wheels use the platform of the build.
 The build uses only offline Cargo commands. It does not fetch packages.
 
