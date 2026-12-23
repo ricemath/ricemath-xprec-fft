@@ -245,11 +245,9 @@ def vector_table(specs: list) -> list:
     out = []
     for spec in specs:
         name = spec["name"]
-        out.append(vector_call(spec))
-        out.append("")
+        out.extend((vector_call(spec), ""))
         kinds = ", ".join(k for _p, k in spec["ins"])
-        out.append(f"static const rm_kind rm_vk_{name}[] = {{ {kinds} }};")
-        out.append("")
+        out.extend((f"static const rm_kind rm_vk_{name}[] = {{ {kinds} }};", ""))
     out.append("static const rm_ventry rm_vtable[] = {")
     for spec in specs:
         name = spec["name"]
@@ -331,10 +329,12 @@ def wrapper(structs: dict, name: str, params: list, out_type: str) -> str:
     for ctype, _ptr, pname in params:
         unit = UNITS.get(pname, "unitless")
         lines.append(f"%   {pname} - {describe(structs, ctype)} ({unit}).")
-    lines.append(
-        "%     Scalars broadcast; the shape of the result is the shape of the arrays."
+    lines.extend(
+        (
+            "%     Scalars broadcast; the shape of the result is the shape of the arrays.",
+            "% Outputs:",
+        )
     )
-    lines.append("% Outputs:")
     if out_type in SCALARS:
         lines.append("%   out - real array with the shape of the inputs.")
     else:
