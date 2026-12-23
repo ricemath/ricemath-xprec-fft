@@ -128,14 +128,11 @@ is
       return (Failed => False, Length => Sum);
    end Fft_Scratch_Len;
 
-   procedure Stockham
-     (Data, Work : in out CA; Tw : CA; Inverse : Boolean);
+   procedure Stockham (Data, Work : in out CA; Tw : CA; Inverse : Boolean);
    --  The in-place Stockham transform of Data, with a table Tw of the same
    --  length.
 
-   procedure Stockham
-     (Data, Work : in out CA; Tw : CA; Inverse : Boolean)
-   is
+   procedure Stockham (Data, Work : in out CA; Tw : CA; Inverse : Boolean) is
       Big : constant Natural := Data'Length;
 
       function At_Root (K0 : Natural) return CD;
@@ -143,12 +140,10 @@ is
       function At_Root (K0 : Natural) return CD is
          K : constant Natural := K0 mod Big;
       begin
-         return
-           (if Inverse then Rd (Tw, K) else Rd (Tw, (Big - K) mod Big));
+         return (if Inverse then Rd (Tw, K) else Rd (Tw, (Big - K) mod Big));
       end At_Root;
 
-      procedure Pass
-        (Src : CA; Dst : in out CA; N, S, R, M : Natural);
+      procedure Pass (Src : CA; Dst : in out CA; N, S, R, M : Natural);
 
       procedure Pass (Src : CA; Dst : in out CA; N, S, R, M : Natural) is
          V   : array (0 .. 4) of CD := [others => Zero];
@@ -163,10 +158,13 @@ is
                   Acc := Zero;
                   for I in 0 .. R - 1 loop
                      Acc :=
-                       Cadd (Acc, Cmul (V (I), At_Root (Big / R * (I * J mod R))));
+                       Cadd
+                         (Acc,
+                          Cmul (V (I), At_Root (Big / R * (I * J mod R))));
                   end loop;
                   Wr
-                    (Dst, Q + S * (R * P + J),
+                    (Dst,
+                     Q + S * (R * P + J),
                      Cmul (Acc, At_Root (Big / N * P * J)));
                end loop;
             end loop;
@@ -179,8 +177,14 @@ is
       R, M    : Natural;
    begin
       while N > 1 loop
-         R := (if N mod 5 = 0 then 5 elsif N mod 3 = 0 then 3
-               elsif N mod 2 = 0 then 2 else Natural'Min (N, 5));
+         R :=
+           (if N mod 5 = 0
+            then 5
+            elsif N mod 3 = 0
+            then 3
+            elsif N mod 2 = 0
+            then 2
+            else Natural'Min (N, 5));
          M := N / R;
          if In_Data then
             Pass (Data, Work, N, S, R, M);
@@ -199,17 +203,11 @@ is
    end Stockham;
 
    procedure Transform
-     (X       : CA;
-      Inverse : Boolean;
-      Output  : in out CA;
-      Scratch : in out CA);
+     (X : CA; Inverse : Boolean; Output : in out CA; Scratch : in out CA);
    --  The transform of X into Output; Scratch holds the work areas.
 
    procedure Transform
-     (X       : CA;
-      Inverse : Boolean;
-      Output  : in out CA;
-      Scratch : in out CA)
+     (X : CA; Inverse : Boolean; Output : in out CA; Scratch : in out CA)
    is
       N  : constant Natural := X'Length;
       S0 : constant Integer := Scratch'First;
@@ -222,8 +220,10 @@ is
          end loop;
          Tn.Fill_Roots (Scratch (S0 + N .. S0 + 2 * N - 1));
          Stockham
-           (Output, Scratch (S0 .. S0 + N - 1),
-            Scratch (S0 + N .. S0 + 2 * N - 1), Inverse);
+           (Output,
+            Scratch (S0 .. S0 + N - 1),
+            Scratch (S0 + N .. S0 + 2 * N - 1),
+            Inverse);
          return;
       end if;
       Bluestein_Size (U64 (N), M, Ok);
@@ -268,7 +268,8 @@ is
          begin
             for K in 0 .. N - 1 loop
                declare
-                  V : constant CD := Cmul (Rd (A, K), Output (Output'First + K));
+                  V : constant CD :=
+                    Cmul (Rd (A, K), Output (Output'First + K));
                begin
                   Output (Output'First + K) :=
                     (Re => V.Re * Scale, Im => V.Im * Scale);
@@ -278,8 +279,8 @@ is
       end;
    end Transform;
 
-   function Fail_Length (Name : String; Found, Expected : Natural)
-      return Status
+   function Fail_Length
+     (Name : String; Found, Expected : Natural) return Status
    is (Failed => True,
        Err    =>
          (Kind        => Length,
@@ -294,9 +295,9 @@ is
           Input_Name   => To_Text (Name),
           Input_Reason => To_Text (Reason)));
 
-   function Check_Len (Name : String; Found, Expected : Natural)
-      return Status
-   is (if Found = Expected then (Failed => False)
+   function Check_Len (Name : String; Found, Expected : Natural) return Status
+   is (if Found = Expected
+       then (Failed => False)
        else Fail_Length (Name, Found, Expected));
 
    function Check_Scratch (N : Natural; Scratch : CA) return Status;
@@ -310,7 +311,8 @@ is
       if U64 (Scratch'Length) < Need.Length then
          return
            Fail_Length
-             ("scratch", Scratch'Length,
+             ("scratch",
+              Scratch'Length,
               Natural (U64'Min (Need.Length, U64 (Natural'Last))));
       end if;
       return (Failed => False);
@@ -382,15 +384,11 @@ is
    end Fft;
 
    procedure Real_Spectrum
-     (X       : D.Double_Array;
-      Output  : in out CA;
-      Scratch : in out CA);
+     (X : D.Double_Array; Output : in out CA; Scratch : in out CA);
    --  The first outputs of the forward transform of the real samples X.
 
    procedure Real_Spectrum
-     (X       : D.Double_Array;
-      Output  : in out CA;
-      Scratch : in out CA)
+     (X : D.Double_Array; Output : in out CA; Scratch : in out CA)
    is
       N  : constant Natural := X'Length;
       S0 : constant Integer := Scratch'First;
@@ -399,7 +397,9 @@ is
          Scratch (S0 + K) := Real_Of (X (X'First + K));
       end loop;
       Transform
-        (Scratch (S0 .. S0 + N - 1), False, Scratch (S0 + N .. S0 + 2 * N - 1),
+        (Scratch (S0 .. S0 + N - 1),
+         False,
+         Scratch (S0 + N .. S0 + 2 * N - 1),
          Scratch (S0 + 2 * N .. Scratch'Last));
       for K in 0 .. Output'Length - 1 loop
          Output (Output'First + K) := Scratch (S0 + N + K);
@@ -462,7 +462,9 @@ is
          end;
       end loop;
       Transform
-        (Scratch (S0 .. S0 + N - 1), True, Scratch (S0 + N .. S0 + 2 * N - 1),
+        (Scratch (S0 .. S0 + N - 1),
+         True,
+         Scratch (S0 + N .. S0 + 2 * N - 1),
          Scratch (S0 + 2 * N .. Scratch'Last));
       declare
          F : constant DD := D.Ty.One / From_Natural (N);
@@ -492,8 +494,10 @@ is
    end Check_Std;
 
    function Std_At (Std_Dev : D.Pair_Array; J : Natural) return D.Pair
-   is (if J < Std_Dev'Length then Std_Dev (Std_Dev'First + J)
-       elsif Std_Dev'Length > 0 then Std_Dev (Std_Dev'First)
+   is (if J < Std_Dev'Length
+       then Std_Dev (Std_Dev'First + J)
+       elsif Std_Dev'Length > 0
+       then Std_Dev (Std_Dev'First)
        else [0.0, 0.0]);
 
    procedure Variances
@@ -517,7 +521,8 @@ is
       Sum  : DD := D.Ty.Zero;
       Half : constant DD := D.From (0.5);
       Norm : constant DD :=
-        (if Inverse then D.Ty.One / (From_Natural (N) * From_Natural (N))
+        (if Inverse
+         then D.Ty.One / (From_Natural (N) * From_Natural (N))
          else D.Ty.One);
 
       function Hi_Of (A : DD) return Real
@@ -531,14 +536,18 @@ is
             SD : constant D.Pair := Std_At (Std_Dev, J);
             P  : constant DD := D.From (SD (0)) * D.From (SD (0));
             Q  : constant DD :=
-              (if Real_Only then D.Ty.Zero else D.From (SD (1)) * D.From (SD (1)));
+              (if Real_Only
+               then D.Ty.Zero
+               else D.From (SD (1)) * D.From (SD (1)));
          begin
             Sum := Sum + P + Q;
             Scratch (S0 + J) := Real_Of (P - Q);
          end;
       end loop;
       Transform
-        (Scratch (S0 .. S0 + N - 1), Inverse, Scratch (S0 + N .. S0 + 2 * N - 1),
+        (Scratch (S0 .. S0 + N - 1),
+         Inverse,
+         Scratch (S0 + N .. S0 + 2 * N - 1),
          Scratch (S0 + 2 * N .. Scratch'Last));
       for K in 0 .. Variance'Length - 1 loop
          declare
@@ -585,8 +594,7 @@ is
       if Result.Failed then
          return;
       end if;
-      Variances
-        (Std_Dev, X'Length, False, Dir = Inverse, Variance, Scratch);
+      Variances (Std_Dev, X'Length, False, Dir = Inverse, Variance, Scratch);
    end Fft_U;
 
    procedure Rfft_U

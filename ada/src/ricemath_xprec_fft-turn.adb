@@ -48,10 +48,8 @@ is
       Cos := D.Ty.One;
       Sin := X;
       for Unused in 1 .. Terms loop
-         Cos_Term :=
-           -(Cos_Term * X2) / D.From ((2.0 * I - 1.0) * (2.0 * I));
-         Sin_Term :=
-           -(Sin_Term * X2) / D.From ((2.0 * I) * (2.0 * I + 1.0));
+         Cos_Term := -(Cos_Term * X2) / D.From ((2.0 * I - 1.0) * (2.0 * I));
+         Sin_Term := -(Sin_Term * X2) / D.From ((2.0 * I) * (2.0 * I + 1.0));
          Cos := Cos + Cos_Term;
          Sin := Sin + Sin_Term;
          I := I + 1.0;
@@ -82,8 +80,7 @@ is
          Y0 : constant DD := D.From (Fl.Sqrt (X.Hi));
          Y1 : constant DD := Y0 + (X - Y0 * Y0) / (Y0 + Y0);
       begin
-         return
-           (Failed => False, Value => Y1 + (X - Y1 * Y1) / (Y1 + Y1));
+         return (Failed => False, Value => Y1 + (X - Y1 * Y1) / (Y1 + Y1));
       end;
    end Sqrt;
 
