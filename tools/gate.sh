@@ -246,7 +246,7 @@ if ! xll_missing && have wine; then
   mkdir -p target/xll/wine target/xll/runtime
   chmod 700 target/xll/runtime
   cargo run --offline --locked $J --quiet -p ricemath-xprec-fft-wasm --example fixture_results > target/xll/fixture_results.tsv
-  XDG_RUNTIME_DIR="$PWD/target/xll/runtime" TMPDIR="$PWD/target/xll/runtime" WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" \
+  env -u WAYLAND_DISPLAY XDG_RUNTIME_DIR="$PWD/target/xll/runtime" TMPDIR="$PWD/target/xll/runtime" WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" \
     wine target/xll/harness.exe target/xll/ricemath_xprecfft.xll target/xll/fixture_results.tsv tests/fixtures
 fi
 
