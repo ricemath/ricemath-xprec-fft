@@ -27,5 +27,8 @@ fn main() {
         }
     }
     let per = start.elapsed().as_secs_f64() / f64::from(rounds);
-    println!("fft n = {n}: {:.3} ms per call over {rounds} calls", per * 1e3);
+    println!(
+        "fft n = {n}: {:.3} ms per call over {rounds} calls",
+        per * 1e3
+    );
 }

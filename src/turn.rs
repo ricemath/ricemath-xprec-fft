@@ -202,6 +202,7 @@ pub(crate) fn fill_roots(tw: &mut [ComplexDouble]) {
 
 #[cfg(test)]
 mod tests {
+    extern crate std;
     use super::{ComplexDouble, fill_roots, unit};
     use crate::DoubleDouble;
 
@@ -216,7 +217,7 @@ mod tests {
             re: DoubleDouble::ZERO,
             im: DoubleDouble::ZERO,
         };
-        let mut tw = vec![zero; n];
+        let mut tw = std::vec![zero; n];
         fill_roots(&mut tw);
         let len = u64::try_from(n).unwrap_or(1);
         (0..n).all(|k| {
