@@ -6,9 +6,9 @@ import (
 )
 
 const (
-	pi4Hi = math.Pi / 4          // the high part of pi / 4
+	pi4Hi = math.Pi / 4           // the high part of pi / 4
 	pi4Lo = 3.061616997868383e-17 // the low part of pi / 4
-	terms = 16                   // the number of terms of the Taylor series
+	terms = 16                    // the number of terms of the Taylor series
 )
 
 // ComplexDouble is a complex number with double-double parts. It is the Rust
