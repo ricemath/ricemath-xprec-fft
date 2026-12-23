@@ -15,3 +15,4 @@
 - `capi`: C99 exports, checked header, fixture parity, concurrent calls, and C examples.
 - `wasm`: WebAssembly package `@ricemath/xprec-fft` (not published), with a JavaScript module, types, a Node replay of the fixtures and the uncertainty cases.
 - `python`: package `pyrmathxprecfft` over the C library, with types, uncertainty inputs, offline wheels and fixture replay. Not published.
+- `java`: Maven artifact `com.ricemath:ricemath-xprec-fft` with the C library of each platform in the jar, and the Maven Central workflow. Not published.

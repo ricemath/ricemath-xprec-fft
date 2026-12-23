@@ -78,6 +78,39 @@ if have R && have Rscript; then
     Rscript -e 'library(rmathxprecfft); testthat::test_dir("r/tests/testthat", stop_on_failure = TRUE, stop_on_warning = TRUE)'
   R_LIBS="$PWD/target/r-library" Rscript -e 'tools::Rd2ex("r/man/rmathxprecfft.Rd", out = "target/r-examples.R"); library(rmathxprecfft); source("target/r-examples.R")'
 fi
+step "Java package: jar with the C library, replay from the jar, pom.xml"
+if have javac && have jar; then
+  CARGO_VERSION=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)
+  python3 -I - "$CARGO_VERSION" <<'JAVA_POM'
+import sys
+import xml.etree.ElementTree as ET
+ns = {"m": "http://maven.apache.org/POM/4.0.0"}
+root = ET.parse("java/pom.xml").getroot()
+def text(path):
+    node = root.find(path, ns)
+    assert node is not None and node.text and node.text.strip(), path
+    return node.text.strip()
+assert text("m:groupId") == "com.ricemath"
+assert text("m:artifactId") == "ricemath-xprec-fft"
+assert text("m:version") == sys.argv[1], "pom.xml version differs from Cargo.toml"
+for field in ("m:name", "m:description", "m:url", "m:scm/m:url", "m:developers/m:developer/m:name"):
+    text(field)
+assert [n.text for n in root.findall("m:licenses/m:license/m:name", ns)] == ["MIT License", "Apache License, Version 2.0"]
+assert root.find("m:dependencies", ns) is None, "no dependency is allowed"
+print("pom.xml PASS")
+JAVA_POM
+  JAVA_OS=$(python3 -c 'import sys; print({"linux": "linux", "darwin": "macos", "win32": "windows"}[sys.platform])')
+  JAVA_ARCH=$(python3 -c 'import platform; print({"x86_64": "x86_64", "amd64": "x86_64", "aarch64": "aarch64", "arm64": "aarch64"}[platform.machine().lower()])')
+  rm -rf target/java-jar && mkdir -p target/java-jar/classes "target/java-jar/native/$JAVA_OS-$JAVA_ARCH" target/java-jar/test
+  javac --release 22 -d target/java-jar/classes $(find java/src/main -name '*.java' | sort)
+  cp "target/release/$PY_LIBRARY" "target/java-jar/native/$JAVA_OS-$JAVA_ARCH/"
+  jar --create --file target/java-jar/xprec-fft.jar -C target/java-jar/classes . -C target/java-jar native
+  javac -d target/java-jar/test -cp target/java-jar/xprec-fft.jar $(find java/src/test -name '*.java' | sort)
+  cargo run --offline --locked $J -q -p ricemath-xprec-fft-wasm --example reference > target/java-reference.txt
+  env -u RICEMATH_XPREC_FFT_LIB java --enable-native-access=ALL-UNNAMED -Dxprecfft.root="$PWD" \
+    -cp target/java-jar/xprec-fft.jar:target/java-jar/test ReplayTest
+  env -u RICEMATH_XPREC_FFT_LIB java --enable-native-access=ALL-UNNAMED -cp target/java-jar/xprec-fft.jar:target/java-jar/test PlatformTest
+fi
 step "Fortran package: C declarations, fixtures, uncertainty and errors"
 command -v gfortran >/dev/null 2>&1 || { echo "ERROR: gfortran is required"; exit 1; }
 command -v fpm >/dev/null 2>&1 || { echo "ERROR: fpm is required"; exit 1; }
