@@ -35,7 +35,10 @@ is( hi_of( irfft( rfft( [ 2, 0 ] ), 2 ) ),       [ 2, 0 ],                  'rff
 
 is( hi_of( scalar convolve( [ 1, 2 ], [ 3, 4 ] ) ), [ 3, 10, 8 ], 'convolve 1' );
 is( hi_of( scalar convolve( [ 1, 1 ], [ 1, 1 ] ) ), [ 1, 2,  1 ], 'convolve 2' );
-is( hi_of( scalar deconvolve( [ 3, 10, 8 ], [ 3, 4 ] ) )->[0], 1, 'deconvolve first term' );
+is( hi_of( scalar deconvolve( [ 3, 10, 8, 0 ], [ 3, 4, 0, 0 ] ) ),
+    [ 1, 2, 0, 0 ],
+    'deconvolve padded'
+);
 
 my @zero_sd = ( { re => 0, im => 0 } ) x 4;
 ok( scalar fft_u( [ 1, 2, 3, 4 ], 1, \@zero_sd ),                       'fft_u runs' );
@@ -45,19 +48,19 @@ ok( scalar czt( [ { re => 1, im => 0 }, { re => 2, im => 0 } ], 0, 0 ), 'czt run
 
 # One error case per module: class and fields of the C detail.
 my $e = dies { fft( [ 1, 2, 3, 4 ], 1, 3 ) };
-isa_ok( $e, 'Math::RiceMath::XprecFft::Error::Length', 'fourier error class' );
+ok( $e->isa('Math::RiceMath::XprecFft::Error::Length'), 'fourier error class' );
 is( [ $e->kind_name, $e->field, $e->reason ],
     [ 'Length',      'out',     'wrong length' ],
     'fourier detail'
 );
-$e = dies { convolve( [1], [1], 1 ) };
-isa_ok( $e, 'Math::RiceMath::XprecFft::Error::Length', 'products error class' );
+$e = dies { convolve( [ 1, 2 ], [ 1, 2 ], 2 ) };
+ok( $e->isa('Math::RiceMath::XprecFft::Error::Length'), 'products error class' );
 is( $e->field, 'out', 'products detail' );
-$e = dies { deconvolve( [ 1, 2 ], [ 0, 0 ] ) };
-isa_ok( $e, 'Math::RiceMath::XprecFft::Error::InvalidInput', 'unfold error class' );
+$e = dies { deconvolve( [ 1, 2 ], [ 1, 2, 3 ] ) };
+ok( $e->isa('Math::RiceMath::XprecFft::Error::Length'), 'unfold error class' );
 is( $e->field, 'h', 'unfold detail' );
 $e = dies { unit( 1, 0 ) };
-isa_ok( $e, 'Math::RiceMath::XprecFft::Error::InvalidInput', 'turn error class' );
+ok( $e->isa('Math::RiceMath::XprecFft::Error::InvalidInput'), 'turn error class' );
 is( $e->field, 'n', 'turn detail' );
 
 # Every exported name has POD.
