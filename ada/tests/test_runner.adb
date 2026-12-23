@@ -7,6 +7,7 @@ with AUnit.Test_Suites;
 with Ricemath_Xprec_Fft; use Ricemath_Xprec_Fft;
 with Ricemath_Xprec_Fft.Types;
 with Test_Fixture;
+with Test_Turn_Fourier;
 
 procedure Test_Runner is
    use AUnit.Assertions;
@@ -71,6 +72,7 @@ procedure Test_Runner is
 
    Case_1 : aliased Basics;
    Case_2 : aliased Test_Fixture.Fixture_Tests;
+   Case_3 : aliased Test_Turn_Fourier.Turn_Fourier_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite;
 
@@ -80,6 +82,7 @@ procedure Test_Runner is
    begin
       S.Add_Test (Case_1'Unrestricted_Access);
       S.Add_Test (Case_2'Unrestricted_Access);
+      S.Add_Test (Case_3'Unrestricted_Access);
       return S;
    end Suite;
 

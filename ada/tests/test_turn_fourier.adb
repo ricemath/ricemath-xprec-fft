@@ -50,6 +50,8 @@ package body Test_Turn_Fourier is
    package body Checks is
       use D;
       use type D.Real;
+      use type D.Double_Double;
+      use type D.Complex_Double;
 
       subtype Real is D.Real;
 
@@ -67,6 +69,8 @@ package body Test_Turn_Fourier is
          return Long_Float
       is (Replay.Gap_Of (Long_Float (A.Hi), Long_Float (A.Lo), Hi, Lo));
 
+      function Cplx (V : LF_Array) return D.Complex_Array;
+
       function Cplx (V : LF_Array) return D.Complex_Array is
          R : D.Complex_Array (0 .. V'Length / 4 - 1);
       begin
@@ -79,7 +83,7 @@ package body Test_Turn_Fourier is
       end Cplx;
 
       function Scratch_For (N : Natural) return D.Complex_Array
-      is (0 .. Natural (Fo.Fft_Scratch_Len (U64 (N)).Length) - 1 => Zero);
+      is [for K in 0 .. Natural (Fo.Fft_Scratch_Len (U64 (N)).Length) - 1 => Zero];
 
       procedure Replay_Sqrt (T : Fixture.Table; R : in out Replay.Report);
 
@@ -101,12 +105,10 @@ package body Test_Turn_Fourier is
                   Assert (not S.Failed, "sqrt gives a value");
                   Replay.Add_Value_Row
                     (R, Gap (S.Value, E (1), E (2)),
-                     Bound (Replay.Unary_Limit
-                              (Replay.To_Number (To_String (Row.Scale)),
-                               E (1)) / Replay.Unary_Limit (1.0, 1.0) * 0.0
-                            + 2.0 ** (-100) * abs E (1),
-                            Replay.To_Number (To_String (Row.Scale)), 0.0)
-                     * (if Single then abs E (1) else 1.0),
+                     Bound (2.0 ** (-100),
+                            Replay.To_Number (To_String (Row.Scale))
+                            * abs E (1),
+                            abs E (1)),
                      "sqrt");
                end if;
             end;
@@ -125,7 +127,7 @@ package body Test_Turn_Fourier is
                E : constant LF_Array := Nums (Row.Value);
                W : constant Tu.Unit_Result := Tu.Unit (K, N);
                L : constant Long_Float :=
-                 Bound (Replay.Unit_Limit (1.0),
+                 Bound (2.0 ** (-100),
                         Replay.To_Number (To_String (Row.Scale)), 0.0);
             begin
                if Row.Error /= "" then
@@ -255,11 +257,15 @@ package body Test_Turn_Fourier is
 
       State : U64 := 16#1234_5678_9abc_def0#;
 
+      function Next return U64;
+
       function Next return U64 is
       begin
          State := State * 6_364_136_223_846_793_005 + 1_442_695_040_888_963_407;
          return State / 2**11;
       end Next;
+
+      function Random return Real;
 
       function Random return Real is
          S : constant U64 := (State * 6_364_136_223_846_793_005
@@ -268,6 +274,8 @@ package body Test_Turn_Fourier is
          State := S;
          return Real (S / 2**32) / 4_294_967_296.0 - 0.5;
       end Random;
+
+      function Samples (N : Natural; Seed : U64) return D.Complex_Array;
 
       function Samples (N : Natural; Seed : U64) return D.Complex_Array is
          R : D.Complex_Array (0 .. N - 1);
@@ -286,16 +294,30 @@ package body Test_Turn_Fourier is
          return R;
       end Samples;
 
+      function Hi_Of (A : D.Double_Double) return Real
+      is (A.Hi);
+
+      Irfft_Tol : constant Real := (if Single then 1.0E-4 else 1.0E-29);
+
       Tol : constant Real := (if Single then 2.0 ** (-14) else 1.0E-29);
       --  The size of the round-trip error, relative to the largest sample.
+
+      Two : Long_Float := 2.0;
+      --  A variable, so that Inf is made at run time.
+
+      Long_Lengths : constant array (1 .. 6) of Positive :=
+        [1000, 1024, 2048, 3000, 4096, 4104];
+      Real_Lengths : constant array (1 .. 10) of Positive :=
+        [1, 2, 3, 7, 8, 9, 30, 31, 64, 97];
 
       procedure Port_Turn is
          Table : constant array (0 .. 3) of D.Pair :=
            [[1.0, 0.0], [0.0, 1.0], [-1.0, 0.0], [0.0, -1.0]];
          Max_Bad : constant Real := 2.0 ** (if Single then -20 else -100);
          Bad : Boolean := False;
-         Inf : Real := Real'Last;
-         Nan : Real;
+         Inf     : constant Real := Real'Last * Real (Two);
+         Bad_Sqrt : constant array (1 .. 3) of Real :=
+           [-1.0, Inf - Inf, Inf];
       begin
          --  unit_circle_property_for_random_sizes
          State := 16#1234_5678_9abc_def0#;
@@ -330,19 +352,20 @@ package body Test_Turn_Fourier is
                  and then Replay.Error_Matches (Tu.Unit (3, 0).Err,
                                                 "invalid_input:n"),
                  "unit n = 0");
-         Inf := Inf * 2.0;
-         Nan := Inf - Inf;
-         for B of [-1.0, Nan, Inf] loop
+         for B of Bad_Sqrt loop
             Assert (Tu.Sqrt (D.From (B)).Failed
                     and then Replay.Error_Matches
                       (Tu.Sqrt (D.From (B)).Err, "invalid_input:self"),
                     "sqrt of a bad number");
          end loop;
          Assert (Tu.Sqrt (D.Ty.Zero).Value = D.Ty.Zero, "sqrt 0");
-         Assert (abs ((Tu.Sqrt (D.From (2.0)).Value
-                       * Tu.Sqrt (D.From (2.0)).Value
-                       - D.From (2.0)).Hi) < (if Single then 1.0E-6 else 1.0E-30),
-                 "sqrt 2 squared");
+         declare
+            Root : constant D.Double_Double := Tu.Sqrt (D.From (2.0)).Value;
+            Diff : constant D.Double_Double := Root * Root - D.From (2.0);
+         begin
+            Assert (abs Diff.Hi < (if Single then 1.0E-6 else 1.0E-30),
+                    "sqrt 2 squared");
+         end;
          --  fill_roots has the bits of unit.
          for N in 1 .. 512 loop
             declare
@@ -356,7 +379,7 @@ package body Test_Turn_Fourier is
                Assert (Same, "fill_roots bits, length" & Integer'Image (N));
             end;
          end loop;
-         for N of [1000, 1024, 2048, 3000, 4096, 4104] loop
+         for N of Long_Lengths loop
             declare
                Tw : D.Complex_Array (0 .. N - 1) := [others => Zero];
                Same : Boolean := True;
@@ -387,8 +410,10 @@ package body Test_Turn_Fourier is
                Fo.Fft (Y, Fo.Inverse, Z, Sc, St);
                Bad := Bad or else St.Failed;
                for K in X'Range loop
-                  Diff := Real'Max (Diff, abs (X (K).Re - Z (K).Re).Hi);
-                  Diff := Real'Max (Diff, abs (X (K).Im - Z (K).Im).Hi);
+                  Diff :=
+                    Real'Max (Diff, abs (Hi_Of (X (K).Re - Z (K).Re)));
+                  Diff :=
+                    Real'Max (Diff, abs (Hi_Of (X (K).Im - Z (K).Im)));
                   Size := Real'Max (Size, abs X (K).Re.Hi);
                   Size := Real'Max (Size, abs X (K).Im.Hi);
                end loop;
@@ -397,7 +422,7 @@ package body Test_Turn_Fourier is
          end loop;
          Assert (not Bad, "round trip for lengths 1 to 200");
          --  real_transform_round_trips_and_matches_the_complex_one
-         for N of [1, 2, 3, 7, 8, 9, 30, 31, 64, 97] loop
+         for N of Real_Lengths loop
             declare
                S : constant D.Complex_Array := Samples (N, 7 + U64 (N));
                X : D.Double_Array (0 .. N - 1);
@@ -423,8 +448,7 @@ package body Test_Turn_Fourier is
                Fo.Irfft (Half, Back, Sc, St);
                Assert (not St.Failed, "irfft");
                for K in X'Range loop
-                  Assert (abs (X (K) - Back (K)).Hi <= Real (Tol) * 1.0E+0
-                          or else Single and then abs (X (K) - Back (K)).Hi <= 1.0E-4,
+                  Assert (abs Hi_Of (X (K) - Back (K)) <= Irfft_Tol,
                           "irfft round trip");
                end loop;
             end;
@@ -491,9 +515,9 @@ package body Test_Turn_Fourier is
 
    overriding procedure Register_Tests (T : in out Turn_Fourier_Tests) is
    begin
-      Reg.Register_Routine (T, Test_Replay_F64'Access, "Replay f64");
-      Reg.Register_Routine (T, Test_Replay_F32'Access, "Replay f32");
-      Reg.Register_Routine (T, Test_Ports'Access, "Ports of the Rust tests");
+      Reg.Register_Routine (T, Test_Replay_F64'Unrestricted_Access, "Replay f64");
+      Reg.Register_Routine (T, Test_Replay_F32'Unrestricted_Access, "Replay f32");
+      Reg.Register_Routine (T, Test_Ports'Unrestricted_Access, "Ports of the Rust tests");
    end Register_Tests;
 
 end Test_Turn_Fourier;
