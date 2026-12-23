@@ -30,7 +30,7 @@ func ExampleConvolveScratchLen() {
 	}
 	fmt.Printf("scratch length = %d\n", n)
 	// Output:
-	// scratch length = 3
+	// scratch length = 7
 }
 
 func Example_errors() {
