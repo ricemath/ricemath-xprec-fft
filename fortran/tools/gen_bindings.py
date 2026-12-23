@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[2]
 TYPES = {
     'double': 'real(c_double)', 'size_t': 'integer(c_size_t)',
     'uint64_t': 'integer(c_int64_t)', 'int32_t': 'integer(c_int32_t)',
-    'uint8_t': 'character(c_char)',
+    'uint8_t': 'character(kind=c_char)',
     'rm_xprecfft_double': 'type(dd)', 'rm_xprecfft_complex': 'type(cx)',
     'rm_xprecfft_variance': 'type(complex_variance)',
     'rm_xprecfft_std_dev': 'type(sample_std_dev)',

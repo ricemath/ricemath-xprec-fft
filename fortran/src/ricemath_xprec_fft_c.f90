@@ -28,8 +28,8 @@ module ricemath_xprec_fft_c
   end type
   type, bind(c) :: error_detail
     integer(c_int32_t) :: kind = 0
-    character(c_char) :: name(32) = c_null_char
-    character(c_char) :: reason(128) = c_null_char
+    character(kind=c_char) :: name(32) = c_null_char
+    character(kind=c_char) :: reason(128) = c_null_char
   end type
   type, bind(c) :: polar_uncertainty
     real(c_double) :: amplitude = 0.0_c_double

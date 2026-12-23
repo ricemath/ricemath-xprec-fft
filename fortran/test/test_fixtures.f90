@@ -141,11 +141,16 @@ contains
     character(len=*), intent(in) :: text
     real(c_double), allocatable :: values(:)
     integer :: j,n
+    character(len=len(text)) :: numeric
+    numeric=text
+    do j=1,len(text)
+      if(numeric(j:j)==";") numeric(j:j)=","
+    end do
     n=1
     do j=1,len(text)
-      if (text(j:j)==',') n=n+1
+      if (numeric(j:j)==',') n=n+1
     end do
-    allocate(values(n)); read(text,*) values
+    allocate(values(n)); read(numeric,*) values
   end function
   function bits_values(text) result(values)
     character(len=*), intent(in) :: text
