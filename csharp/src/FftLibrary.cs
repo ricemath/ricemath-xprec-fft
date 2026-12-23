@@ -9,6 +9,8 @@ public static unsafe class FftLibrary
     // argument), so an empty span gets a valid address that is never read.
     private static readonly nint Spare = (nint)NativeMemory.AllocZeroed(64);
 
+    static FftLibrary() => Native.Register();
+
     private static T* P<T>(T* pointer)
         where T : unmanaged => pointer == null ? (T*)Spare : pointer;
 

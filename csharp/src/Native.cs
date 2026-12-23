@@ -34,9 +34,20 @@ internal static unsafe partial class Native
         : OperatingSystem.IsMacOS() ? "libricemath_xprec_fft_capi.dylib"
         : "libricemath_xprec_fft_capi.so";
 
-    [ModuleInitializer]
-    internal static void Initialize() =>
-        NativeLibrary.SetDllImportResolver(typeof(Native).Assembly, Resolve);
+    private static readonly object Gate = new();
+    private static bool registered;
+
+    internal static void Register()
+    {
+        lock (Gate)
+        {
+            if (!registered)
+            {
+                NativeLibrary.SetDllImportResolver(typeof(Native).Assembly, Resolve);
+                registered = true;
+            }
+        }
+    }
 
     private static IntPtr Resolve(string name, Assembly assembly, DllImportSearchPath? path)
     {
