@@ -1,0 +1,12 @@
+#!/bin/sh
+set -eu
+root=${RM_XPRECFFT_ROOT:-$(cd .. && pwd)}
+if [ ! -f "$root/target/release/libricemath_xprec_fft_capi.a" ]; then
+    cargo build --offline --locked -j 2 --release --manifest-path "$root/capi/Cargo.toml"
+fi
+if [ ! -f "$root/capi/include/ricemath_xprec_fft.h" ]; then
+    echo 'Set RM_XPRECFFT_ROOT to the ricemath-xprec-fft checkout.' >&2
+    exit 1
+fi
+cp "$root/capi/include/ricemath_xprec_fft.h" src/ricemath_xprec_fft.h
+cp "$root/target/release/libricemath_xprec_fft_capi.a" src/libricemath_xprec_fft_capi.a
