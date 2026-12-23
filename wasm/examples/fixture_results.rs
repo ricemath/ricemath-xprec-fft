@@ -180,6 +180,14 @@ fn worst_cx(out: &[ComplexDouble], e: &[f64], scale: f64) -> bool {
 fn row(name: &str, a: &[&str], value: &str, scale: &str) -> Res<Outcome> {
     let e = nums(value)?;
     let s: f64 = scale.parse()?;
+    match name {
+        "add" | "sub" | "mul" | "div" | "sqrt" | "unit" => scalar_row(name, a, &e, s),
+        "dft" | "rfft" | "czt" => transform_row(name, a, &e, s),
+        _ => product_row(name, a, &e, s),
+    }
+}
+
+fn scalar_row(name: &str, a: &[&str], e: &[f64], s: f64) -> Res<Outcome> {
     let tiny = 2.0_f64.powi(-100);
     match name {
         "add" | "sub" | "mul" | "div" => {
@@ -192,8 +200,8 @@ fn row(name: &str, a: &[&str], value: &str, scale: &str) -> Res<Outcome> {
                 "mul" => x * y,
                 _ => x / y,
             };
-            let error = gap(got, pick(&e, 0), pick(&e, 1));
-            let limit = pick(&e, 0).abs() * 2.0_f64.powi(-102);
+            let error = gap(got, pick(e, 0), pick(e, 1));
+            let limit = pick(e, 0).abs() * 2.0_f64.powi(-102);
             Ok(done(args, flat_dd(&[got]), within(error, limit)))
         }
         "sqrt" => {
@@ -202,8 +210,8 @@ fn row(name: &str, a: &[&str], value: &str, scale: &str) -> Res<Outcome> {
             let x = *dds(&v).first().ok_or("one number expected")?;
             match x.sqrt() {
                 Ok(got) => {
-                    let error = gap(got, pick(&e, 0), pick(&e, 1));
-                    let ok = within(error, s * pick(&e, 0).abs() * tiny);
+                    let error = gap(got, pick(e, 0), pick(e, 1));
+                    let ok = within(error, s * pick(e, 0).abs() * tiny);
                     Ok(done(args, flat_dd(&[got]), ok))
                 }
                 Err(err) => Ok(failed(args, &err)),
@@ -214,16 +222,19 @@ fn row(name: &str, a: &[&str], value: &str, scale: &str) -> Res<Outcome> {
             let args = vec![int(k), int(n)];
             match unit(k, n) {
                 Ok(w) => {
-                    let bad = gap(w.re, pick(&e, 0), pick(&e, 1)).max(gap(
-                        w.im,
-                        pick(&e, 2),
-                        pick(&e, 3),
-                    ));
+                    let bad =
+                        gap(w.re, pick(e, 0), pick(e, 1)).max(gap(w.im, pick(e, 2), pick(e, 3)));
                     Ok(done(args, flat_cx(&[w]), within(bad, s * tiny)))
                 }
                 Err(err) => Ok(failed(args, &err)),
             }
         }
+        _ => Err(format!("no public function for {name}").into()),
+    }
+}
+
+fn transform_row(name: &str, a: &[&str], e: &[f64], s: f64) -> Res<Outcome> {
+    match name {
         "dft" => {
             let forward = at(a, 0)? == "-1";
             let dir = if forward {
@@ -252,7 +263,7 @@ fn row(name: &str, a: &[&str], value: &str, scale: &str) -> Res<Outcome> {
                     };
                 }
             }
-            Ok(done(args, results, worst_cx(&out, &e, s)))
+            Ok(done(args, results, worst_cx(&out, e, s)))
         }
         "rfft" => {
             let v = nums(at(a, 0)?)?;
@@ -263,24 +274,7 @@ fn row(name: &str, a: &[&str], value: &str, scale: &str) -> Res<Outcome> {
             if let Err(err) = rfft(&x, &mut out, &mut scratch) {
                 return Ok(failed(args, &err));
             }
-            Ok(done(args, flat_cx(&out), worst_cx(&out, &e, s)))
-        }
-        "convolve" => {
-            let (u, w) = (nums(at(a, 0)?)?, nums(at(a, 1)?)?);
-            let mut args = slice(&u);
-            args.extend(slice(&w));
-            let (x, y) = (dds(&u), dds(&w));
-            let mut out = vec![DoubleDouble::ZERO; (x.len() + y.len()).saturating_sub(1)];
-            let mut scratch = vec![ZERO; convolve_scratch_len(x.len(), y.len())?];
-            if let Err(err) = convolve(&x, &y, &mut out, &mut scratch) {
-                return Ok(failed(args, &err));
-            }
-            let mut bad = 0.0_f64;
-            for (k, z) in out.iter().enumerate() {
-                bad = bad.max(gap(*z, pick(&e, 2 * k), pick(&e, 2 * k + 1)));
-            }
-            let ok = e.len() == 2 * out.len() && within(bad, s * tiny);
-            Ok(done(args, flat_dd(&out), ok))
+            Ok(done(args, flat_cx(&out), worst_cx(&out, e, s)))
         }
         "czt" => {
             let start: f64 = at(a, 0)?.parse()?;
@@ -295,7 +289,31 @@ fn row(name: &str, a: &[&str], value: &str, scale: &str) -> Res<Outcome> {
             if let Err(err) = czt(&x, start, step, &mut out, &mut scratch) {
                 return Ok(failed(args, &err));
             }
-            Ok(done(args, flat_cx(&out), worst_cx(&out, &e, s)))
+            Ok(done(args, flat_cx(&out), worst_cx(&out, e, s)))
+        }
+        _ => Err(format!("no public function for {name}").into()),
+    }
+}
+
+fn product_row(name: &str, a: &[&str], e: &[f64], s: f64) -> Res<Outcome> {
+    let tiny = 2.0_f64.powi(-100);
+    match name {
+        "convolve" => {
+            let (u, w) = (nums(at(a, 0)?)?, nums(at(a, 1)?)?);
+            let mut args = slice(&u);
+            args.extend(slice(&w));
+            let (x, y) = (dds(&u), dds(&w));
+            let mut out = vec![DoubleDouble::ZERO; (x.len() + y.len()).saturating_sub(1)];
+            let mut scratch = vec![ZERO; convolve_scratch_len(x.len(), y.len())?];
+            if let Err(err) = convolve(&x, &y, &mut out, &mut scratch) {
+                return Ok(failed(args, &err));
+            }
+            let mut bad = 0.0_f64;
+            for (k, z) in out.iter().enumerate() {
+                bad = bad.max(gap(*z, pick(e, 2 * k), pick(e, 2 * k + 1)));
+            }
+            let ok = e.len() == 2 * out.len() && within(bad, s * tiny);
+            Ok(done(args, flat_dd(&out), ok))
         }
         "deconvolve" => {
             let (u, w) = (nums(at(a, 0)?)?, nums(at(a, 1)?)?);
@@ -310,7 +328,7 @@ fn row(name: &str, a: &[&str], value: &str, scale: &str) -> Res<Outcome> {
             };
             let mut bad = 0.0_f64;
             for (k, z) in out.iter().enumerate() {
-                bad = bad.max(gap(*z, pick(&e, k), 0.0));
+                bad = bad.max(gap(*z, pick(e, k), 0.0));
             }
             let mut results = flat_dd(&out);
             results.push(num(factor));
