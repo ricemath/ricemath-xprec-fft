@@ -197,7 +197,7 @@ sub _build_call {
             my $buffer = \$packed->{$i}[0];
             my $count  = $packed->{$i}[1];
             push @buffers, $buffer;
-            push @types,   'opaque',           'size_t';
+            push @types,   'opaque',          'size_t';
             push @values,  _pointer($buffer), $count;
         }
         elsif ( exists $SCALAR_TYPE{$kind} ) {
@@ -213,7 +213,7 @@ sub _build_call {
             my $buffer = \( "\0" x ( $length * $ITEM_BYTES{$kind} ) );
             $outputs{$i} = $buffer;
             push @buffers, $buffer;
-            push @types,   'opaque',           'size_t';
+            push @types,   'opaque',          'size_t';
             push @values,  _pointer($buffer), $length;
         }
     }
