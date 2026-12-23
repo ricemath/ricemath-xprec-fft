@@ -5,7 +5,6 @@ import doctest
 import importlib
 import inspect
 import math
-import os
 import re
 import struct
 import subprocess
@@ -34,11 +33,7 @@ class PackageTests(unittest.TestCase):
         api = importlib.import_module("pyrmathxprecfft")
         names = set()
         for path in (ROOT / "src").glob("*.rs"):
-            names.update(
-                re.findall(
-                    r"^\s*pub (?:const )?fn (\w+)", path.read_text(), re.MULTILINE
-                )
-            )
+            names.update(re.findall(r"^\s*pub (?:const )?fn (\w+)", path.read_text(), re.MULTILINE))
         names.update(["add", "sub", "mul", "div", "neg"])
         for rust in names:
             name = rust.removesuffix("_u")
@@ -74,14 +69,10 @@ class PackageTests(unittest.TestCase):
             std = [[0.125, 0.25]] if one else [[sd(i), sd(i + 3)] for i in range(n)]
             for d, direction in enumerate((-1, 1)):
                 value, variance = api.fft(x, direction, std_dev=std)
-                assert (
-                    bits(flat(value) + flat(variance)) == reference["fft_u", n * 10 + d]
-                )
+                assert bits(flat(value) + flat(variance)) == reference["fft_u", n * 10 + d]
                 assert bits(flat(value)) == bits(flat(api.fft(x, direction)))
             real = [sample(i, 2) for i in range(n)]
-            value, variance = api.rfft(
-                real, std_dev=0.125 if one else [sd(i) for i in range(n)]
-            )
+            value, variance = api.rfft(real, std_dev=0.125 if one else [sd(i) for i in range(n)])
             assert bits(flat(value) + flat(variance)) == reference["rfft_u", n]
             value, variance = api.czt(x, 0.125, 0.0625, 7, std_dev=std)
             assert bits(flat(value) + flat(variance)) == reference["czt_u", n]
@@ -96,18 +87,14 @@ class PackageTests(unittest.TestCase):
             assert all(v == 0 for v in flat(variance))
         a = [sample(i, 3) for i in range(5)]
         b = [sample(i, 4) for i in range(3)]
-        value, standard = api.convolve(
-            a, b, std_dev=([sd(i) for i in range(5)], 0.0625)
-        )
+        value, standard = api.convolve(a, b, std_dev=([sd(i) for i in range(5)], 0.0625))
         expected = floats(reference["convolve_u", 0])
         assert bits(flat(value)) == bits(expected[:14])
         assert bits(standard) == bits([v**0.5 for v in expected[14:]])
         assert bits(flat(value)) == bits(flat(api.convolve(a, b)))
         y = [sample(i, 5) for i in range(6)]
         h = [4, 1, 0, 0, 0, 1]
-        value, factor, standard = api.deconvolve(
-            y, h, std_dev=[sd(i) for i in range(6)]
-        )
+        value, factor, standard = api.deconvolve(y, h, std_dev=[sd(i) for i in range(6)])
         expected = floats(reference["deconvolve_u", 0])
         assert bits(flat(value)) == bits(expected[:12])
         assert bits(standard) == bits([v**0.5 for v in expected[12:18]])
@@ -115,10 +102,7 @@ class PackageTests(unittest.TestCase):
         expect_error(lambda: api.deconvolve(y, h, std_dev=-1), "std_dev")
         expect_error(lambda: api.convolve(a, b, std_dev=([-1], 0)), "std_dev_a")
         expect_error(lambda: api.convolve(a, b, std_dev=(0, [-1])), "std_dev_b")
-        for result in (
-            api.convolve(a, b, std_dev=(0, 0))[1],
-            api.deconvolve(y, h, std_dev=0)[2],
-        ):
+        for result in (api.convolve(a, b, std_dev=(0, 0))[1], api.deconvolve(y, h, std_dev=0)[2]):
             assert all(v == 0 for v in result)
 
     def test_scalar_fixtures(self) -> None:
@@ -135,9 +119,7 @@ class PackageTests(unittest.TestCase):
             else:
                 parts = [float(v) for v in args.split(",")]
                 value = (
-                    api.sqrt(parts)
-                    if name == "sqrt"
-                    else getattr(api, name)(parts[:2], parts[2:])
+                    api.sqrt(parts) if name == "sqrt" else getattr(api, name)(parts[:2], parts[2:])
                 )
             want = [float(v) for v in expected.split(",")]
             limit = Fraction(float(scale)) * Fraction(1, 2**100)
@@ -221,10 +203,7 @@ class PackageTests(unittest.TestCase):
         for n in (1, 2, 5, 6, 8):
             x = list(range(n))
             restored = api.irfft(api.rfft(x), n)
-            assert all(
-                abs(hi + lo - v) < 1e-28
-                for (hi, lo), v in zip(restored, x, strict=False)
-            )
+            assert all(abs(hi + lo - v) < 1e-28 for (hi, lo), v in zip(restored, x, strict=False))
         assert doctest.testmod(api, verbose=False).failed == 0
 
     def test_sdist(self) -> None:
@@ -247,25 +226,16 @@ class PackageTests(unittest.TestCase):
         assert 'requires-python = ">=3.10"' in project
         assert "dependencies = []" in project
         for licence in ("LICENSE-MIT", "LICENSE-APACHE"):
-            assert (ROOT / "python" / licence).read_bytes() == (
-                ROOT / licence
-            ).read_bytes()
+            assert (ROOT / "python" / licence).read_bytes() == (ROOT / licence).read_bytes()
         with tempfile.TemporaryDirectory() as folder:
             metadata = Path(folder) / builder.prepare_metadata_for_build_wheel(folder)
             filename = builder.build_wheel(folder)
             with ZipFile(Path(folder) / filename) as wheel:
                 for entry in metadata.iterdir():
-                    assert (
-                        wheel.read(builder.INFO + "/" + entry.name)
-                        == entry.read_bytes()
-                    )
+                    assert wheel.read(builder.INFO + "/" + entry.name) == entry.read_bytes()
                 assert "pyrmathxprecfft/py.typed" in wheel.namelist()
                 assert any(name.endswith(builder.LIBRARY) for name in wheel.namelist())
-                assert (
-                    wheel.read(builder.INFO + "/WHEEL")
-                    .decode()
-                    .endswith(builder.TAG + "\n")
-                )
+                assert wheel.read(builder.INFO + "/WHEEL").decode().endswith(builder.TAG + "\n")
                 for member in wheel.namelist():
                     wheel.extract(member, folder)
             # Load the installed package in isolation, without a source-tree library.
@@ -294,14 +264,7 @@ def read_reference() -> dict[tuple[str, int], str]:
         (name, int(index)): value
         for name, index, value in (
             line.split("\t")
-            for line in Path(
-                os.environ.get(
-                    "RICEMATH_XPREC_FFT_REPLAY_RESULTS",
-                    str(ROOT / "target/python-reference.txt"),
-                )
-            )
-            .read_text()
-            .splitlines()
+            for line in (ROOT / "target/python-reference.txt").read_text().splitlines()
         )
     }
 
@@ -365,18 +328,13 @@ def replay(reference: dict[tuple[str, int], str]) -> int:
         elif name == "convolve":
             result = api.convolve(nums(args[0], 2), nums(args[1], 2))
         elif name == "czt":
-            result = api.czt(
-                nums(args[3], 4), float(args[0]), float(args[1]), int(args[2])
-            )
+            result = api.czt(nums(args[3], 4), float(args[0]), float(args[1]), int(args[2]))
         elif name == "deconvolve":
             result, factor = api.deconvolve(nums(args[0], 2), nums(args[1], 2))
             result = [*result, [factor]]
         else:
             continue
-        assert bits(flat(result)) == reference[name, counter[name]], (
-            name,
-            counter[name],
-        )
+        assert bits(flat(result)) == reference[name, counter[name]], (name, counter[name])
         counter[name] += 1
     return sum(counter.values())
 
