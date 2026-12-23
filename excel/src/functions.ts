@@ -1,9 +1,9 @@
-import { call, engine, excelError } from './engine.ts';
+import { call, engine, excelError } from "./engine.ts";
 
 /** Checks that `v` is a whole number in 0..2^53 and gives it as a bigint. */
 function wholeBig(v: number, name: string): bigint {
   if (!Number.isFinite(v) || !Number.isInteger(v) || v < 0 || v > Number.MAX_SAFE_INTEGER) {
-    throw excelError('#NUM!', 'invalid input ' + name + ': whole number from 0 to 2^53 needed');
+    throw excelError("#NUM!", "invalid input " + name + ": whole number from 0 to 2^53 needed");
   }
   return BigInt(v);
 }
@@ -11,7 +11,7 @@ function wholeBig(v: number, name: string): bigint {
 /** Checks that `v` is a whole number in 0..2^32 and gives it. */
 function wholeInt(v: number, name: string): number {
   if (!Number.isFinite(v) || !Number.isInteger(v) || v < 0 || v > 4294967295) {
-    throw excelError('#NUM!', 'invalid input ' + name + ': whole number from 0 to 2^32 needed');
+    throw excelError("#NUM!", "invalid input " + name + ": whole number from 0 to 2^32 needed");
   }
   return v;
 }
@@ -34,7 +34,7 @@ function column(values: ArrayLike<number>): number[][] {
  * @returns One row: cosine high, cosine low, sine high, sine low.
  */
 export function unit(k: number, n: number): number[][] {
-  return call(() => [engine().f64.unit(wholeBig(k, 'k'), wholeBig(n, 'n'))]);
+  return call(() => [engine().f64.unit(wholeBig(k, "k"), wholeBig(n, "n"))]);
 }
 
 /**
@@ -44,7 +44,7 @@ export function unit(k: number, n: number): number[][] {
  * @returns Number of doubles.
  */
 export function fftScratchLen(n: number): number {
-  return call(() => engine().f64.fftScratchLen(wholeInt(n, 'n')));
+  return call(() => engine().f64.fftScratchLen(wholeInt(n, "n")));
 }
 
 /**
@@ -57,7 +57,7 @@ export function fftScratchLen(n: number): number {
 export function fft(x: number[][], direction: number): number[][] {
   return call(() => {
     if (direction !== -1 && direction !== 1) {
-      throw excelError('#NUM!', 'invalid input direction: -1 or 1 needed');
+      throw excelError("#NUM!", "invalid input direction: -1 or 1 needed");
     }
     return column(engine().f64.fft(flat(x), direction));
   });

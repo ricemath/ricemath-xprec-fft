@@ -1,5 +1,5 @@
-import { XprecFftError } from '../../wasm/js/index.js';
-import type { XprecFft } from '../../wasm/js/index.js';
+import { XprecFftError } from "../../wasm/js/index.js";
+import type { XprecFft } from "../../wasm/js/index.js";
 
 /** The loaded engine. `f64` holds the double-precision functions of the wrapper. */
 export interface Engine {
@@ -7,11 +7,11 @@ export interface Engine {
 }
 
 /** The Excel error codes. */
-export type ExcelErrorCode = '#NUM!' | '#N/A' | '#VALUE!';
+export type ExcelErrorCode = "#NUM!" | "#N/A" | "#VALUE!";
 
 let current: Engine | undefined;
 let errorFactory: (code: ExcelErrorCode, message: string) => Error = (code, message) =>
-  new Error(code + ' ' + message);
+  new Error(code + " " + message);
 
 /** Sets the loaded engine. */
 export function setEngine(e: Engine): void {
@@ -21,7 +21,7 @@ export function setEngine(e: Engine): void {
 /** Gives the loaded engine; throws before `setEngine`. */
 export function engine(): Engine {
   if (current === undefined) {
-    throw new Error('engine is not loaded: call setEngine first');
+    throw new Error("engine is not loaded: call setEngine first");
   }
   return current;
 }
@@ -42,11 +42,11 @@ export function call<T>(fn: () => T): T {
     return fn();
   } catch (e) {
     if (e instanceof XprecFftError) {
-      const text = e.argument + ': ' + e.reason;
-      if (e.kind === 'invalid_input') {
-        throw excelError('#NUM!', 'invalid input ' + text);
+      const text = e.argument + ": " + e.reason;
+      if (e.kind === "invalid_input") {
+        throw excelError("#NUM!", "invalid input " + text);
       }
-      throw excelError('#VALUE!', e.kind + ' ' + text);
+      throw excelError("#VALUE!", e.kind + " " + text);
     }
     throw e;
   }
