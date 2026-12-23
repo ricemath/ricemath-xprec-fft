@@ -80,8 +80,14 @@ final class Native {
     }
 
     private static Path unpack() throws IOException {
-        try (InputStream in = Native.class.getResourceAsStream("/native/" + fileName())) {
+        final String system = Platform.system(System.getProperty("os.name", ""));
+        final String architecture = Platform.architecture(System.getProperty("os.arch", ""));
+        final String resource = Platform.resource(system, architecture, fileName());
+        try (InputStream in = resource == null ? null : Native.class.getResourceAsStream(resource)) {
             if (in == null) {
+                if (Native.class.getResource("/native/") != null) {
+                    throw new IllegalStateException(Platform.unsupported(system, architecture));
+                }
                 return null;
             }
             final Path dir = Files.createTempDirectory("xprecfft");
