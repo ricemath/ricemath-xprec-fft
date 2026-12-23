@@ -1,0 +1,10 @@
+Name: ricemath-xprecfft
+Version: 0.0.0
+Date: 2026-12-23
+Author: Kevin J. Rice
+Maintainer: Kevin J. Rice
+Title: ricemath xprecfft
+Description: Double-double FFT, convolution and chirp-z functions. Every number comes from the C library through one MEX gateway.
+License: MIT OR Apache-2.0
+Depends: octave (>= 8.0.0)
+Url: https://justanyone.com

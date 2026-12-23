@@ -9,8 +9,26 @@ Languages: [Rust](../docs/pages/functions.md) | [C](../capi/) | [JavaScript](../
 
 ## Install
 
-Build the C library `ricemath_xprec_fft_capi` with Cargo, then reference the assembly
-from your project. No package is published yet.
+```
+dotnet add package RiceMath.XprecFft
+```
+
+The NuGet package `RiceMath.XprecFft` holds the assembly, its XML documentation and the
+C library for each platform in `runtimes/<rid>/native/`. It has no package dependency.
+You do not install a C library.
+
+Platforms in the package (all are built by `.github/workflows/nuget.yml`):
+
+- `linux-x64`
+- `linux-arm64`
+- `osx-x64`
+- `osx-arm64`
+- `win-x64`
+- `win-arm64`
+
+No platform that .NET supports is left out of this list except those that the workflow
+does not build (for example `linux-musl-x64`, `linux-arm` and `win-x86`). On these, set
+`RICEMATH_XPREC_FFT_LIB` to a C library that you built with Cargo.
 
 The loader looks for the C library in this order:
 

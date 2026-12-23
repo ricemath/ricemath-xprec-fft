@@ -48,3 +48,11 @@ The WebAssembly package for JavaScript and TypeScript is in `wasm/`. See [its pa
 
 The Python package `pyrmathxprecfft` is in `python/`. See [its page](python/README.md).
 - [Excel add-in](docs/excel.md)
+
+- [Excel XLL](docs/excel-xll.md)
+
+
+A pure Go port of every function is in `go/` (package `xprecfft`, standard library only); see [docs/go.md](docs/go.md).
+
+- The MATLAB and Octave functions (`ricemath.xprecfft`, one MEX gateway over the C library) are in `matlab/`; see [docs/matlab.md](docs/matlab.md).
+- The Perl module `Math::RiceMath::XprecFft` (FFI::Platypus over the C library, not on CPAN) is in `perl/`; see [docs/perl.md](docs/perl.md).
