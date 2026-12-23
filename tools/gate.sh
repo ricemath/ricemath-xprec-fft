@@ -264,7 +264,7 @@ step "MATLAB: mkoctfile --mex build and Octave tests"
 if have octave && have mkoctfile; then
   cargo build --offline --locked $J --release -p ricemath-xprec-fft-capi
   mkdir -p target/matlab
-  CFLAGS="-std=c99 -Wall -Wextra -Werror" mkoctfile --mex -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_core.c target/release/libricemath_xprec_fft_capi.a -ldl -lpthread -lm -o target/matlab/ricemath_xprecfft_mex.mex
+  CFLAGS="-std=c99 -O2 -Wall -Wextra -Werror" mkoctfile --mex -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_core.c target/release/libricemath_xprec_fft_capi.a -ldl -lpthread -lm -o target/matlab/ricemath_xprecfft_mex.mex
   cargo run --offline --locked $J --quiet -p ricemath-xprec-fft-wasm --example fixture_results > target/matlab/fixture_results.tsv
   RICEMATH_XPREC_FFT_RESULTS="$PWD/target/matlab/fixture_results.tsv" octave --no-gui --no-window-system --norc --quiet --eval "addpath('matlab/src', 'matlab/generated', 'target/matlab', 'matlab/tests'); exit(run_tests())"
 fi
