@@ -4,6 +4,7 @@
 #include <math.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <windows.h>
 
@@ -14,7 +15,7 @@
 #define TEXT_CAP 300u
 
 typedef struct {
-    char proc[TEXT_CAP];
+    char proc[1100];
     char types[TEXT_CAP];
     char name[TEXT_CAP];
     char args[TEXT_CAP];
@@ -108,6 +109,9 @@ typedef XLOPER12 *(*unit_udf)(double, double);
 typedef XLOPER12 *(*size_udf)(double);
 typedef XLOPER12 *(*fft_udf)(XLOPER12 *, double, double, double);
 typedef XLOPER12 *(*rfft_udf)(XLOPER12 *, double, double);
+typedef XLOPER12 *(*size2_udf)(double, double);
+typedef XLOPER12 *(*pair_udf)(XLOPER12 *, XLOPER12 *, double, double);
+typedef XLOPER12 *(*czt_udf)(XLOPER12 *, double, double, double, double);
 
 /* Copies the address of an exported function into a typed function pointer. */
 #define LOAD(var, name)                                 \
@@ -156,6 +160,9 @@ static int cell_is(const XLOPER12 *r, size_t i, double want)
     return r->xltype == xltypeMulti && r->val.array.lparray[i].xltype == xltypeNum &&
            bits(r->val.array.lparray[i].val.num) == bits(want);
 }
+
+/* The replay is a second source file of the harness; the gate compiles only this file, so it is included. */
+#include "replay.c" // NOLINT(bugprone-suspicious-include): replay.c is part of this unit and needs its helpers
 
 static void check_registration(void)
 {
@@ -304,6 +311,305 @@ static void check_rfft(HMODULE xll, size_t scratch)
     check(is_err(f(&x, 3.5, (double)scratch), xlerrNum), "rfft with a fractional out count is #NUM!");
 }
 
+/* ---- the UDFs of the second part: each gives the bits of the C library for one valid input ---- */
+
+#define SCR 256.0
+static const double k_real[4] = {1.0, 2.0, 3.0, 4.5};
+static const double k_cx[8] = {1.0, 0.5, 2.0, -1.0, 3.0, 0.25, 4.0, 2.0};
+static const double k_sdc[8] = {0.01, 0.02, 0.03, 0.04, 0.05, 0.06, 0.07, 0.08};
+static const double k_sdr[4] = {0.01, 0.02, 0.03, 0.04};
+static const double k_h[4] = {3.0, 1.0, 0.0, 1.0};
+static XLOPER12 g_cells[4][8];
+static XLOPER12 g_in[4];
+static rm_xprecfft_complex g_cx[4];
+static rm_xprecfft_complex g_out[8];
+static rm_xprecfft_complex g_work[256];
+static rm_xprecfft_std_dev g_sd[4];
+static rm_xprecfft_variance g_var[8];
+static rm_xprecfft_double g_dd_a[4];
+static rm_xprecfft_double g_dd_b[4];
+static rm_xprecfft_double g_dd_out[8];
+static double g_real_var[8];
+static double g_factor;
+
+static void mk(int slot, const double *v, int rows, int cols)
+{
+    set_multi(&g_in[slot], g_cells[slot], v, rows, cols);
+}
+
+static void prepare_refs(void)
+{
+    memset(g_cx, 0, sizeof g_cx);
+    memset(g_work, 0, sizeof g_work);
+    memset(g_dd_a, 0, sizeof g_dd_a);
+    memset(g_dd_b, 0, sizeof g_dd_b);
+    for (size_t i = 0; i < 4u; i++) {
+        g_cx[i].re.hi = k_cx[2u * i];
+        g_cx[i].im.hi = k_cx[2u * i + 1u];
+        g_sd[i].re = k_sdc[2u * i];
+        g_sd[i].im = k_sdc[2u * i + 1u];
+        g_dd_a[i].hi = k_real[i];
+    }
+}
+
+static int match_cx(const XLOPER12 *r, size_t at, const rm_xprecfft_complex *v, size_t n)
+{
+    int same = r != NULL && r->xltype == xltypeMulti;
+    for (size_t i = 0; i < n && same; i++) {
+        same = cell_is(r, at + 2u * i, v[i].re.hi) && cell_is(r, at + 2u * i + 1u, v[i].im.hi);
+    }
+    return same;
+}
+
+static int match_dd(const XLOPER12 *r, size_t at, const rm_xprecfft_double *v, size_t n)
+{
+    int same = r != NULL && r->xltype == xltypeMulti;
+    for (size_t i = 0; i < n && same; i++) {
+        same = cell_is(r, at + i, v[i].hi);
+    }
+    return same;
+}
+
+static int match_real(const XLOPER12 *r, size_t at, const double *v, size_t n)
+{
+    int same = r != NULL && r->xltype == xltypeMulti;
+    for (size_t i = 0; i < n && same; i++) {
+        same = cell_is(r, at + i, v[i]);
+    }
+    return same;
+}
+
+static int match_var(const XLOPER12 *r, size_t at, const rm_xprecfft_variance *v, size_t n)
+{
+    int same = r != NULL && r->xltype == xltypeMulti;
+    for (size_t i = 0; i < n && same; i++) {
+        same = cell_is(r, at + 3u * i, v[i].re) && cell_is(r, at + 3u * i + 1u, v[i].im) &&
+               cell_is(r, at + 3u * i + 2u, v[i].cov);
+    }
+    return same;
+}
+
+static int rows_are(const XLOPER12 *r, int rows)
+{
+    return r != NULL && r->xltype == xltypeMulti && r->val.array.rows == rows && r->val.array.columns == 1;
+}
+
+static void check_lens(HMODULE xll)
+{
+    size2_udf conv = NULL;
+    size2_udf czt = NULL;
+    size_udf dec = NULL;
+    size_t want = 0;
+    rm_xprecfft_detail d;
+    memset(&d, 0, sizeof d);
+    LOAD(conv, "xll_convolve_scratch_len");
+    LOAD(czt, "xll_czt_scratch_len");
+    LOAD(dec, "xll_deconvolve_scratch_len");
+    check(conv != NULL && czt != NULL && dec != NULL, "scratch length UDFs exported");
+    if (conv == NULL || czt == NULL || dec == NULL) {
+        return;
+    }
+    check(rm_xprecfft_convolve_scratch_len(4u, 3u, &want, &d) == 0 && bits(conv(4.0, 3.0)->val.num) == bits((double)want),
+          "convolve_scratch_len(4, 3) bits");
+    check(rm_xprecfft_czt_scratch_len(4u, 6u, &want, &d) == 0 && bits(czt(4.0, 6.0)->val.num) == bits((double)want),
+          "czt_scratch_len(4, 6) bits");
+    check(rm_xprecfft_deconvolve_scratch_len(4u, &want, &d) == 0 && bits(dec(4.0)->val.num) == bits((double)want),
+          "deconvolve_scratch_len(4) bits");
+    check(is_err(conv(0.5, 3.0), xlerrNum) && is_err(czt(4.0, -1.0), xlerrNum) && is_err(dec(0.5), xlerrNum),
+          "scratch lengths of a fraction or a negative number are #NUM!");
+}
+
+static void check_irfft_fft_u(HMODULE xll)
+{
+    rfft_udf irfft = NULL;
+    XLOPER12 *(*fftu)(XLOPER12 *, double, XLOPER12 *, double, double, double) = NULL;
+    rm_xprecfft_detail d;
+    memset(&d, 0, sizeof d);
+    LOAD(irfft, "xll_irfft");
+    LOAD(fftu, "xll_fft_u");
+    check(irfft != NULL && fftu != NULL, "irfft and fft_u exported");
+    if (irfft == NULL || fftu == NULL) {
+        return;
+    }
+    mk(0, k_cx, 3, 2);
+    check(rm_xprecfft_irfft(g_cx, 3u, g_dd_out, 4u, g_work, 256u, &d) == 0, "irfft reference");
+    const XLOPER12 *r = irfft(&g_in[0], 4.0, SCR);
+    check(rows_are(r, 4) && match_dd(r, 0, g_dd_out, 4), "irfft bits");
+    mk(1, k_real, 1, 3);
+    check(is_err(irfft(&g_in[1], 4.0, SCR), xlerrNum), "irfft of an odd count is #NUM!");
+    mk(0, k_cx, 4, 2);
+    mk(1, k_sdc, 4, 2);
+    memset(g_work, 0, sizeof g_work);
+    check(rm_xprecfft_fft_u(g_cx, 4u, -1, g_sd, 4u, g_out, 4u, g_var, 4u, g_work, 256u, &d) == 0, "fft_u reference");
+    r = fftu(&g_in[0], -1.0, &g_in[1], 4.0, 4.0, SCR);
+    check(rows_are(r, 20) && match_cx(r, 0, g_out, 4) && match_var(r, 8, g_var, 4), "fft_u bits");
+    check(is_err(fftu(&g_in[0], 0.0, &g_in[1], 4.0, 4.0, SCR), xlerrNum), "fft_u direction 0 is #NUM!");
+}
+
+static void check_rfft_u(HMODULE xll)
+{
+    XLOPER12 *(*f)(XLOPER12 *, XLOPER12 *, double, double, double) = NULL;
+    rm_xprecfft_detail d;
+    memset(&d, 0, sizeof d);
+    LOAD(f, "xll_rfft_u");
+    check(f != NULL, "rfft_u exported");
+    if (f == NULL) {
+        return;
+    }
+    mk(0, k_real, 1, 4);
+    mk(1, k_sdc, 4, 2);
+    memset(g_work, 0, sizeof g_work);
+    check(rm_xprecfft_rfft_u(g_dd_a, 4u, g_sd, 4u, g_out, 3u, g_var, 3u, g_work, 256u, &d) == 0, "rfft_u reference");
+    const XLOPER12 *r = f(&g_in[0], &g_in[1], 3.0, 3.0, SCR);
+    check(rows_are(r, 15) && match_cx(r, 0, g_out, 3) && match_var(r, 6, g_var, 3), "rfft_u bits");
+    check(is_err(f(&g_in[0], &g_in[1], 3.0, 0.5, SCR), xlerrNum), "rfft_u with a fractional variance count is #NUM!");
+}
+
+static void check_convolve(HMODULE xll)
+{
+    pair_udf f = NULL;
+    XLOPER12 *(*fu)(XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *, double, double, double) = NULL;
+    rm_xprecfft_detail d;
+    memset(&d, 0, sizeof d);
+    LOAD(f, "xll_convolve");
+    LOAD(fu, "xll_convolve_u");
+    check(f != NULL && fu != NULL, "convolve and convolve_u exported");
+    if (f == NULL || fu == NULL) {
+        return;
+    }
+    mk(0, k_real, 1, 4);
+    mk(1, k_real, 1, 3);
+    mk(2, k_sdr, 1, 4);
+    mk(3, k_sdr, 1, 3);
+    memset(g_work, 0, sizeof g_work);
+    memset(g_dd_b, 0, sizeof g_dd_b);
+    for (size_t i = 0; i < 3u; i++) {
+        g_dd_b[i].hi = k_real[i];
+    }
+    check(rm_xprecfft_convolve(g_dd_a, 4u, g_dd_b, 3u, g_dd_out, 6u, g_work, 256u, &d) == 0, "convolve reference");
+    const XLOPER12 *r = f(&g_in[0], &g_in[1], 6.0, SCR);
+    check(rows_are(r, 6) && match_dd(r, 0, g_dd_out, 6), "convolve bits");
+    memset(g_work, 0, sizeof g_work);
+    check(rm_xprecfft_convolve_u(g_dd_a, 4u, g_dd_b, 3u, k_sdr, 4u, k_sdr, 3u, g_dd_out, 6u, g_real_var, 6u, g_work,
+                                 256u, &d) == 0,
+          "convolve_u reference");
+    r = fu(&g_in[0], &g_in[1], &g_in[2], &g_in[3], 6.0, 6.0, SCR);
+    check(rows_are(r, 12) && match_dd(r, 0, g_dd_out, 6) && match_real(r, 6, g_real_var, 6), "convolve_u bits");
+    check(is_err(f(&g_in[0], &g_in[1], -1.0, SCR), xlerrNum), "convolve with a negative out count is #NUM!");
+}
+
+static void check_czt(HMODULE xll)
+{
+    czt_udf f = NULL;
+    XLOPER12 *(*fu)(XLOPER12 *, double, double, XLOPER12 *, double, double, double) = NULL;
+    rm_xprecfft_detail d;
+    memset(&d, 0, sizeof d);
+    LOAD(f, "xll_czt");
+    LOAD(fu, "xll_czt_u");
+    check(f != NULL && fu != NULL, "czt and czt_u exported");
+    if (f == NULL || fu == NULL) {
+        return;
+    }
+    mk(0, k_cx, 4, 2);
+    mk(1, k_sdc, 4, 2);
+    memset(g_work, 0, sizeof g_work);
+    check(rm_xprecfft_czt(g_cx, 4u, 0.25, 0.125, g_out, 5u, g_work, 256u, &d) == 0, "czt reference");
+    const XLOPER12 *r = f(&g_in[0], 0.25, 0.125, 5.0, SCR);
+    check(rows_are(r, 10) && match_cx(r, 0, g_out, 5), "czt bits");
+    memset(g_work, 0, sizeof g_work);
+    check(rm_xprecfft_czt_u(g_cx, 4u, 0.25, 0.125, g_sd, 4u, g_out, 5u, g_var, 5u, g_work, 256u, &d) == 0,
+          "czt_u reference");
+    r = fu(&g_in[0], 0.25, 0.125, &g_in[1], 5.0, 5.0, SCR);
+    check(rows_are(r, 25) && match_cx(r, 0, g_out, 5) && match_var(r, 10, g_var, 5), "czt_u bits");
+    check(is_err(f(&g_in[0], 0.25, 0.125, 5.0, 0.5), xlerrNum), "czt with a fractional scratch count is #NUM!");
+}
+
+static void check_deconvolve(HMODULE xll)
+{
+    pair_udf f = NULL;
+    XLOPER12 *(*fu)(XLOPER12 *, XLOPER12 *, XLOPER12 *, double, double, double) = NULL;
+    rm_xprecfft_detail d;
+    memset(&d, 0, sizeof d);
+    LOAD(f, "xll_deconvolve");
+    LOAD(fu, "xll_deconvolve_u");
+    check(f != NULL && fu != NULL, "deconvolve and deconvolve_u exported");
+    if (f == NULL || fu == NULL) {
+        return;
+    }
+    mk(0, k_real, 1, 4);
+    mk(1, k_h, 1, 4);
+    mk(2, k_sdr, 1, 4);
+    memset(g_work, 0, sizeof g_work);
+    memset(g_dd_b, 0, sizeof g_dd_b);
+    for (size_t i = 0; i < 4u; i++) {
+        g_dd_b[i].hi = k_h[i];
+    }
+    check(rm_xprecfft_deconvolve(g_dd_a, 4u, g_dd_b, 4u, g_dd_out, 4u, g_work, 256u, &g_factor, &d) == 0,
+          "deconvolve reference");
+    const XLOPER12 *r = f(&g_in[0], &g_in[1], 4.0, SCR);
+    check(rows_are(r, 5) && match_dd(r, 0, g_dd_out, 4) && cell_is(r, 4, g_factor), "deconvolve bits");
+    memset(g_work, 0, sizeof g_work);
+    check(rm_xprecfft_deconvolve_u(g_dd_a, 4u, g_dd_b, 4u, k_sdr, 4u, g_dd_out, 4u, g_real_var, 4u, g_work, 256u,
+                                   &g_factor, &d) == 0,
+          "deconvolve_u reference");
+    r = fu(&g_in[0], &g_in[1], &g_in[2], 4.0, 4.0, SCR);
+    check(rows_are(r, 9) && match_dd(r, 0, g_dd_out, 4) && match_real(r, 4, g_real_var, 4) && cell_is(r, 8, g_factor),
+          "deconvolve_u bits");
+    check(is_err(f(&g_in[0], &g_in[1], 4.5, SCR), xlerrNum), "deconvolve with a fractional out count is #NUM!");
+}
+
+/* Exports of the header that no UDF row of this library covers: the scalar double-double functions
+ * and the function that takes and gives structures by value. */
+static int out_of_scope(const char *name)
+{
+    static const char *const k_skip[] = {"new", "from", "hi",  "lo",  "is_finite", "add", "sub",
+                                         "mul", "div",  "neg", "sqrt", "amplitude_phase_uncertainty"};
+    for (size_t i = 0; i < sizeof k_skip / sizeof k_skip[0]; i++) {
+        if (strcmp(name, k_skip[i]) == 0) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+static int has_row(const char *name)
+{
+    char proc[1100];
+    (void)snprintf(proc, sizeof proc, "xll_%s", name);
+    for (size_t i = 0; i < g_reg_count; i++) {
+        if (strcmp(g_reg[i].proc, proc) == 0) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* Each export of the header in scope (a line without a callback) has a registered UDF; a missing one fails and names it. */
+static void check_exports(void)
+{
+    static const char k_prefix[] = "int32_t rm_xprecfft_";
+    FILE *f = fopen("capi/include/ricemath_xprec_fft.h", "r");
+    char line[1024];
+    char msg[1200];
+    check(f != NULL, "the header of the C library is there");
+    if (f == NULL) {
+        return;
+    }
+    while (fgets(line, sizeof line, f) != NULL) {
+        char *paren = strchr(line, '(');
+        if (strncmp(line, k_prefix, sizeof k_prefix - 1u) != 0 || paren == NULL || strstr(line, "(*") != NULL) {
+            continue;
+        }
+        *paren = '\0';
+        const char *name = line + sizeof k_prefix - 1u;
+        if (!out_of_scope(name)) {
+            (void)snprintf(msg, sizeof msg, "export %s has no UDF row", name);
+            check(has_row(name), msg);
+        }
+    }
+    (void)fclose(f);
+}
+
 int main(int argc, char **argv)
 {
     wchar_t path[MAX_PATH];
@@ -324,6 +630,15 @@ int main(int argc, char **argv)
     const size_t scratch = check_scratch(xll);
     check_fft(xll, scratch);
     check_rfft(xll, scratch);
+    prepare_refs();
+    check_lens(xll);
+    check_irfft_fft_u(xll);
+    check_rfft_u(xll);
+    check_convolve(xll);
+    check_czt(xll);
+    check_deconvolve(xll);
+    check_exports();
+    check_replay(xll, argc > 2 ? argv[2] : NULL);
     (void)printf("harness: %d checks, %d failures\n", g_checks, g_failures);
     return g_failures == 0 ? 0 : 1;
 }
