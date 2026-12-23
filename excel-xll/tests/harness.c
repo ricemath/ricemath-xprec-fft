@@ -15,7 +15,7 @@
 #define TEXT_CAP 300u
 
 typedef struct {
-    char proc[TEXT_CAP];
+    char proc[1100];
     char types[TEXT_CAP];
     char name[TEXT_CAP];
     char args[TEXT_CAP];
@@ -573,7 +573,7 @@ static int out_of_scope(const char *name)
 
 static int has_row(const char *name)
 {
-    char proc[TEXT_CAP];
+    char proc[1100];
     (void)snprintf(proc, sizeof proc, "xll_%s", name);
     for (size_t i = 0; i < g_reg_count; i++) {
         if (strcmp(g_reg[i].proc, proc) == 0) {
@@ -589,7 +589,7 @@ static void check_exports(void)
     static const char k_prefix[] = "int32_t rm_xprecfft_";
     FILE *f = fopen("capi/include/ricemath_xprec_fft.h", "r");
     char line[1024];
-    char msg[TEXT_CAP];
+    char msg[1200];
     check(f != NULL, "the header of the C library is there");
     if (f == NULL) {
         return;
