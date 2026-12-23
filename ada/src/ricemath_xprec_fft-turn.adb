@@ -3,7 +3,8 @@ with Ricemath_Xprec_Fft.Floats;
 package body Ricemath_Xprec_Fft.Turn
   with SPARK_Mode => Off
 is
-   use type D.Double_Double;
+   use D;
+   use type U64;
 
    package Fl is new Ricemath_Xprec_Fft.Floats (D.Real);
 
@@ -24,6 +25,8 @@ is
    is (Kind         => Invalid_Input,
        Input_Name   => To_Text (Name),
        Input_Reason => To_Text (Reason));
+
+   function From_U64 (V : U64) return DD;
 
    function From_U64 (V : U64) return DD is
       High : constant DD :=
