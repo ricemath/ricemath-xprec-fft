@@ -299,7 +299,32 @@ The error bounds are those of the Rust code: 2^-102 for the four operations and 
 
 ## Release notes
 
-The Go package is not published. Parts 1 to 4 are done: the numbers, the transforms, the products and unfolding, and this document. A cgo package is planned.
+The Go package is not published. Parts 1 to 5 are done: the numbers, the transforms, the products and unfolding, this document, and the cgo package.
+
+## cgo package
+
+The optional package `xprecfftcgo` calls the Rust code itself through the C library, so a Go user who needs the exact Rust results can have them. It has the names and signatures of the 16 functions of `xprecfft` that have a C function, and it takes the same types.
+
+**Import path:** `github.com/ricemath/ricemath-xprec-fft/go/cgo`
+
+**Build the static library first** (it needs a Rust toolchain and a C compiler, and cgo must be on):
+
+```sh
+cargo build --release -p ricemath-xprec-fft-capi
+```
+
+The package links `target/release/libricemath_xprec_fft_capi.a`. With `CGO_ENABLED=0` only its package comment is built, so the cross builds of the pure Go package still pass.
+
+**What it gives:** the Rust results through the C library. On the 75 rows of the fixtures the cgo and pure Go results have equal bits. The tests check that both stay within twice the tolerance of the row. Use the `ScratchLen` functions of the cgo package for the scratch lists: the C library needs two more items for each output item. A `LengthError` from this package has the name of the argument and no sizes. The `DoubleDouble` methods and `amplitude_phase_uncertainty` are in the pure Go package only.
+
+**Speed:** one run of `cd go && go test -run '^$' -bench . ./cgo/` on an Intel Xeon E5-2650 v4 gave:
+
+| Benchmark | Go (ns/op) | cgo (ns/op) |
+| --- | --- | --- |
+| `ConvolveScratchLen` (first good row) | 180.1 | 641.0 |
+| `Unit` (first good row) | 2694 | 3930 |
+
+**Which package to choose:** use `xprecfft` by default. It needs no C compiler, no Rust toolchain, and it builds for every target. Each cgo call costs about 400 ns more, and a cgo build does not cross-compile easily. Choose `xprecfftcgo` only when you need the bits of the Rust code.
 
 ## Tests
 
