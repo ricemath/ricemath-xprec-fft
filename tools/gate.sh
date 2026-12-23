@@ -154,4 +154,9 @@ else
   echo "SKIPPED: rust target thumbv7em-none-eabihf is not installed on this host"
 fi
 
+step "fixture results program: native test and a run that agrees with the fixtures"
+cargo test --offline --locked $J -p ricemath-xprec-fft-wasm --test fixture_results
+cargo run --offline --locked $J -q -p ricemath-xprec-fft-wasm --example fixture_results > target/fixture-results.txt
+tail -n 1 target/fixture-results.txt | grep -q '^END [0-9][0-9]*$'
+
 printf '\nGATE GREEN\n'

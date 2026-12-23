@@ -31,7 +31,8 @@ fn every_fixture_row_gives_one_line_and_the_end_line_counts_them() {
 #[test]
 fn the_list_of_exceptions_is_exact() {
     // Every function of the fixture file has a public Rust function.
-    assert_eq!(program::EXCEPTIONS, &[] as &[(&str, &str)]);
+    let expected: &[(&str, &str)] = &[];
+    assert_eq!(program::EXCEPTIONS, expected);
 }
 
 #[test]

@@ -114,7 +114,14 @@ fn flat_dd(v: &[DoubleDouble]) -> Vec<String> {
 }
 fn flat_cx(v: &[ComplexDouble]) -> Vec<String> {
     v.iter()
-        .flat_map(|z| [num(z.re.hi()), num(z.re.lo()), num(z.im.hi()), num(z.im.lo())])
+        .flat_map(|z| {
+            [
+                num(z.re.hi()),
+                num(z.re.lo()),
+                num(z.im.hi()),
+                num(z.im.lo()),
+            ]
+        })
         .collect()
 }
 fn gap(a: DoubleDouble, hi: f64, lo: f64) -> f64 {
@@ -178,9 +185,7 @@ fn row(name: &str, a: &[&str], value: &str, scale: &str) -> Res<Outcome> {
         "add" | "sub" | "mul" | "div" => {
             let v = nums(at(a, 0)?)?;
             let args: Vec<String> = v.iter().map(|x| num(*x)).collect();
-            let [x, y] = dds(&v)
-                .try_into()
-                .map_err(|_| "four numbers expected")?;
+            let [x, y] = dds(&v).try_into().map_err(|_| "four numbers expected")?;
             let got = match name {
                 "add" => x + y,
                 "sub" => x - y,
@@ -209,8 +214,11 @@ fn row(name: &str, a: &[&str], value: &str, scale: &str) -> Res<Outcome> {
             let args = vec![int(k), int(n)];
             match unit(k, n) {
                 Ok(w) => {
-                    let bad = gap(w.re, pick(&e, 0), pick(&e, 1))
-                        .max(gap(w.im, pick(&e, 2), pick(&e, 3)));
+                    let bad = gap(w.re, pick(&e, 0), pick(&e, 1)).max(gap(
+                        w.im,
+                        pick(&e, 2),
+                        pick(&e, 3),
+                    ));
                     Ok(done(args, flat_cx(&[w]), within(bad, s * tiny)))
                 }
                 Err(err) => Ok(failed(args, &err)),
@@ -342,7 +350,11 @@ pub(crate) fn render() -> Res<Run> {
             .iter()
             .position(|n| *n == name)
             .ok_or("unknown function")?;
-        let args: Vec<&str> = c.get(1).ok_or("row without arguments")?.split(';').collect();
+        let args: Vec<&str> = c
+            .get(1)
+            .ok_or("row without arguments")?
+            .split(';')
+            .collect();
         let value = c.get(3).copied().unwrap_or("");
         let scale = c.get(4).copied().unwrap_or("");
         let case = number + 1;
