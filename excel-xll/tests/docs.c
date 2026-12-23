@@ -89,15 +89,16 @@ static const char *dx_block(const char *doc)
     return p == NULL ? NULL : p + strlen("```text\n");
 }
 
-static void dx_compare(const char *block, char lines[DX_LINES][DX_LINE], size_t count)
+static void dx_compare(const char *block, const char *flat, size_t count)
 {
     const char *p = block;
     for (size_t i = 0; i < count; i++) {
         const char *end = strchr(p, '\n');
         const size_t len = end == NULL ? strlen(p) : (size_t)(end - p);
-        const size_t want = strlen(lines[i]);
-        if (len != want || strncmp(p, lines[i], want) != 0) {
-            (void)printf("FAIL: docs line %lu differs\n  document: %.*s\n  harness:  %s\n", (unsigned long)(i + 1u), (int)len, p, lines[i]);
+        const char *line = flat + i * DX_LINE;
+        const size_t want = strlen(line);
+        if (len != want || strncmp(p, line, want) != 0) {
+            (void)printf("FAIL: docs line %lu differs\n  document: %.*s\n  harness:  %s\n", (unsigned long)(i + 1u), (int)len, p, line);
             g_checks++;
             g_failures++;
             return;
@@ -123,7 +124,7 @@ static void check_docs(HMODULE xll)
     const char *block = dx_block(doc);
     check(block != NULL, "docs/excel-xll.md has the marker and a text block");
     if (block != NULL && count == 4u) {
-        dx_compare(block, lines, count);
+        dx_compare(block, lines[0], count);
     }
     for (size_t j = 0; j < g_reg_count; j++) {
         char quoted[TEXT_CAP + 4u];
