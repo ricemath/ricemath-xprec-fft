@@ -107,6 +107,13 @@ static int rp_slice(size_t s, const uint64_t *v, size_t count)
 }
 
 /* A size from a scratch length UDF. Gives 0 when the UDF is missing or gives no number. */
+/* The whole-number quotient as a double, for a count that is a multiple of the divisor. */
+static double rp_q(size_t num, size_t den)
+{
+    const size_t quotient = num / den;
+    return (double)quotient;
+}
+
 static int rp_scratch(HMODULE xll, const char *proc, double n, double m, double *out)
 {
     size_udf one = NULL;
@@ -162,10 +169,10 @@ static int rp_rfft(HMODULE xll, rp_row *row)
     if (kind != RP_DONE) {
         return kind;
     }
-    if (!rp_scratch(xll, "xll_fft_scratch_len", (double)((row->na - 1u) / 2u), -1.0, &scratch)) {
+    if (!rp_scratch(xll, "xll_fft_scratch_len", rp_q(row->na - 1u, 2u), -1.0, &scratch)) {
         return RP_BAD;
     }
-    row->res = f(&g_rp_x[0], (double)(row->nr / 4u), scratch);
+    row->res = f(&g_rp_x[0], rp_q(row->nr, 4u), scratch);
     rp_want_every_other(row, row->nr / 2u);
     return RP_DONE;
 }
@@ -197,10 +204,10 @@ static int rp_convolve(HMODULE xll, rp_row *row)
     if (kind != RP_DONE) {
         return kind;
     }
-    if (row->nr % 2u != 0u || !rp_scratch(xll, "xll_convolve_scratch_len", (double)(first / 2u), (double)(second / 2u), &scratch)) {
+    if (row->nr % 2u != 0u || !rp_scratch(xll, "xll_convolve_scratch_len", rp_q(first, 2u), rp_q(second, 2u), &scratch)) {
         return RP_BAD;
     }
-    row->res = f(&g_rp_x[0], &g_rp_x[1], (double)(row->nr / 2u), scratch);
+    row->res = f(&g_rp_x[0], &g_rp_x[1], rp_q(row->nr, 2u), scratch);
     rp_want_every_other(row, row->nr / 2u);
     return RP_DONE;
 }
@@ -216,10 +223,10 @@ static int rp_deconvolve(HMODULE xll, rp_row *row)
     if (kind != RP_DONE) {
         return kind;
     }
-    if (row->nr != first + 1u || !rp_scratch(xll, "xll_deconvolve_scratch_len", (double)(first / 2u), -1.0, &scratch)) {
+    if (row->nr != first + 1u || !rp_scratch(xll, "xll_deconvolve_scratch_len", rp_q(first, 2u), -1.0, &scratch)) {
         return RP_BAD;
     }
-    row->res = f(&g_rp_x[0], &g_rp_x[1], (double)(first / 2u), scratch);
+    row->res = f(&g_rp_x[0], &g_rp_x[1], rp_q(first, 2u), scratch);
     rp_want_every_other(row, first / 2u);
     row->want[first / 2u] = row->r[row->nr - 1u]; /* the factor is one plain number */
     row->nwant = first / 2u + 1u;
@@ -238,7 +245,7 @@ static int rp_czt(HMODULE xll, rp_row *row)
     if (kind != RP_DONE) {
         return kind;
     }
-    if (!rp_scratch(xll, "xll_czt_scratch_len", (double)((row->na - 4u) / 4u), (double)row->a[2], &scratch)) {
+    if (!rp_scratch(xll, "xll_czt_scratch_len", rp_q(row->na - 4u, 4u), (double)row->a[2], &scratch)) {
         return RP_BAD;
     }
     row->res = f(&g_rp_x[0], rp_double(row->a[0]), rp_double(row->a[1]), (double)row->a[2], scratch);
@@ -332,7 +339,7 @@ static void rp_line(HMODULE xll, char *line)
         row->line = strtol(colon + 1, NULL, 10);
     }
     (void)snprintf(row->name, sizeof row->name, "%s", field[3]);
-    row->status = atoi(field[6]);
+    row->status = (int)strtol(field[6], NULL, 10);
     if (!rp_known(xll, row->name)) {
         g_rp.unregistered++;
         return;
