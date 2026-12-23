@@ -37,3 +37,4 @@ Read `PLAN.md` first.
 6. Write documents in short, simple sentences (ASD-STE100).
 7. `wasm/` has no `unsafe` code and no `wasm-bindgen`. The gate builds it, checks the types of `wasm/js/` and replays the fixtures under Node. Its example `reference` makes the Rust bits that Node compares.
 8. `python/` calls the C library with `ctypes`. Its wheel holds the library. The gate builds it offline and checks the Python fixtures, threads, types and examples.
+9. The Perl dist `perl/` (Math::RiceMath::XprecFft) binds the C library with FFI::Platypus (its only runtime dependency; tests use Test2::V0); Perl rows edit only `perl/` (the document row also `docs/perl.md` and `README.md`), add at most 30 new files, keep the Perl steps of `tools/gate.sh` green, and write a lint exception only as `## no critic (Policy::Name) -- reason`.
