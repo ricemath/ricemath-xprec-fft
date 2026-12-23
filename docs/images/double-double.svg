@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 250" width="640" height="250" role="img">
+<title>A double-double number is the sum of two f64 numbers</title>
+<desc>The number 1 plus 1e-20 stored as two f64 parts. The part hi is 1.0. The part lo is 1e-20. One f64 alone would round the sum to 1.0. Illustration, not to scale.</desc>
+<style>.t{fill:#222;font:14px sans-serif}.h{fill:#222;font:bold 15px sans-serif}.b{fill:#6b8cc7;fill-opacity:.25;stroke:#6b8cc7;stroke-width:1.5}.c{fill:#d9822b;fill-opacity:.25;stroke:#d9822b;stroke-width:1.5}.l{stroke:#6b8cc7;stroke-width:1.5;fill:none}@media (prefers-color-scheme:dark){.t,.h{fill:#eee}}</style>
+<text class="h" x="20" y="28">A DoubleDouble holds two f64 numbers: hi + lo</text>
+<rect class="b" x="20" y="50" width="280" height="70" rx="6"/>
+<text class="t" x="35" y="78">hi = 1.0</text>
+<text class="t" x="35" y="100">the f64 nearest to the number</text>
+<rect class="c" x="320" y="50" width="280" height="70" rx="6"/>
+<text class="t" x="335" y="78">lo = 1e-20</text>
+<text class="t" x="335" y="100">the rest (very small)</text>
+<text class="t" x="20" y="150">number = hi + lo = 1.00000000000000000001</text>
+<text class="t" x="20" y="180">One f64 alone: 1.0 + 1e-20 rounds to 1.0. The 1e-20 is lost.</text>
+<text class="t" x="20" y="205">With two parts: (x - 1).hi() is 1e-20.</text>
+<text class="t" x="20" y="232">Illustration, not to scale. Relative error of + - * / is at most 2^-102.</text>
+</svg>

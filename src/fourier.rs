@@ -12,7 +12,12 @@
 
 use crate::{ComplexDouble, DoubleDouble, Error, unit};
 
-/// The sign of the exponent of a transform.
+/// The sign of the exponent of a transform. It tells a transform to go forward (samples to
+/// frequencies) or backward (frequencies to samples).
+///
+/// # How it fits
+///
+/// [`fft`] and [`fft_u`] take it as an argument.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Direction {
     /// The sign is `-`, with no factor.
@@ -21,7 +26,13 @@ pub enum Direction {
     Inverse,
 }
 
-/// The variances of the real and imaginary part of an output, and their covariance.
+/// The scatter of one complex output: the variances of its real and imaginary parts, and their
+/// [covariance](https://en.wikipedia.org/wiki/Covariance).
+///
+/// # How it fits
+///
+/// [`fft_u`], [`rfft_u`] and [`czt_u`](crate::czt_u) fill it. The functions with a real output
+/// give one `f64` variance instead.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ComplexVariance {
     /// The variance of the real part.
@@ -107,10 +118,16 @@ fn base_len(n: usize) -> Option<usize> {
     }
 }
 
-/// The length of `scratch` that every function of this module accepts for `n` samples.
+/// Tells how long the `scratch` buffer must be for a transform of `n` samples. Call it before
+/// [`fft`], [`rfft`], [`irfft`], [`fft_u`] or [`rfft_u`].
 ///
 /// The length is the same for `fft`, `rfft`, `irfft`, `fft_u` and `rfft_u`. For `n` equal to 0 it
 /// is 0.
+///
+/// # How it fits
+///
+/// Allocate `scratch` with this length for the transform functions of this module.
+/// [`convolve_scratch_len`](crate::convolve_scratch_len) is the same idea for convolution.
 ///
 /// # Errors
 /// `Error::Overflow` when the length does not fit in `usize`.
@@ -328,10 +345,21 @@ fn scale_all(out: &mut [ComplexDouble], n: usize) {
     }
 }
 
-/// The complex transform of `x` into `out`.
+/// Turns a list of complex samples into the list of its frequencies, or back. Use it when you need
+/// the [spectrum](https://en.wikipedia.org/wiki/Frequency_spectrum) of a signal with about 32
+/// digits.
 ///
 /// The inverse has the factor `1 / n`. The error is below `2^-95` of the sum of the sizes of `x`.
 /// `out` has the length of `x`; `scratch` has at least `fft_scratch_len(x.len())` items.
+///
+/// # How it fits
+///
+/// For real samples use [`rfft`]; its output is half as long. [`fft_u`] adds variances.
+/// [`convolve`](crate::convolve) and [`deconvolve`](crate::deconvolve) call this function inside.
+/// To transform at chosen frequencies use [`czt`](crate::czt). The method is the
+/// [fast Fourier transform](https://en.wikipedia.org/wiki/Fast_Fourier_transform), with
+/// [Bluestein's algorithm](https://en.wikipedia.org/wiki/Bluestein%27s_FFT_algorithm) for the
+/// lengths that have other factors than 2, 3 and 5.
 ///
 /// # Errors
 /// `Error::InvalidInput` named `x` when `x` is empty or not finite. `Error::Length` named `out`
@@ -384,9 +412,17 @@ fn real_spectrum(x: &[DoubleDouble], out: &mut [ComplexDouble], scratch: &mut [C
     }
 }
 
-/// The transform of real samples: the outputs `0` to `n / 2` of the forward transform.
+/// The Fourier transform of real samples. It gives the first half of the spectrum, because the
+/// second half repeats it: the outputs `0` to `n / 2` of the forward transform.
 ///
 /// `out` has `x.len() / 2 + 1` items; `scratch` has at least `fft_scratch_len(x.len())` items.
+///
+/// # How it fits
+///
+/// [`irfft`] is its inverse. [`rfft_u`] adds variances. For complex samples use [`fft`]. The
+/// symmetry that it uses is the
+/// [complex conjugate](https://en.wikipedia.org/wiki/Complex_conjugate) of output `n - k` equal to
+/// output `k`.
 ///
 /// # Errors
 /// As `fft`; the name of the sample argument is `x`.
@@ -414,10 +450,15 @@ pub fn rfft(
     Ok(())
 }
 
-/// The inverse of `rfft`: `x` has `out.len() / 2 + 1` items and `out` has the number of samples.
+/// Goes back from the half spectrum of [`rfft`] to the real samples: `x` has `out.len() / 2 + 1`
+/// items and `out` has the number of samples.
 ///
 /// The imaginary parts of `x[0]` and, for an even length, of the last item are ignored. The
 /// factor `1 / n` is included.
+///
+/// # How it fits
+///
+/// It undoes [`rfft`]. For complex data use [`fft`] with [`Direction::Inverse`].
 ///
 /// # Errors
 /// `Error::InvalidInput` named `out` when `out` is empty; `x` when it is not finite;
@@ -546,12 +587,19 @@ fn variances(
     }
 }
 
-/// As `fft`, with the variances of the outputs.
+/// The same as [`fft`], and it also gives the uncertainty of each output. Use it when the samples
+/// are measurements with known errors.
 ///
 /// `std_dev` has one item `[re, im]` for each sample, or one item for all. Each value is finite
 /// and not negative. The errors of the samples are independent. `variance` has the length of `x`.
 /// The values in `out` have the same bits as those of `fft`. The inverse variances include the
 /// factor `1 / n^2`.
+///
+/// # How it fits
+///
+/// Use [`fft`] when you do not need variances. For real samples use [`rfft_u`]. The variances are
+/// the exact [propagation of uncertainty](https://en.wikipedia.org/wiki/Propagation_of_uncertainty)
+/// of a linear transform. The type of a variance is [`ComplexVariance`].
 ///
 /// # Errors
 /// As `fft`, and `Error::InvalidInput` or `Error::Length` named `std_dev` for a bad `std_dev`,
@@ -588,10 +636,15 @@ pub fn fft_u(
     Ok(())
 }
 
-/// As `rfft`, with the variances of the outputs.
+/// The same as [`rfft`], and it also gives the uncertainty of each output.
 ///
 /// `std_dev` has one item `[s, 0]` for each sample, or one for all; only the first number of an
 /// item counts. `variance` has `x.len() / 2 + 1` items.
+///
+/// # How it fits
+///
+/// Use [`rfft`] when you do not need variances. [`fft_u`] handles complex samples. The type of a
+/// variance is [`ComplexVariance`].
 ///
 /// # Errors
 /// As `fft_u`.

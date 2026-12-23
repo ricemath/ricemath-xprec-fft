@@ -2,12 +2,21 @@
 
 use core::ops::{Add, Div, Mul, Neg, Sub};
 
-/// An unevaluated sum `hi + lo` of two `f64`, where `lo` is at most half a unit in the last place
-/// of `hi`.
+/// A number with about 32 decimal digits: the unevaluated sum `hi + lo` of two `f64`, where `lo`
+/// is at most half a unit in the last place of `hi`.
+///
+/// Use it where an `f64` loses digits. This is the
+/// [double-double arithmetic](https://en.wikipedia.org/wiki/Double-double_arithmetic).
 ///
 /// Sum, difference, product and quotient have a relative error of at most `2^-102` when no part
 /// overflows or underflows. The range is that of `f64`; a result outside it has a part that is not
 /// finite. Products below about `1e-290` lose digits.
+///
+/// # How it fits
+///
+/// [`ComplexDouble`](crate::ComplexDouble) pairs two of these numbers. [`DoubleDouble::sqrt`] and
+/// [`unit`](crate::unit) add the square root and the roots of unity. Every transform in the crate,
+/// such as [`fft`](crate::fft), reads and writes this type.
 #[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
 #[repr(C)]
 pub struct DoubleDouble {
@@ -49,7 +58,13 @@ impl DoubleDouble {
     /// 1.
     pub const ONE: Self = Self { hi: 1.0, lo: 0.0 };
 
-    /// The number `hi + lo`, for any two values.
+    /// Builds the number `hi + lo` from any two `f64` values. Use it when you have the two parts
+    /// from another source.
+    ///
+    /// # How it fits
+    ///
+    /// [`DoubleDouble::hi`] and [`DoubleDouble::lo`] read the parts back. The sum is exact: it is
+    /// the two-sum step of [error-free transformation](https://en.wikipedia.org/wiki/2Sum).
     ///
     /// # Examples
     /// ```
@@ -63,19 +78,32 @@ impl DoubleDouble {
         two_sum(hi, lo)
     }
 
-    /// The part with the larger size: the `f64` nearest to the number.
+    /// The part with the larger size: the `f64` nearest to the number. Use it to print a number or
+    /// to compare it with an `f64`.
+    ///
+    /// # How it fits
+    ///
+    /// [`DoubleDouble::lo`] is the other part. [`DoubleDouble::new`] builds a number from two parts.
     #[must_use]
     pub const fn hi(self) -> f64 {
         self.hi
     }
 
-    /// The rest.
+    /// The rest: the digits that the `f64` [`DoubleDouble::hi`] cannot hold.
+    ///
+    /// # How it fits
+    ///
+    /// The number is `hi + lo`. [`DoubleDouble::new`] builds a number from two parts.
     #[must_use]
     pub const fn lo(self) -> f64 {
         self.lo
     }
 
-    /// True when both parts are finite.
+    /// True when both parts are finite. Use it to find an overflow in a result.
+    ///
+    /// # How it fits
+    ///
+    /// The transforms, such as [`fft`](crate::fft), refuse an input that fails this test.
     #[must_use]
     pub const fn is_finite(self) -> bool {
         self.hi.is_finite() && self.lo.is_finite()

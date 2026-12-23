@@ -102,7 +102,12 @@ fn cdiv(a: ComplexDouble, b: ComplexDouble) -> ComplexDouble {
     }
 }
 
-/// The length of `scratch` that `deconvolve` and `deconvolve_u` need for `n` samples.
+/// Tells how long the `scratch` buffer must be for [`deconvolve`] or [`deconvolve_u`], for `n`
+/// samples.
+///
+/// # How it fits
+///
+/// Call it before [`deconvolve`] or [`deconvolve_u`]. [`fft_scratch_len`] is its building block.
 ///
 /// # Errors
 /// `Error::InvalidInput` named `n` when `n` is 0. `Error::Overflow` for a huge length.
@@ -175,13 +180,23 @@ fn core(
     Ok(big / small)
 }
 
-/// The circular deconvolution of `y` by `h` into `out`.
+/// Undoes a smearing that a known filter caused. You give the smeared list `y` and the filter
+/// `h`, and you get the original list in `out`. It also returns how much the noise in the data
+/// will grow.
 ///
 /// It finds `x` with `x[i]` such that `y[k] = sum over i of h[(k - i) mod n] * x[i]`. The three
 /// slices have the same length `n`, and `scratch` has at least `deconvolve_scratch_len(n)` items.
 /// The function returns the largest over the smallest spectral size of `h`. The error of `out` is
 /// below `2^-100` times this number times the size of the data. The uncertainty of the data grows
 /// by about the same factor, and more digits do not help against it.
+///
+/// # How it fits
+///
+/// The function calls [`fft`] three times. [`deconvolve_u`] adds variances.
+/// [`deconvolve_scratch_len`] gives the size of `scratch`. [`convolve`](crate::convolve) is the
+/// forward job, linear instead of circular. The method divides spectra, like
+/// [deconvolution](https://en.wikipedia.org/wiki/Deconvolution) in the frequency domain; the
+/// returned number is like a [condition number](https://en.wikipedia.org/wiki/Condition_number).
 ///
 /// # Errors
 /// `Error::InvalidInput` named `y` or `h` when it is empty or not finite, and named `h` when the
@@ -221,13 +236,19 @@ pub fn deconvolve(
     Ok(factor)
 }
 
-/// As `deconvolve`, with the variances of the outputs.
+/// The same as [`deconvolve`], and it also gives the uncertainty of each output. Use it when the
+/// smeared data are measurements.
 ///
 /// `std_dev` has one standard uncertainty for each sample of `y`, or one for all samples. Each
 /// value is finite and not negative. The errors of the samples are independent, and `h` has no
 /// uncertainty. The variance of `out[k]` is the sum over `j` of `(g[(k - j) mod n] * std_dev[j])^2`,
 /// where `g` is the inverse transform of `1 / H`. The values in `out` have the same bits as those
 /// of `deconvolve`. `variance` has the length of `y`.
+///
+/// # How it fits
+///
+/// Use [`deconvolve`] when you do not need variances. [`convolve_u`](crate::convolve_u) is the
+/// same idea for the forward job.
 ///
 /// # Errors
 /// As `deconvolve`, and `Error::InvalidInput` or `Error::Length` named `std_dev` for a bad list,

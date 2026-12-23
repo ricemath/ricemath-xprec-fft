@@ -109,7 +109,13 @@ fn core_scratch(len: usize, function: &'static str) -> Result<usize, Error> {
         .ok_or(overflow(function))
 }
 
-/// The length of `scratch` that `convolve` and `convolve_u` need for `n` and `m` samples.
+/// Tells how long the `scratch` buffer must be for [`convolve`] or [`convolve_u`], for lists of
+/// `n` and `m` samples.
+///
+/// # How it fits
+///
+/// Call it before [`convolve`] or [`convolve_u`]. [`fft_scratch_len`] is the same idea for the
+/// transforms.
 ///
 /// # Errors
 /// `Error::InvalidInput` named `n` or `m` when one is 0. `Error::Overflow` for a huge length.
@@ -134,7 +140,12 @@ pub fn convolve_scratch_len(n: usize, m: usize) -> Result<usize, Error> {
     core_scratch(len, "convolve_scratch_len")
 }
 
-/// The length of `scratch` that `czt` and `czt_u` need for `n` samples and `count` outputs.
+/// Tells how long the `scratch` buffer must be for [`czt`] or [`czt_u`], for `n` samples and
+/// `count` outputs.
+///
+/// # How it fits
+///
+/// Call it before [`czt`] or [`czt_u`]. [`convolve_scratch_len`] is the same idea for convolution.
 ///
 /// # Errors
 /// `Error::InvalidInput` named `n` or `count` when one is 0. `Error::Overflow` for a huge length.
@@ -260,11 +271,20 @@ fn conv_core(
     fft(pb, Direction::Inverse, pa, rest).map_err(fail)
 }
 
-/// The linear convolution of `a` and `b` into `out`.
+/// Mixes two lists so that each output is a sum of products: the linear
+/// [convolution](https://en.wikipedia.org/wiki/Convolution) of `a` and `b` into `out`. Use it to
+/// apply a filter to a signal or to multiply two polynomials.
 ///
 /// `out` has `a.len() + b.len() - 1` items and `scratch` has at least
 /// `convolve_scratch_len(a.len(), b.len())` items. The error is below `2^-100` of the product of
 /// the sums of the sizes of `a` and `b`.
+///
+/// # How it fits
+///
+/// [`convolve_u`] adds variances. [`convolve_scratch_len`] gives the size of `scratch`. The
+/// function calls [`fft`] inside, by the
+/// [convolution theorem](https://en.wikipedia.org/wiki/Convolution_theorem). [`czt`] uses the same
+/// convolution inside, and [`deconvolve`](crate::deconvolve) undoes a circular convolution.
 ///
 /// # Errors
 /// `Error::InvalidInput` named `a` or `b` when it is empty or not finite. `Error::Length` named
@@ -303,12 +323,18 @@ pub fn convolve(
     Ok(())
 }
 
-/// As `convolve`, with the variances of the outputs.
+/// The same as [`convolve`], and it also gives the uncertainty of each output.
 ///
 /// `std_dev_a` and `std_dev_b` hold one standard uncertainty for each sample, or one for all
 /// samples. Each value is finite and not negative. The errors of the samples are independent.
 /// The variances are exact: `var = conv(sa^2, b^2) + conv(a^2, sb^2) + conv(sa^2, sb^2)`. The
 /// values in `out` have the same bits as those of `convolve`. `variance` has the length of `out`.
+///
+/// # How it fits
+///
+/// Use [`convolve`] when you do not need variances.
+/// [`deconvolve_u`](crate::deconvolve_u) is the same idea for deconvolution. The rule is the
+/// [propagation of uncertainty](https://en.wikipedia.org/wiki/Propagation_of_uncertainty).
 ///
 /// # Errors
 /// As `convolve`, and `Error::InvalidInput` or `Error::Length` named `std_dev_a` or `std_dev_b`
@@ -483,12 +509,21 @@ fn check_complex(x: &[ComplexDouble]) -> Result<(), Error> {
     }
 }
 
-/// The chirp z-transform: `out[k] = sum_j x[j] e^(-2 pi i j (start + k step))`.
+/// The spectrum of a list at frequencies that you choose: any start and any spacing. Use it to
+/// zoom in on a narrow band. This is the
+/// [chirp Z-transform](https://en.wikipedia.org/wiki/Chirp_Z-transform):
+/// `out[k] = sum_j x[j] e^(-2 pi i j (start + k step))`.
 ///
 /// `start` and `step` are in cycles per sample. `out` has the number of outputs wanted, one.
 /// `scratch` has at least `czt_scratch_len(x.len(), out.len())` items. With `start` 0 and `step`
 /// equal to `1 / n`, the result is the forward Fourier transform. The error is about `2^-95` of
 /// the sum of the sizes of `x`.
+///
+/// # How it fits
+///
+/// For the usual frequency grid use [`fft`]. [`czt_u`] adds variances. [`czt_scratch_len`] gives
+/// the size of `scratch`. The method is Bluestein's identity, so the work is one convolution, as
+/// in [`convolve`].
 ///
 /// # Errors
 /// `Error::InvalidInput` named `x` when it is empty or not finite, named `start` or `step` when it
@@ -524,7 +559,7 @@ pub fn czt(
     Ok(())
 }
 
-/// As `czt`, with the variances of the outputs.
+/// The same as [`czt`], and it also gives the uncertainty of each output.
 ///
 /// `std_dev` has one item `[re, im]` for each sample, or one item for all. Each value is finite
 /// and not negative. The errors of the samples are independent. `variance` has the length of
@@ -532,6 +567,11 @@ pub fn czt(
 /// the linear transform: with `p` and `q` the variances of the real and the imaginary part,
 /// `var Re y = sum(p + q) / 2 + Re P / 2`, `var Im y = sum(p + q) / 2 - Re P / 2` and
 /// `cov = Im P / 2`, where `P` is the transform of `p - q` at twice `start` and twice `step`.
+///
+/// # How it fits
+///
+/// Use [`czt`] when you do not need variances. [`fft_u`](crate::fft_u) is the same for the usual grid. The type
+/// of a variance is [`ComplexVariance`].
 ///
 /// # Errors
 /// As `czt`, and `Error::InvalidInput` or `Error::Length` named `std_dev` for a bad `std_dev`,
