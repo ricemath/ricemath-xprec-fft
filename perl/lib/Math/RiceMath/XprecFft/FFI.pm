@@ -35,7 +35,7 @@ sub _library_name {
 
 sub _repository_root {
     my $here = dirname( abs_path(__FILE__) );
-    return abs_path( File::Spec->catdir( $here, ( File::Spec->updir ) x 6 ) );
+    return abs_path( File::Spec->catdir( $here, ( File::Spec->updir ) x 5 ) );
 }
 
 sub library_path {
