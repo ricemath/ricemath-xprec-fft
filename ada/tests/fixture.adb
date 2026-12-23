@@ -1,5 +1,7 @@
 with Ada.IO_Exceptions;
 with Ada.Streams.Stream_IO;
+with Ada.Unchecked_Conversion;
+with Interfaces;
 
 package body Fixture is
 
@@ -103,7 +105,8 @@ package body Fixture is
      (Field : String; Value : out Long_Float; Present : out Boolean;
       Ok : out Boolean)
    is
-      Zero : constant Long_Float := 0.0;
+      function From_Bits is new Ada.Unchecked_Conversion
+        (Interfaces.Unsigned_64, Long_Float);
    begin
       Value := 0.0;
       Present := True;
@@ -111,11 +114,11 @@ package body Fixture is
       if Field = "-" then
          Present := False;
       elsif Field = "nan" then
-         Value := Zero / Zero;
+         Value := From_Bits (16#7FF8_0000_0000_0000#);
       elsif Field = "inf" then
-         Value := Long_Float'Last * 2.0;
+         Value := From_Bits (16#7FF0_0000_0000_0000#);
       elsif Field = "-inf" then
-         Value := -(Long_Float'Last * 2.0);
+         Value := From_Bits (16#FFF0_0000_0000_0000#);
       else
          Value := Long_Float'Value (Field);
       end if;
