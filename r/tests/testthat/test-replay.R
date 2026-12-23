@@ -35,8 +35,7 @@ test_that("Given generated fixtures, When every scalar runs, Then precision agre
     want <- nums(row$value)
     for (j in seq.int(1, length(want), by = 2)) {
       delta <- sub(value[j:(j+1)], want[j:(j+1)])
-      expect_lte(abs(sum(delta)), as.double(row$scale) * 2^-100,
-                 info = paste(name, i))
+      expect_lte(abs(sum(delta)), as.double(row$scale) * 2^-100)
     }
     checked <- checked + 1
   }

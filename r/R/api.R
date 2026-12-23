@@ -11,7 +11,7 @@
     if (!is.numeric(x) || ncol(x) != width) stop(name, ": wrong number of columns")
     return(as.double(t(x)))
   }
-  if (!is.numeric(x)) stop(name, ": must be a numeric array")
+  if (!is.numeric(x) && !is.complex(x)) stop(name, ": must be a numeric array")
   if (length(x) == 0L) return(numeric())
   if (width == 2L) {
     if (is.complex(x) && any(Im(x) != 0)) stop(name, ": must be real")
