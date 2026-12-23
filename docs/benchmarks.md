@@ -2,7 +2,7 @@
 
 ## Forward transform of 4,096 points
 
-Method: build in release mode with `cargo run --release --example bench_roots`. The program makes
+Method: run `cargo test --release --test bench_roots -- --ignored --nocapture`. The program makes
 one forward `fft` of 4,096 samples 50 times and prints the mean time of one call. Run it on a quiet
 machine. The samples are the same in both runs.
 
