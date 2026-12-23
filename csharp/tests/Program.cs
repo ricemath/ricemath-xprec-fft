@@ -164,7 +164,15 @@ internal static class Program
                     actual = Flat([FftLibrary.Unit(ulong.Parse(args[0], CultureInfo.InvariantCulture), ulong.Parse(args[1], CultureInfo.InvariantCulture))]);
                     break;
                 case "dft":
-                    actual = Flat(FftLibrary.Fft(Complexes(args[1]), args[0] == "-1" ? Direction.Forward : Direction.Inverse));
+                    {
+                        ComplexDouble[] x = Complexes(args[1]);
+                        bool forward = args[0] == "-1";
+                        ComplexDouble[] y = FftLibrary.Fft(x, forward ? Direction.Forward : Direction.Inverse);
+                        // The fixture has no factor: undo the 1 / n of the inverse.
+                        DoubleDouble n = FftLibrary.From(x.Length);
+                        actual = Flat(forward ? y : y.Select(c => new ComplexDouble(FftLibrary.Mul(c.Re, n), FftLibrary.Mul(c.Im, n))));
+                    }
+
                     break;
                 case "rfft":
                     actual = Flat(FftLibrary.Rfft(Reals(args[0])));
@@ -260,7 +268,7 @@ internal static class Program
         Require(FftLibrary.FftScratchLen(8) > 0 && FftLibrary.ConvolveScratchLen(3, 4) > 0 && FftLibrary.CztScratchLen(3, 4) > 0 && FftLibrary.DeconvolveScratchLen(4) > 0, "scratch lengths");
     }
 
-    private static XprecFftException Caught(Action call)
+    private static XprecFftException Caught(Action call, [System.Runtime.CompilerServices.CallerLineNumber] int line = 0)
     {
         try
         {
@@ -271,7 +279,7 @@ internal static class Program
             return e;
         }
 
-        throw new InvalidOperationException("no exception");
+        throw new InvalidOperationException($"no exception at line {line}");
     }
 
     private static void Errors()
