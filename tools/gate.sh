@@ -398,7 +398,7 @@ for tool in gnat gprbuild gnatformat gnatcheck gnatprove; do
   command -v "$tool" >/dev/null 2>&1 || { echo "FAIL: required tool $tool is not installed"; exit 1; }
 done
 aunit_found=no
-for d in ${GPR_PROJECT_PATH//:/ } "$(dirname "$(command -v gnat)")/../share/gpr" /usr/share/gpr /usr/local/share/gpr "$HOME/.local/share/gpr"; do
+for d in ${GPR_PROJECT_PATH:-/nonexistent} "$(dirname "$(command -v gnat)")/../share/gpr" /usr/share/gpr /usr/local/share/gpr "$HOME/.local/share/gpr"; do
   [ -f "$d/aunit.gpr" ] && aunit_found=yes
 done
 [ "$aunit_found" = yes ] || { echo "FAIL: required tool AUnit is not installed"; exit 1; }
