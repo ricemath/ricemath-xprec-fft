@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `fft`: the table of roots of unity is faster. It runs one eighth of the series for lengths that are a multiple of 8. The results have the same bits.
+
 - `fortran`: ISO C module and fpm package for all C functions, with optional uncertainties, fixture replay, and status errors.
 
 - Python wheels use the C library staged in `_lib/` and load it first.
