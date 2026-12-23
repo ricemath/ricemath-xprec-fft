@@ -1,5 +1,5 @@
 function test_replay()
-    % TEST_REPLAY  Replay of every fixture row of the Rust core through the wrappers (run by run_tests).
+    % TEST_REPLAY  Replay of the fixture rows through the wrappers (run by run_tests).
     %
     %   run_tests()
     %
@@ -13,7 +13,7 @@ end
 %!function lines = result_lines()
 %!  file = getenv('RICEMATH_XPREC_FFT_RESULTS');
 %!  if isempty(file)
-%!    error('RICEMATH_XPREC_FFT_RESULTS is not set: run the gate or set it to the fixture results file');
+%!    error('RICEMATH_XPREC_FFT_RESULTS is not set: run the gate');
 %!  end
 %!  lines = strsplit(strtrim(fileread(file)), "\n");
 %!endfunction
@@ -107,7 +107,8 @@ end
 %!endfunction
 
 %!function ok = same_bits(got, want)
-%!  ok = numel(got) == numel(want) && isequal(typecast(got(:)', 'uint8'), typecast(want(:)', 'uint8'));
+%!  ok = numel(got) == numel(want);
+%!  ok = ok && isequal(typecast(got(:)', 'uint8'), typecast(want(:)', 'uint8'));
 %!endfunction
 
 %!test
@@ -150,13 +151,15 @@ end
 %!   if status == 0
 %!     good = isempty(err) && strcmp(detail, '-') && same_bits(flat, [want{:}]);
 %!   else
-%!     good = !isempty(err) && err.status == status && (strcmp(detail, '-') || isfield(err, detail));
+%!     good = !isempty(err) && err.status == status;
+%!     good = good && (strcmp(detail, '-') || isfield(err, detail));
 %!   end
 %!   if !good
 %!     diffs{end + 1} = sprintf('line %d, function %s', k, name);
 %!   end
 %! end
-%! printf('replayed %d lines, END %d, %d differences, %.1f s\n', replayed, ended, numel(diffs), toc(started));
+%! printf('replayed %d lines, END %d, %d differences, %.1f s\n', ...
+%!        replayed, ended, numel(diffs), toc(started));
 %! for k = 1:min(10, numel(diffs))
 %!   printf('difference: %s\n', diffs{k});
 %! end
@@ -166,7 +169,8 @@ end
 %! wrappers = setdiff(ricemath.xprecfft.functions(), {'version', 'functions'});
 %! replay_names = strrep(unique(names), 'dft', 'fft');
 %! assert(all(ismember(replay_names, wrappers)));
-%! unbound = {'amplitude_phase_uncertainty', 'convolve_scratch_len', 'convolve_u', 'czt_scratch_len', 'czt_u', ...
-%!            'deconvolve_scratch_len', 'deconvolve_u', 'fft_scratch_len', 'fft_u', 'from', 'hi', 'irfft', ...
-%!            'is_finite', 'lo', 'neg', 'new', 'rfft_u'};
+%! unbound = {'amplitude_phase_uncertainty', 'convolve_scratch_len', 'convolve_u', ...
+%!            'czt_scratch_len', 'czt_u', 'deconvolve_scratch_len', 'deconvolve_u', ...
+%!            'fft_scratch_len', 'fft_u', 'from', 'hi', 'irfft', 'is_finite', 'lo', 'neg', ...
+%!            'new', 'rfft_u'};
 %! assert(sort(setdiff(wrappers(:)', replay_names(:)')), sort(unbound));
