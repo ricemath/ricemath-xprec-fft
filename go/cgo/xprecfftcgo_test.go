@@ -145,7 +145,7 @@ var goImpl = impl{xp.Unit, xp.FftScratchLen, xp.DeconvolveScratchLen, xp.Convolv
 var cImpl = impl{Unit, FftScratchLen, DeconvolveScratchLen, ConvolveScratchLen, CztScratchLen,
 	Fft, Rfft, Irfft, FftU, RfftU, Convolve, ConvolveU, Czt, CztU, Deconvolve, DeconvolveU}
 
-func scratch(n int, f func() (int, error)) []xp.ComplexDouble {
+func scratch(f func() (int, error)) []xp.ComplexDouble {
 	if l, err := f(); err == nil {
 		return make([]xp.ComplexDouble, l)
 	}
@@ -185,7 +185,7 @@ func shapes() []shape {
 				d = xp.DirectionForward
 			}
 			out := make([]xp.ComplexDouble, len(x))
-			if err := m.Fft(x, d, out, scratch(len(x), func() (int, error) { return m.FftScratchLen(len(x)) })); err != nil {
+			if err := m.Fft(x, d, out, scratch(func() (int, error) { return m.FftScratchLen(len(x)) })); err != nil {
 				return result{err: err}
 			}
 			if d == xp.DirectionInverse { // the fixture has no factor: undo the 1 / n
@@ -199,13 +199,13 @@ func shapes() []shape {
 		{function: "rfft", run: func(m impl, r row) result {
 			x := ddList(list(r.Args[0]))
 			out := make([]xp.ComplexDouble, len(x)/2+1)
-			err := m.Rfft(x, out, scratch(len(x), func() (int, error) { return m.FftScratchLen(len(x)) }))
+			err := m.Rfft(x, out, scratch(func() (int, error) { return m.FftScratchLen(len(x)) }))
 			return result{vals: flatCx(out), err: err}
 		}, want: func(r row) []float64 { return list(r.Value) }},
 		{function: "convolve", run: func(m impl, r row) result {
 			a, b := ddList(list(r.Args[0])), ddList(list(r.Args[1]))
 			out := make([]xp.DoubleDouble, len(a)+len(b)-1)
-			err := m.Convolve(a, b, out, scratch(0, func() (int, error) { return m.ConvolveScratchLen(len(a), len(b)) }))
+			err := m.Convolve(a, b, out, scratch(func() (int, error) { return m.ConvolveScratchLen(len(a), len(b)) }))
 			return result{vals: flatDD(out), err: err}
 		}, want: func(r row) []float64 { return list(r.Value) }},
 		{function: "czt", run: func(m impl, r row) result {
@@ -214,13 +214,13 @@ func shapes() []shape {
 			count, _ := strconv.Atoi(r.Args[2])
 			x := cxList(list(r.Args[3]))
 			out := make([]xp.ComplexDouble, count)
-			err := m.Czt(x, start, step, out, scratch(0, func() (int, error) { return m.CztScratchLen(len(x), count) }))
+			err := m.Czt(x, start, step, out, scratch(func() (int, error) { return m.CztScratchLen(len(x), count) }))
 			return result{vals: flatCx(out), err: err}
 		}, want: func(r row) []float64 { return list(r.Value) }},
 		{function: "deconvolve", factor: true, run: func(m impl, r row) result {
 			y, h := ddList(list(r.Args[0])), ddList(list(r.Args[1]))
 			out := make([]xp.DoubleDouble, len(y))
-			f, err := m.Deconvolve(y, h, out, scratch(len(y), func() (int, error) { return m.DeconvolveScratchLen(len(y)) }))
+			f, err := m.Deconvolve(y, h, out, scratch(func() (int, error) { return m.DeconvolveScratchLen(len(y)) }))
 			return result{vals: flatDD(out), err: err, factor: f}
 		}, want: func(r row) []float64 { // the fixture has the high parts only
 			e := list(r.Value)
@@ -265,7 +265,7 @@ func TestCgoAndPureGoAgreeOnEveryFixtureRow(t *testing.T) {
 			count++
 			g, c := s.run(goImpl, r), s.run(cImpl, r)
 			if r.Error != "" {
-				spec := strings.Replace(r.Error, "invalid_input", "invalid_input", 1)
+				spec := r.Error
 				if !strings.HasPrefix(kindName(g.err), strings.SplitN(spec, ":", 2)[0]) || kindName(g.err) != kindName(c.err) {
 					t.Errorf("%s %v: go error %v, cgo error %v, want %s", s.function, r.Args, g.err, c.err, r.Error)
 				}
@@ -374,7 +374,7 @@ func TestUncertaintyFunctionsAgree(t *testing.T) {
 			var vars [2][]float64
 			for i, m := range []impl{goImpl, cImpl} {
 				out, v := make([]xp.ComplexDouble, n), make([]xp.ComplexVariance, n)
-				if err := m.FftU(x, d, sd, out, v, scratch(0, func() (int, error) { return m.FftScratchLen(n) })); err != nil {
+				if err := m.FftU(x, d, sd, out, v, scratch(func() (int, error) { return m.FftScratchLen(n) })); err != nil {
 					t.Fatalf("fft_u n=%d impl %d: %v", n, i, err)
 				}
 				vals[i], vars[i] = flatCx(out), varsFlat(v)
@@ -385,7 +385,7 @@ func TestUncertaintyFunctionsAgree(t *testing.T) {
 		var vals, vars [2][]float64
 		for i, m := range []impl{goImpl, cImpl} {
 			out, v := make([]xp.ComplexDouble, n/2+1), make([]xp.ComplexVariance, n/2+1)
-			if err := m.RfftU(rx, sd, out, v, scratch(0, func() (int, error) { return m.FftScratchLen(n) })); err != nil {
+			if err := m.RfftU(rx, sd, out, v, scratch(func() (int, error) { return m.FftScratchLen(n) })); err != nil {
 				t.Fatalf("rfft_u n=%d impl %d: %v", n, i, err)
 			}
 			vals[i], vars[i] = flatCx(out), varsFlat(v)
@@ -394,17 +394,26 @@ func TestUncertaintyFunctionsAgree(t *testing.T) {
 		near(t, "rfft_u variance", vars[0], vars[1], 1e-9)
 		for i, m := range []impl{goImpl, cImpl} {
 			out, v := make([]xp.ComplexDouble, n+3), make([]xp.ComplexVariance, n+3)
-			if err := m.CztU(x, 0.125, 0.0625, sd, out, v, scratch(0, func() (int, error) { return m.CztScratchLen(n, n+3) })); err != nil {
+			if err := m.CztU(x, 0.125, 0.0625, sd, out, v, scratch(func() (int, error) { return m.CztScratchLen(n, n+3) })); err != nil {
 				t.Fatalf("czt_u n=%d impl %d: %v", n, i, err)
 			}
 			vals[i], vars[i] = flatCx(out), varsFlat(v)
 		}
 		near(t, "czt_u value", vals[0], vals[1], 1e-25)
 		near(t, "czt_u variance", vars[0], vars[1], 1e-9)
+		uncertaintyProducts(t, &r, n, rx)
+	}
+}
+
+// uncertaintyProducts compares convolve_u and deconvolve_u of both implementations.
+func uncertaintyProducts(t *testing.T, r *rng, n int, rx []xp.DoubleDouble) {
+	t.Helper()
+	var vals, vars [2][]float64
+	{
 		sa, sb := r.positive(n), r.positive(n+2)
 		for i, m := range []impl{goImpl, cImpl} {
 			out, v := make([]xp.DoubleDouble, 2*n+1), make([]float64, 2*n+1)
-			if err := m.ConvolveU(rx, r2(rx, n+2), sa, sb, out, v, scratch(0, func() (int, error) { return m.ConvolveScratchLen(n, n+2) })); err != nil {
+			if err := m.ConvolveU(rx, r2(rx, n+2), sa, sb, out, v, scratch(func() (int, error) { return m.ConvolveScratchLen(n, n+2) })); err != nil {
 				t.Fatalf("convolve_u n=%d impl %d: %v", n, i, err)
 			}
 			vals[i], vars[i] = flatDD(out), v
@@ -417,10 +426,11 @@ func TestUncertaintyFunctionsAgree(t *testing.T) {
 		}
 		h[0] = xp.FromFloat64(float64(8 * n))
 		var f [2]float64
+		sdy := r.positive(1)
 		for i, m := range []impl{goImpl, cImpl} {
 			out, v := make([]xp.DoubleDouble, n), make([]float64, n)
 			var err error
-			f[i], err = m.DeconvolveU(rx, h, r.positive(1), out, v, scratch(0, func() (int, error) { return m.DeconvolveScratchLen(n) }))
+			f[i], err = m.DeconvolveU(rx, h, sdy, out, v, scratch(func() (int, error) { return m.DeconvolveScratchLen(n) }))
 			if err != nil {
 				t.Fatalf("deconvolve_u n=%d impl %d: %v", n, i, err)
 			}
@@ -450,7 +460,7 @@ func TestIrfftRoundTripAgrees(t *testing.T) {
 		var back [2][]float64
 		for i, m := range []impl{goImpl, cImpl} {
 			sp := make([]xp.ComplexDouble, n/2+1)
-			sc := scratch(0, func() (int, error) { return m.FftScratchLen(n) })
+			sc := scratch(func() (int, error) { return m.FftScratchLen(n) })
 			if err := m.Rfft(x, sp, sc); err != nil {
 				t.Fatalf("rfft n=%d: %v", n, err)
 			}
@@ -502,62 +512,62 @@ func TestInvalidInputGivesTheSameErrorTypeAndName(t *testing.T) {
 		run  func(m impl) error
 	}{
 		{"fft nil x", "x", func(m impl) error {
-			return m.Fft(nil, xp.DirectionForward, make([]xp.ComplexDouble, 4), scratch(0, func() (int, error) { return m.FftScratchLen(4) }))
+			return m.Fft(nil, xp.DirectionForward, make([]xp.ComplexDouble, 4), scratch(func() (int, error) { return m.FftScratchLen(4) }))
 		}},
 		{"fft nan x", "x", func(m impl) error {
-			return m.Fft(nanX, xp.DirectionForward, make([]xp.ComplexDouble, 4), scratch(0, func() (int, error) { return m.FftScratchLen(4) }))
+			return m.Fft(nanX, xp.DirectionForward, make([]xp.ComplexDouble, 4), scratch(func() (int, error) { return m.FftScratchLen(4) }))
 		}},
 		{"fft short out", "out", func(m impl) error {
-			return m.Fft(x, xp.DirectionForward, make([]xp.ComplexDouble, 3), scratch(0, func() (int, error) { return m.FftScratchLen(4) }))
+			return m.Fft(x, xp.DirectionForward, make([]xp.ComplexDouble, 3), scratch(func() (int, error) { return m.FftScratchLen(4) }))
 		}},
 		{"fft short scratch", "scratch", func(m impl) error {
-			sc := scratch(0, func() (int, error) { return m.FftScratchLen(4) })
+			sc := scratch(func() (int, error) { return m.FftScratchLen(4) })
 			return m.Fft(x, xp.DirectionForward, make([]xp.ComplexDouble, 4), sc[:len(sc)-1])
 		}},
 		{"rfft short out", "out", func(m impl) error {
-			return m.Rfft(rx, make([]xp.ComplexDouble, 2), scratch(0, func() (int, error) { return m.FftScratchLen(4) }))
+			return m.Rfft(rx, make([]xp.ComplexDouble, 2), scratch(func() (int, error) { return m.FftScratchLen(4) }))
 		}},
 		{"irfft nil x", "x", func(m impl) error {
-			return m.Irfft(nil, make([]xp.DoubleDouble, 4), scratch(0, func() (int, error) { return m.FftScratchLen(4) }))
+			return m.Irfft(nil, make([]xp.DoubleDouble, 4), scratch(func() (int, error) { return m.FftScratchLen(4) }))
 		}},
 		{"convolve nil a", "a", func(m impl) error {
-			return m.Convolve(nil, b, make([]xp.DoubleDouble, 3), scratch(0, func() (int, error) { return m.ConvolveScratchLen(3, 4) }))
+			return m.Convolve(nil, b, make([]xp.DoubleDouble, 3), scratch(func() (int, error) { return m.ConvolveScratchLen(3, 4) }))
 		}},
 		{"convolve nan b", "b", func(m impl) error {
-			return m.Convolve(a, []xp.DoubleDouble{nan}, make([]xp.DoubleDouble, 3), scratch(0, func() (int, error) { return m.ConvolveScratchLen(3, 1) }))
+			return m.Convolve(a, []xp.DoubleDouble{nan}, make([]xp.DoubleDouble, 3), scratch(func() (int, error) { return m.ConvolveScratchLen(3, 1) }))
 		}},
 		{"convolve short out", "out", func(m impl) error {
-			return m.Convolve(a, b, make([]xp.DoubleDouble, 5), scratch(0, func() (int, error) { return m.ConvolveScratchLen(3, 4) }))
+			return m.Convolve(a, b, make([]xp.DoubleDouble, 5), scratch(func() (int, error) { return m.ConvolveScratchLen(3, 4) }))
 		}},
 		{"convolve short scratch", "scratch", func(m impl) error {
-			sc := scratch(0, func() (int, error) { return m.ConvolveScratchLen(3, 4) })
+			sc := scratch(func() (int, error) { return m.ConvolveScratchLen(3, 4) })
 			return m.Convolve(a, b, make([]xp.DoubleDouble, 6), sc[:len(sc)-1])
 		}},
 		{"czt infinite start", "start", func(m impl) error {
-			return m.Czt(x, math.Inf(1), 0.1, make([]xp.ComplexDouble, 4), scratch(0, func() (int, error) { return m.CztScratchLen(4, 4) }))
+			return m.Czt(x, math.Inf(1), 0.1, make([]xp.ComplexDouble, 4), scratch(func() (int, error) { return m.CztScratchLen(4, 4) }))
 		}},
 		{"czt nan step", "step", func(m impl) error {
-			return m.Czt(x, 0, math.NaN(), make([]xp.ComplexDouble, 4), scratch(0, func() (int, error) { return m.CztScratchLen(4, 4) }))
+			return m.Czt(x, 0, math.NaN(), make([]xp.ComplexDouble, 4), scratch(func() (int, error) { return m.CztScratchLen(4, 4) }))
 		}},
 		{"czt nil out", "out", func(m impl) error {
-			return m.Czt(x, 0, 0.1, nil, scratch(0, func() (int, error) { return m.CztScratchLen(4, 4) }))
+			return m.Czt(x, 0, 0.1, nil, scratch(func() (int, error) { return m.CztScratchLen(4, 4) }))
 		}},
 		{"deconvolve zero kernel", "h", func(m impl) error {
-			_, err := m.Deconvolve(b, zeros, make([]xp.DoubleDouble, 4), scratch(0, func() (int, error) { return m.DeconvolveScratchLen(4) }))
+			_, err := m.Deconvolve(b, zeros, make([]xp.DoubleDouble, 4), scratch(func() (int, error) { return m.DeconvolveScratchLen(4) }))
 			return err
 		}},
 		{"deconvolve short h", "h", func(m impl) error {
-			_, err := m.Deconvolve(b, b[:3], make([]xp.DoubleDouble, 4), scratch(0, func() (int, error) { return m.DeconvolveScratchLen(4) }))
+			_, err := m.Deconvolve(b, b[:3], make([]xp.DoubleDouble, 4), scratch(func() (int, error) { return m.DeconvolveScratchLen(4) }))
 			return err
 		}},
 		{"fft_u bad std_dev", "std_dev", func(m impl) error {
-			return m.FftU(x, xp.DirectionForward, [][2]float64{{1, 1}, {1, 1}}, make([]xp.ComplexDouble, 4), make([]xp.ComplexVariance, 4), scratch(0, func() (int, error) { return m.FftScratchLen(4) }))
+			return m.FftU(x, xp.DirectionForward, [][2]float64{{1, 1}, {1, 1}}, make([]xp.ComplexDouble, 4), make([]xp.ComplexVariance, 4), scratch(func() (int, error) { return m.FftScratchLen(4) }))
 		}},
 		{"convolve_u negative std_dev_a", "std_dev_a", func(m impl) error {
-			return m.ConvolveU(a, b, []float64{-1}, []float64{1}, make([]xp.DoubleDouble, 6), make([]float64, 6), scratch(0, func() (int, error) { return m.ConvolveScratchLen(3, 4) }))
+			return m.ConvolveU(a, b, []float64{-1}, []float64{1}, make([]xp.DoubleDouble, 6), make([]float64, 6), scratch(func() (int, error) { return m.ConvolveScratchLen(3, 4) }))
 		}},
 		{"deconvolve_u wrong std_dev", "std_dev", func(m impl) error {
-			_, err := m.DeconvolveU(b, b, []float64{1, 1}, make([]xp.DoubleDouble, 4), make([]float64, 4), scratch(0, func() (int, error) { return m.DeconvolveScratchLen(4) }))
+			_, err := m.DeconvolveU(b, b, []float64{1, 1}, make([]xp.DoubleDouble, 4), make([]float64, 4), scratch(func() (int, error) { return m.DeconvolveScratchLen(4) }))
 			return err
 		}},
 		{"unit zero n", "n", func(m impl) error { _, err := m.Unit(1, 0); return err }},
@@ -590,7 +600,7 @@ func TestConcurrentCallsKeepTheirOwnValueOrError(t *testing.T) {
 		n := g + 3
 		x := r.cx(n)
 		out := make([]xp.ComplexDouble, n)
-		sc := scratch(0, func() (int, error) { return FftScratchLen(n) })
+		sc := scratch(func() (int, error) { return FftScratchLen(n) })
 		if err := Fft(x, xp.DirectionForward, out, sc); err != nil {
 			t.Fatal(err)
 		}
@@ -607,19 +617,19 @@ func TestConcurrentCallsKeepTheirOwnValueOrError(t *testing.T) {
 				switch g % 4 {
 				case 0, 2: // a valid call
 					out := make([]xp.ComplexDouble, j.n)
-					sc := scratch(0, func() (int, error) { return FftScratchLen(j.n) })
+					sc := scratch(func() (int, error) { return FftScratchLen(j.n) })
 					if err := Fft(j.x, xp.DirectionForward, out, sc); err != nil || !sameBits(flatCx(out), j.want) {
 						t.Errorf("goroutine %d: error %v or a value of another call", g, err)
 						return
 					}
 				case 1: // an invalid call: no a
-					err := Convolve(nil, b, make([]xp.DoubleDouble, j.n), scratch(0, func() (int, error) { return ConvolveScratchLen(j.n, j.n) }))
+					err := Convolve(nil, b, make([]xp.DoubleDouble, j.n), scratch(func() (int, error) { return ConvolveScratchLen(j.n, j.n) }))
 					if kindName(err) != "invalid_input:a" {
 						t.Errorf("goroutine %d: got %v", g, err)
 						return
 					}
 				default: // an invalid call: out too short for its own length
-					err := Convolve(a, b, make([]xp.DoubleDouble, j.n), scratch(0, func() (int, error) { return ConvolveScratchLen(j.n, j.n) }))
+					err := Convolve(a, b, make([]xp.DoubleDouble, j.n), scratch(func() (int, error) { return ConvolveScratchLen(j.n, j.n) }))
 					if kindName(err) != "length:out" {
 						t.Errorf("goroutine %d: got %v", g, err)
 						return

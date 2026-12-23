@@ -89,7 +89,7 @@ func cp[T any, C any](s []T) *C {
 	if len(s) == 0 {
 		return nil
 	}
-	return (*C)(unsafe.Pointer(&s[0])) //nolint:gosec // the Go and C layouts are equal (checked at build time)
+	return (*C)(unsafe.Pointer(&s[0]))
 }
 
 // cn gives the length of a list as a C size.
@@ -127,7 +127,7 @@ func length(f func(out *C.size_t, d *cDetail) C.int32_t, function string) (int, 
 func Unit(k, n uint64) (xp.ComplexDouble, error) {
 	var out cComplex
 	err := call(func(d *cDetail) C.int32_t { return C.rm_xprecfft_unit(C.uint64_t(k), C.uint64_t(n), &out, d) })
-	return *(*xp.ComplexDouble)(unsafe.Pointer(&out)), err //nolint:gosec // equal layouts
+	return *(*xp.ComplexDouble)(unsafe.Pointer(&out)), err
 }
 
 // FftScratchLen gives the scratch length of Fft, Rfft and Irfft for n samples (the Rust fft_scratch_len, with the C items).
