@@ -17,6 +17,7 @@ func ExampleUnit() {
 	fmt.Printf("cos = %.10g\n", p.Re.Hi())
 	fmt.Printf("sin = %.10g\n", p.Im.Hi())
 	// docs:end
+
 	// Output:
 	// cos = 1
 	// sin = 0
@@ -43,6 +44,7 @@ func Example_errors() {
 		fmt.Printf("reason = %s\n", bad.Reason)
 	}
 	// docs:end
+
 	// Output:
 	// true
 	// name = n

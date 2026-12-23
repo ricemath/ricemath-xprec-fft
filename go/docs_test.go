@@ -63,7 +63,7 @@ func goBlocks(doc string) []string {
 			blocks = append(blocks, strings.Join(cur, "\n"))
 			in = false
 		case in:
-			cur = append(cur, line)
+			cur = append(cur, strings.TrimLeft(line, "\t "))
 		}
 	}
 	return blocks
