@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>RiceMath.XprecFft</AssemblyName>
+    <RootNamespace>RiceMath.XprecFft</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Description>Fourier transforms, convolution and deconvolution with about 32 decimal digits.</Description>
+  </PropertyGroup>
+</Project>

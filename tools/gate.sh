@@ -111,6 +111,13 @@ JAVA_POM
     -cp target/java-jar/xprec-fft.jar:target/java-jar/test ReplayTest
   env -u RICEMATH_XPREC_FFT_LIB java --enable-native-access=ALL-UNNAMED -cp target/java-jar/xprec-fft.jar:target/java-jar/test PlatformTest
 fi
+step "C# package: build with no package source, format check, tests"
+command -v dotnet >/dev/null 2>&1 || { echo "ERROR: dotnet is required"; exit 1; }
+RICEMATH_XPREC_FFT_LIB="$PWD/target/release/$PY_LIBRARY"; export RICEMATH_XPREC_FFT_LIB
+dotnet build csharp/tests/RiceMath.XprecFft.Tests.csproj --configuration Release --nologo
+dotnet format csharp/tests/RiceMath.XprecFft.Tests.csproj --verify-no-changes --no-restore
+dotnet target/csharp/bin/RiceMath.XprecFft.Tests/Release/net10.0/RiceMath.XprecFft.Tests.dll
+unset RICEMATH_XPREC_FFT_LIB
 step "Fortran package: C declarations, fixtures, uncertainty and errors"
 command -v gfortran >/dev/null 2>&1 || { echo "ERROR: gfortran is required"; exit 1; }
 command -v fpm >/dev/null 2>&1 || { echo "ERROR: fpm is required"; exit 1; }
