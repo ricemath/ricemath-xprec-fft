@@ -1,0 +1,35 @@
+version: "2"
+linters:
+  default: none
+  enable:
+    - errcheck
+    - govet
+    - staticcheck
+    - unused
+    - gosec
+    - revive
+    - gocritic
+    - gocyclo
+    - funlen
+    - errorlint
+    - exhaustive
+    - nilerr
+    - prealloc
+    - misspell
+    - unparam
+    - nolintlint
+  settings:
+    gocyclo:
+      min-complexity: 20
+    funlen:
+      lines: 80
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+formatters:
+  enable:
+    - gofumpt
+    - goimports
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
