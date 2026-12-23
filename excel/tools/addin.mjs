@@ -25,8 +25,11 @@ function fail(message) {
 export function buildMetadata(base = excel) {
   const srcDir = join(base, "src");
   const functions = [];
-  const pattern = /\/\*\*((?:(?!\*\/)[\s\S])*)\*\/\s*export function (\w+)\(([\s\S]*?)\)\s*:\s*([^{]+?)\s*\{/g;
-  for (const file of readdirSync(srcDir).filter((f) => f.endsWith(".ts")).sort()) {
+  const pattern =
+    /\/\*\*((?:(?!\*\/)[\s\S])*)\*\/\s*export function (\w+)\(([\s\S]*?)\)\s*:\s*([^{]+?)\s*\{/g;
+  for (const file of readdirSync(srcDir)
+    .filter((f) => f.endsWith(".ts"))
+    .sort()) {
     const text = readFileSync(join(srcDir, file), "utf8");
     for (const m of text.matchAll(pattern)) {
       const lines = m[1].split("\n").map((l) => l.replace(/^\s*\*? ?/, "").trimEnd());
@@ -45,7 +48,10 @@ export function buildMetadata(base = excel) {
         if (r?.[1] !== undefined) returns = r[1].trim();
       }
       const parameters = [];
-      const decls = m[3].split(",").map((s) => s.trim()).filter((s) => s !== "");
+      const decls = m[3]
+        .split(",")
+        .map((s) => s.trim())
+        .filter((s) => s !== "");
       for (const decl of decls) {
         const [name, type = ""] = decl.split(/\s*:\s*/);
         const doc = docs.get(name);
@@ -96,7 +102,12 @@ function functionsJson(check, base = excel) {
   const b = want.split("\n");
   let i = 0;
   while (i < a.length && i < b.length && a[i] === b[i]) i += 1;
-  const ids = [...b.slice(0, i + 1).join("\n").matchAll(/"id": "(\w+)"/g)];
+  const ids = [
+    ...b
+      .slice(0, i + 1)
+      .join("\n")
+      .matchAll(/"id": "(\w+)"/g),
+  ];
   const fn = ids.at(-1)?.[1];
   fail(
     "functions.json differs at line " +
@@ -180,7 +191,8 @@ function build(out) {
 
 const [command, arg, dir] = process.argv.slice(2);
 if (process.argv[1] !== undefined && resolve(process.argv[1]) === import.meta.filename) {
-  if (command === "functions-json") functionsJson(arg === "--check", dir === undefined ? excel : resolve(dir));
+  if (command === "functions-json")
+    functionsJson(arg === "--check", dir === undefined ? excel : resolve(dir));
   else if (command === "check-manifest") checkManifest();
   else if (command === "build") build(arg);
   else fail("usage: functions-json [--check] | check-manifest | build <out>");

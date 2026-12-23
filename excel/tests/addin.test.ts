@@ -40,11 +40,15 @@ await test("a changed @param makes --check fail and name the function", (): void
 await test("the manifest passes and a wrong namespace or resource fails", async (): Promise<void> => {
   assert.equal(run(["check-manifest"]).status, 0);
   const { manifestFaults } = (await import(tool)) as {
-    manifestFaults(xml: string, version: string): string[];
+    manifestFaults: (xml: string, version: string) => string[];
   };
   const xml = readFileSync(join(excel, "manifest.xml"), "utf8");
   assert.deepEqual(manifestFaults(xml, "0.1.0"), []);
-  const ns = manifestFaults(xml.replace('DefaultValue="XPRECFFT" />\n      </bt:ShortStrings>', 'DefaultValue="OTHER" />\n      </bt:ShortStrings>'), "0.1.0");
+  const other = xml.replace(
+    'id="Functions.Namespace" DefaultValue="XPRECFFT"',
+    'id="Functions.Namespace" DefaultValue="OTHER"',
+  );
+  const ns = manifestFaults(other, "0.1.0");
   assert.ok(ns.some((f) => f.includes("namespace")));
   const res = manifestFaults(xml.replace("functions.json", "missing.json"), "0.1.0");
   assert.ok(res.some((f) => f.includes("missing.json")));
