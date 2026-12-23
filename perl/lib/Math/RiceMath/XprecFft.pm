@@ -194,10 +194,11 @@ sub _build_call {
     for my $i ( 0 .. $#{$kinds} ) {
         my $kind = $kinds->[$i];
         if ( exists $packed->{$i} ) {
-            my ( $buffer, $count ) = @{ $packed->{$i} };
+            my $buffer = \$packed->{$i}[0];
+            my $count  = $packed->{$i}[1];
             push @buffers, $buffer;
-            push @types,   'opaque',             'size_t';
-            push @values,  _pointer( \$buffer ), $count;
+            push @types,   'opaque',           'size_t';
+            push @values,  _pointer($buffer), $count;
         }
         elsif ( exists $SCALAR_TYPE{$kind} ) {
             push @types,  $SCALAR_TYPE{$kind};
@@ -209,11 +210,11 @@ sub _build_call {
                 $length = _default_length( $kind, $out_mode, $scratch_mode, $lists, $out_len );
             }
             $out_len = $length if $kind =~ /^ [cd] out $/x;
-            my $buffer = "\0" x ( $length * $ITEM_BYTES{$kind} );
+            my $buffer = \( "\0" x ( $length * $ITEM_BYTES{$kind} ) );
             $outputs{$i} = $buffer;
             push @buffers, $buffer;
-            push @types,   'opaque',             'size_t';
-            push @values,  _pointer( \$buffer ), $length;
+            push @types,   'opaque',           'size_t';
+            push @values,  _pointer($buffer), $length;
         }
     }
     return ( \@types, \@values, \%outputs, \@buffers );
@@ -241,7 +242,7 @@ sub _call {
     my $code
         = Math::RiceMath::XprecFft::FFI::function( "rm_xprecfft_$c_name", @{$types}, 'detail_t' );
     Math::RiceMath::XprecFft::FFI::check_status( $code->( @{$values}, $detail ), $detail );
-    my @out = map { $UNPACK{ $kinds->[$_] }->( $outputs->{$_} ) }
+    my @out = map { $UNPACK{ $kinds->[$_] }->( ${ $outputs->{$_} } ) }
         grep { exists $outputs->{$_} && exists $UNPACK{ $kinds->[$_] } } 0 .. $#{$kinds};
     return ( @out, _extra_value( $extra, $result ) );
 }
@@ -251,13 +252,13 @@ sub _extra_output {
     my ($extra) = @_;
     return ( undef,                                        [] )            if !defined $extra;
     return ( Math::RiceMath::XprecFft::FFI::new_complex(), ['complex_t'] ) if $extra eq 'cres';
-    return ( "\0" x 8,                                     ['opaque'] );
+    return ( \( "\0" x 8 ),                                ['opaque'] );
 }
 
 sub _extra_argument {
     my ( $extra, $result ) = @_;
     return () if !defined $extra;
-    return $extra eq 'cres' ? $result : _pointer( \$result );
+    return $extra eq 'cres' ? $result : _pointer($result);
 }
 
 sub _extra_value {
@@ -269,7 +270,7 @@ sub _extra_value {
             im => { hi => $result->im_hi, lo => $result->im_lo },
         };
     }
-    return ( $extra eq 'usz' ? unpack( 'Q<', $result ) : unpack( 'd<', $result ) );
+    return ( $extra eq 'usz' ? unpack( 'Q<', ${$result} ) : unpack( 'd<', ${$result} ) );
 }
 
 for my $row (@TABLE) {
