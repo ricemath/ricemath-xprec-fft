@@ -266,11 +266,13 @@ def vector_wrapper(spec: dict) -> str:
     names = ", ".join(p for p, _k in spec["ins"])
     outs = ", ".join(p for p, _k in spec["outs"])
     head = f"[{outs}]" if len(spec["outs"]) > 1 else outs
+    full = f"[{outs}, err]"
     lines = [
-        f"function {head} = {name}({names})",
+        f"function {full} = {name}({names})",
         f"% {name.upper()}  {DOCS.get(name, 'Call the C function ' + PREFIX + name + '.')}",
         "%",
         f"%   {head} = ricemath.xprecfft.{name}({names})",
+        f"%   {full} = ricemath.xprecfft.{name}({names})",
         "%",
         "% Inputs:",
     ]
@@ -288,12 +290,14 @@ def vector_wrapper(spec: dict) -> str:
     for pname, kind in spec["outs"]:
         lines.append(f"%   {pname} - {OUT_TEXT[kind]}.")
     lines += [
+        "%   err - only in the form with one more output: [] on success, else a struct",
+        "%     with status, kind_name, message and the set detail fields.",
         "% Errors:",
         "%   ricemath:xprecfft:<kind> with the detail text of the C library, where kind is",
         "%   invalid_input, length, overflow, null_pointer or internal.",
         "%",
         f"% {COPYRIGHT}",
-        f"{head} = ricemath_xprecfft_call('{name}'{', ' if names else ''}{names});",
+        f"{full} = ricemath_xprecfft_call([nargout, {len(spec['outs'])}], '{name}'{', ' if names else ''}{names});",
         "end",
     ]
     return indent(lines)
@@ -320,10 +324,11 @@ def wrapper(structs: dict, name: str, params: list, out_type: str) -> str:
     """Return the text of one MATLAB wrapper."""
     names = ", ".join(p[2] for p in params)
     lines = [
-        f"function out = {name}({names})",
+        f"function [out, err] = {name}({names})",
         f"% {name.upper()}  {DOCS.get(name, 'Call the C function ' + PREFIX + name + '.')}",
         "%",
         f"%   out = ricemath.xprecfft.{name}({names})",
+        f"%   [out, err] = ricemath.xprecfft.{name}({names})",
         "%",
         "% Inputs:",
     ]
@@ -343,12 +348,14 @@ def wrapper(structs: dict, name: str, params: list, out_type: str) -> str:
             f"%   out - {describe(structs, out_type)}; each field has the input shape."
         )
     lines += [
+        "%   err - only in the form with two outputs: [] on success, else a struct",
+        "%     with status, kind_name, message and the set detail fields.",
         "% Errors:",
         "%   ricemath:xprecfft:<kind> with the detail text of the C library, where kind is",
         "%   invalid_input, length, overflow, null_pointer or internal.",
         "%",
         f"% {COPYRIGHT}",
-        f"out = ricemath_xprecfft_call('{name}'{', ' if names else ''}{names});",
+        f"[out, err] = ricemath_xprecfft_call([nargout, 1], '{name}'{', ' if names else ''}{names});",
         "end",
     ]
     return indent(lines)
