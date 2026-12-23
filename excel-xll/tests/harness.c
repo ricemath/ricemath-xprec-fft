@@ -104,15 +104,17 @@ int MdCallBack12(int fn, int count, XLOPER12 **args, XLOPER12 *res)
     return 1;
 }
 
-typedef XLOPER12 *(*udf_fn)();
+typedef XLOPER12 *(*unit_udf)(double, double);
+typedef XLOPER12 *(*size_udf)(double);
+typedef XLOPER12 *(*fft_udf)(XLOPER12 *, double, double, double);
+typedef XLOPER12 *(*rfft_udf)(XLOPER12 *, double, double);
 
-static void *find_udf(HMODULE xll, const char *name)
-{
-    FARPROC p = GetProcAddress(xll, name);
-    void *out = NULL;
-    memcpy(&out, &p, sizeof out);
-    return out;
-}
+/* Copies the address of an exported function into a typed function pointer. */
+#define LOAD(var, name)                               \
+    do {                                              \
+        const FARPROC p_ = GetProcAddress(xll, name); \
+        memcpy(&(var), &p_, sizeof(var));             \
+    } while (0)
 
 static uint64_t bits(double v)
 {
@@ -179,7 +181,8 @@ static void check_registration(void)
 
 static void check_unit(HMODULE xll)
 {
-    udf_fn f = (udf_fn)find_udf(xll, "xll_unit");
+    unit_udf f = NULL;
+    LOAD(f, "xll_unit");
     rm_xprecfft_complex z;
     rm_xprecfft_detail d;
     memset(&d, 0, sizeof d);
@@ -200,7 +203,8 @@ static void check_unit(HMODULE xll)
 
 static size_t check_scratch(HMODULE xll)
 {
-    udf_fn f = (udf_fn)find_udf(xll, "xll_fft_scratch_len");
+    size_udf f = NULL;
+    LOAD(f, "xll_fft_scratch_len");
     size_t want = 0;
     rm_xprecfft_detail d;
     memset(&d, 0, sizeof d);
@@ -217,7 +221,8 @@ static size_t check_scratch(HMODULE xll)
 
 static void check_fft(HMODULE xll, size_t scratch)
 {
-    udf_fn f = (udf_fn)find_udf(xll, "xll_fft");
+    fft_udf f = NULL;
+    LOAD(f, "xll_fft");
     const double v[8] = {1.0, 0.5, 2.0, -1.0, 3.0, 0.25, 4.0, 2.0};
     XLOPER12 cells[8];
     XLOPER12 x;
@@ -261,7 +266,8 @@ static void check_fft(HMODULE xll, size_t scratch)
 
 static void check_rfft(HMODULE xll, size_t scratch)
 {
-    udf_fn f = (udf_fn)find_udf(xll, "xll_rfft");
+    rfft_udf f = NULL;
+    LOAD(f, "xll_rfft");
     const double v[4] = {1.0, 2.0, 3.0, 4.5};
     XLOPER12 cells[4];
     XLOPER12 x;
