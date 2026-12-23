@@ -183,7 +183,9 @@ pub(crate) fn fill_roots(tw: &mut [ComplexDouble]) {
         *slot = ComplexDouble { re: c, im: s };
     }
     // The other roots read only the first eighth, which the loop above has filled.
-    for k in (e + 1)..len {
+    let (first, rest) = tw.split_at_mut(e + 1);
+    for (j, slot) in rest.iter_mut().enumerate() {
+        let k = e + 1 + j;
         let octant = k / e;
         let r = k % e;
         let (b, negative) = if octant % 2 == 0 {
@@ -191,13 +193,17 @@ pub(crate) fn fill_roots(tw: &mut [ComplexDouble]) {
         } else {
             (e - r, true)
         };
-        let p = tw[b];
+        let Some(&p) = first.get(b) else {
+            continue;
+        };
         let s = if negative { -p.im } else { p.im };
-        tw[k] = place(if negative { octant + 1 } else { octant }, p.re, s);
+        *slot = place(if negative { octant + 1 } else { octant }, p.re, s);
     }
     // The root at k = e is the one of the first octant boundary; it is written last.
-    let p = tw[e];
-    tw[e] = place(2, p.re, -p.im);
+    if let Some(last) = first.last_mut() {
+        let p = *last;
+        *last = place(2, p.re, -p.im);
+    }
 }
 
 #[cfg(test)]

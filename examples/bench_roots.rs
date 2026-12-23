@@ -1,6 +1,7 @@
 //! Times the forward transform of 4,096 points. Run with `cargo run --release --example bench_roots`.
 
 use ricemath_xprec_fft::{ComplexDouble, Direction, DoubleDouble, fft, fft_scratch_len};
+use std::io::Write;
 use std::time::Instant;
 
 fn main() {
@@ -11,8 +12,9 @@ fn main() {
     };
     let mut x = vec![zero; n];
     for (j, v) in x.iter_mut().enumerate() {
-        v.re = DoubleDouble::from((j % 17) as f64 - 8.0);
-        v.im = DoubleDouble::from((j % 5) as f64);
+        let j = u32::try_from(j).unwrap_or(0);
+        v.re = DoubleDouble::from(f64::from(j % 17) - 8.0);
+        v.im = DoubleDouble::from(f64::from(j % 5));
     }
     let mut out = vec![zero; n];
     let Ok(len) = fft_scratch_len(n) else {
@@ -27,7 +29,8 @@ fn main() {
         }
     }
     let per = start.elapsed().as_secs_f64() / f64::from(rounds);
-    println!(
+    let _ = writeln!(
+        std::io::stdout(),
         "fft n = {n}: {:.3} ms per call over {rounds} calls",
         per * 1e3
     );
