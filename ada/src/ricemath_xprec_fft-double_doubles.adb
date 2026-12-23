@@ -6,6 +6,11 @@ is
 
    package Fl is new Ricemath_Xprec_Fft.Floats (Real);
 
+   function Two_Sum (A, B : Real) return Double_Double;
+   function Quick_Two_Sum (A, B : Real) return Double_Double;
+   function Two_Product (A, B : Real) return Double_Double;
+   --  The error-free transforms of the Rust file.
+
    function Two_Sum (A, B : Real) return Double_Double is
       Hi   : constant Real := A + B;
       Part : constant Real := Hi - A;
