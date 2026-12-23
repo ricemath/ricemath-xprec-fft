@@ -3,19 +3,21 @@ with AUnit.Assertions;
 with AUnit.Reporter.Text;
 with AUnit.Run;
 with AUnit.Test_Cases;
-with AUnit.Test_Cases.Registration;
 with AUnit.Test_Suites;
 with Ricemath_Xprec_Fft; use Ricemath_Xprec_Fft;
 with Ricemath_Xprec_Fft.Types;
 
 procedure Test_Runner is
    use AUnit.Assertions;
+   package Reg renames AUnit.Test_Cases.Registration;
 
    package F is new Ricemath_Xprec_Fft.Types (Float);
    package L is new Ricemath_Xprec_Fft.Types (Long_Float);
 
    Cargo_Version : constant String := "0.0.0";
    --  The version of Cargo.toml.
+
+   function Equal (A, B : String) return Boolean is (A = B);
 
    type Basics is new AUnit.Test_Cases.Test_Case with null record;
    overriding procedure Register_Tests (T : in out Basics);
@@ -27,7 +29,7 @@ procedure Test_Runner is
    procedure Test_Version (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
    begin
-      Assert (Cargo_Version = Version, "Version equals Cargo.toml");
+      Assert (Equal (Cargo_Version, Version),"Version equals Cargo.toml");
    end Test_Version;
 
    procedure Test_Texts (T : in out AUnit.Test_Cases.Test_Case'Class);
@@ -61,9 +63,9 @@ procedure Test_Runner is
 
    overriding procedure Register_Tests (T : in out Basics) is
    begin
-      AUnit.Test_Cases.Registration.Register_Routine (T, Test_Version'Unrestricted_Access, "Version");
-      AUnit.Test_Cases.Registration.Register_Routine (T, Test_Texts'Unrestricted_Access, "Error texts");
-      AUnit.Test_Cases.Registration.Register_Routine (T, Test_Constants'Unrestricted_Access, "Constants");
+      Reg.Register_Routine (T, Test_Version'Unrestricted_Access, "Version");
+      Reg.Register_Routine (T, Test_Texts'Unrestricted_Access, "Error texts");
+      Reg.Register_Routine (T, Test_Constants'Unrestricted_Access, "Constants");
    end Register_Tests;
 
    Case_1 : aliased Basics;

@@ -392,4 +392,32 @@ if have_go "Go cross builds"; then
 fi
 echo "Go steps: $((SECONDS - GO_SECONDS)) s"
 
+[ -d "$HOME/.local/opt/gnatcheck/gate-bin" ] && export PATH="$PATH:$HOME/.local/opt/gnatcheck/gate-bin"
+ADA_SECONDS=$SECONDS
+for tool in gnat gprbuild gnatformat gnatcheck gnatprove; do
+  command -v "$tool" >/dev/null 2>&1 || { echo "FAIL: required tool $tool is not installed"; exit 1; }
+done
+gprls -P aunit >/dev/null 2>&1 || { echo "FAIL: required tool AUnit is not installed"; exit 1; }
+ADA_BUILD="$PWD/target/ada"
+
+step "Ada: build with warnings as errors (ada/)"
+gprbuild -q -P ada/ricemath_xprec_fft.gpr "-XXPREC_BUILD_DIR=$ADA_BUILD"
+
+step "Ada: gnatformat --check"
+gnatformat --check -P ada/ricemath_xprec_fft.gpr "-XXPREC_BUILD_DIR=$ADA_BUILD"
+
+step "Ada: gnatcheck (ada/gnatcheck.rules)"
+gnatcheck -q -P ada/ricemath_xprec_fft.gpr "-XXPREC_BUILD_DIR=$ADA_BUILD" -rules -from=ada/gnatcheck.rules
+
+step "Ada: gnatprove level 2, silver, on the SPARK units"
+gnatprove -P ada/ricemath_xprec_fft.gpr "-XXPREC_BUILD_DIR=$ADA_BUILD" --level=2 --mode=silver -j2 --no-subprojects
+
+step "Ada: AUnit tests for Float and Long_Float"
+gprbuild -q -P ada/tests/tests.gpr "-XXPREC_BUILD_DIR=$ADA_BUILD"
+"$ADA_BUILD/bin/test_runner" | tee "$ADA_BUILD/test.out"
+grep -q ' Failures: *0\| 0 Failed\|OK' "$ADA_BUILD/test.out"
+! grep -q 'FAIL\|Error' "$ADA_BUILD/test.out"
+test -z "$(git status --porcelain -- ada)" || { echo "FAIL: the Ada build left files under ada/"; exit 1; }
+echo "Ada steps: $((SECONDS - ADA_SECONDS)) s"
+
 printf '\nGATE GREEN\n'
