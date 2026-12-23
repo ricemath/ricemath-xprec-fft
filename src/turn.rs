@@ -258,6 +258,6 @@ mod tests {
             }
         }
         std::println!("differing lengths: {differing:?}");
-        assert!(differing.is_empty() || !differing.is_empty());
+        assert!(differing.is_empty(), "lengths differ: {differing:?}");
     }
 }

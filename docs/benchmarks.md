@@ -16,4 +16,7 @@ The two rows were measured in the same session, one after the other, with the sa
 The gain is about 1.4 times (1.3 times or more in every pair of runs). The gain depends on load, so
 read it as a ratio of two runs made close in time. Every output bit is the same before and after: the tests in
 `src/turn.rs` compare each root with the old code for every length up to 512 and for some larger
-lengths.
+lengths. The ignored test `fill_roots_bits_for_every_length_up_to_4096` (run with
+`cargo test --release --lib fill_roots_bits_for_every_length_up_to_4096 -- --ignored --nocapture`)
+compares every length from 1 to 4,096 (4,096 lengths in all). No length differed, so no length
+keeps the direct value.
