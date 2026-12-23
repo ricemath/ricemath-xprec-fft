@@ -11,10 +11,10 @@ type recorder struct {
 	errors, fatals []string
 }
 
-func (r *recorder) Helper()                       {}
-func (r *recorder) Logf(string, ...any)           {}
-func (r *recorder) Errorf(f string, a ...any)     { r.errors = append(r.errors, fmt.Sprintf(f, a...)) }
-func (r *recorder) Fatalf(f string, a ...any)     { r.fatals = append(r.fatals, fmt.Sprintf(f, a...)) }
+func (r *recorder) Helper()                   {}
+func (r *recorder) Logf(string, ...any)       {}
+func (r *recorder) Errorf(f string, a ...any) { r.errors = append(r.errors, fmt.Sprintf(f, a...)) }
+func (r *recorder) Fatalf(f string, a ...any) { r.fatals = append(r.fatals, fmt.Sprintf(f, a...)) }
 
 func TestReplayDoubleDoubleFourOperationsReplayTheFixtures(t *testing.T) {
 	ops := map[string]func(a, b DoubleDouble) DoubleDouble{
