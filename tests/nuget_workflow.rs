@@ -1,4 +1,4 @@
-//! The NuGet workflow: pinned actions, tag-only publishing, no outside workflow, six platforms.
+//! The `NuGet` workflow: pinned actions, tag-only publishing, no outside workflow, six platforms.
 
 use std::fs;
 
