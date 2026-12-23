@@ -120,6 +120,12 @@ def describe(structs: dict, ctype: str) -> str:
     return f"struct with fields {fields}"
 
 
+def indent(lines: list) -> str:
+    """Return a function file: the first and last line flush, the others by four spaces."""
+    body = [("    " + line).rstrip() for line in lines[1:-1]]
+    return "\n".join([lines[0], *body, lines[-1]]) + "\n"
+
+
 def wrapper(structs: dict, name: str, params: list, out_type: str) -> str:
     """Return the text of one MATLAB wrapper."""
     names = ", ".join(p[2] for p in params)
@@ -149,19 +155,25 @@ def wrapper(structs: dict, name: str, params: list, out_type: str) -> str:
         f"out = ricemath_xprecfft_call('{name}'{', ' if names else ''}{names});",
         "end",
     ]
-    return "\n".join(lines) + "\n"
+    return indent(lines)
 
 
 def command_wrapper(name: str, text: str) -> str:
     """Return a wrapper for a gateway command (version, functions)."""
-    return (
-        f"function out = {name}()\n"
-        f"% {name.upper()}  {text}\n%\n"
-        f"%   out = ricemath.xprecfft.{name}()\n%\n"
-        "% Outputs:\n%   out - the gateway answer.\n%\n"
-        f"% {COPYRIGHT}\n"
-        f"out = ricemath_xprecfft_call('{name}');\nend\n"
-    )
+    lines = [
+        f"function out = {name}()",
+        f"% {name.upper()}  {text}",
+        "%",
+        f"%   out = ricemath.xprecfft.{name}()",
+        "%",
+        "% Outputs:",
+        "%   out - the gateway answer.",
+        "%",
+        f"% {COPYRIGHT}",
+        f"out = ricemath_xprecfft_call('{name}');",
+        "end",
+    ]
+    return indent(lines)
 
 
 def call_function(structs: dict, name: str, params: list, out_type: str) -> str:

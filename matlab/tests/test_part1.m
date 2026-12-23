@@ -1,13 +1,13 @@
 function test_part1()
-% TEST_PART1  Tests of the MEX gateway and the generated wrappers (run by run_tests).
-%
-%   run_tests()
-%
-% The expected bits of the replay tests come from the Rust results file that the gate writes
-% (the example fixture_results); the path is in RICEMATH_XPREC_FFT_RESULTS.
-%
-% Copyright (c) 2026 Kevin J. Rice
-error('test_part1 holds only %! test blocks; run it with run_tests');
+    % TEST_PART1  Tests of the MEX gateway and the generated wrappers (run by run_tests).
+    %
+    %   run_tests()
+    %
+    % The expected bits of the replay tests come from the Rust results file that the gate writes
+    % (the example fixture_results); the path is in RICEMATH_XPREC_FFT_RESULTS.
+    %
+    % Copyright (c) 2026 Kevin J. Rice
+    error('test_part1 holds only %! test blocks; run it with run_tests');
 end
 
 %!function bits = hex_to_double(text)
@@ -95,7 +95,7 @@ end
 %! z = ricemath.xprecfft.unit(0:3, 4);
 %! assert(size(z.re.hi), [1 4]);
 
-%!error id=ricemath:xprecfft:length ricemath.xprecfft.from(1)(1); ricemath.xprecfft.unit(1:3, 1:4)
+%!error id=ricemath:xprecfft:length ricemath.xprecfft.unit(1:3, 1:4)
 
 %!error id=ricemath:xprecfft:invalid_input ricemath.xprecfft.unit(-1, 4)
 
@@ -111,7 +111,8 @@ end
 %!test
 %! % Every bound function of the generator has a wrapper and a gateway entry.
 %! root = fullfile(fileparts(which('test_part1')), '..', '..');
-%! [status, text] = system(['python3 -I ' fullfile(root, 'tools', 'matlab', 'gen_mex.py') ' --list']);
+%! script = fullfile(root, 'tools', 'matlab', 'gen_mex.py');
+%! [status, text] = system(['python3 -I ' script ' --list']);
 %! assert(status, 0);
 %! names = strsplit(strtrim(text), "\n");
 %! assert(numel(names) > 0);
