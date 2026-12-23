@@ -17,6 +17,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /** The calls into the C library. Each call uses its own confined arena. */
+@SuppressWarnings("restricted")
 final class Native {
     static final String PROPERTY = "ricemath.xprec-fft.lib";
     static final String ENVIRONMENT = "RICEMATH_XPREC_FFT_LIB";
