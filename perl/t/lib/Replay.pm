@@ -26,7 +26,7 @@ sub bits_of {
 
 sub _double_of {
     my ($hex) = @_;
-    return unpack 'd<', pack 'Q<', hex $hex;
+    return unpack 'd>', pack 'H16', $hex;
 }
 
 # Reads the results file: returns the R lines (as hashes) and the END count.
