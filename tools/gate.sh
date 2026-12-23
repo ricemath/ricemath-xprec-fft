@@ -201,6 +201,55 @@ step "Excel: add-in build"
 if [ -f excel/tools/addin.mjs ] && have tsc; then node excel/tools/addin.mjs build target/excel/dist
 else echo "SKIPPED: excel/tools/addin.mjs or tsc is missing"; fi
 
+# ---- XLL (Excel add-in over the C library): own declarations, cross build, lint, wine harness ----
+XLL_CC=x86_64-w64-mingw32-gcc
+XLL_TARGET=x86_64-pc-windows-gnu
+xll_missing() {
+  # Gives 0 (true) and prints the SKIPPED reason when the compiler or the Rust target is missing.
+  have "$XLL_CC" || return 0
+  if ! rustup target list --installed 2>/dev/null | grep -qx "$XLL_TARGET"; then echo "SKIPPED: Rust target $XLL_TARGET is not installed"; return 0; fi
+  return 1
+}
+XLL_FLAGS="-std=c11 -O2 -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -Werror -Icapi/include -Iexcel-xll/src"
+XLL_LIB="target/$XLL_TARGET/release/libricemath_xprec_fft_capi.a"
+XLL_NATIVE="-lkernel32 -ladvapi32 -lntdll -luserenv -lws2_32 -lbcrypt"
+
+step "XLL: capi static library (windows-gnu)"
+if ! xll_missing; then
+  cargo build --offline --locked $J --release --target "$XLL_TARGET" -p ricemath-xprec-fft-capi
+fi
+
+step "XLL: cross build with -Werror"
+if ! xll_missing; then
+  mkdir -p target/xll
+  found=$(cargo rustc --offline --locked $J --release --target "$XLL_TARGET" -p ricemath-xprec-fft-capi --crate-type staticlib -- --print native-static-libs 2>&1 | sed -n 's/.*native-static-libs: //p' | tail -n 1 || true)
+  if [ -n "$found" ]; then XLL_NATIVE="$found"; fi
+  # shellcheck disable=SC2086
+  $XLL_CC $XLL_FLAGS -shared -static-libgcc excel-xll/src/xll.c "$XLL_LIB" $XLL_NATIVE -o target/xll/ricemath_xprecfft.xll
+  # shellcheck disable=SC2086
+  $XLL_CC $XLL_FLAGS -static-libgcc excel-xll/tests/harness.c "$XLL_LIB" $XLL_NATIVE -o target/xll/harness.exe
+fi
+
+step "XLL: clang-tidy and cppcheck"
+if ! xll_missing; then
+  XLL_SYS_INC=$(dirname "$(dirname "$("$XLL_CC" -print-file-name=include)")")/include
+  if have clang-tidy; then
+    clang-tidy --config-file=excel-xll/.clang-tidy --quiet excel-xll/src/xll.c excel-xll/tests/harness.c -- --target=x86_64-w64-mingw32 -isystem "$XLL_SYS_INC" -std=c11 -Icapi/include -Iexcel-xll/src
+  fi
+  if have cppcheck; then
+    cppcheck --platform=win64 --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c11 --quiet -Icapi/include -Iexcel-xll/src excel-xll/src/xll.c excel-xll/tests/harness.c
+  fi
+fi
+
+step "XLL: UDF harness under wine"
+if ! xll_missing && have wine; then
+  mkdir -p target/xll/wine target/xll/runtime
+  chmod 700 target/xll/runtime
+  cargo run --offline --locked $J --quiet -p ricemath-xprec-fft-wasm --example fixture_results > target/xll/fixture_results.tsv
+  env -u WAYLAND_DISPLAY XDG_RUNTIME_DIR="$PWD/target/xll/runtime" TMPDIR="$PWD/target/xll/runtime" WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" \
+    wine target/xll/harness.exe target/xll/ricemath_xprecfft.xll target/xll/fixture_results.tsv tests/fixtures
+fi
+
 PATH="$PATH:$HOME/perl5/bin"; export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
 PERL_FILES=$(find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name 'Makefile.PL' \) | sort)
 PERL_PM=$(find perl -type f -name '*.pm' | sort)
@@ -234,5 +283,40 @@ else
   cargo run --offline --locked $J --quiet -p ricemath-xprec-fft-wasm --example fixture_results > target/perl/fixture_results.tsv
   RICEMATH_XPREC_FFT_LIB="$PWD/target/release/libricemath_xprec_fft_capi.so" RICEMATH_XPREC_FFT_RESULTS="$PWD/target/perl/fixture_results.tsv" prove -I perl/lib -r perl/t
 fi
+
+step "MATLAB: generated files match the C header"
+python3 -I tools/matlab/gen_mex.py --check
+
+step "MATLAB: miss_hit mh_style, mh_lint, mh_metric --ci (matlab/)"
+for mh_tool in "mh_style" "mh_lint" "mh_metric --ci"; do
+  if have "${mh_tool%% *}"; then $mh_tool matlab; fi
+done
+if grep -rnE 'mh:ignore_style' matlab | grep -vE 'mh:ignore_style[[:space:]]+--[[:space:]]+[^[:space:]]'; then
+  echo "FAIL: mh:ignore_style without ' -- <reason>'"; exit 1
+fi
+if grep -rnE 'pragma[[:space:]]+Justify' matlab | grep -vE 'pragma[[:space:]]+Justify\([a-z_]+,[[:space:]]*"[^"]+",[[:space:]]*"[^"]+"\)'; then
+  echo "FAIL: pragma Justify without a metric and a reason"; exit 1
+fi
+
+step "MATLAB: MEX gateway C lint"
+MATLAB_SECONDS=$SECONDS
+if ! have mkoctfile; then :
+elif have gcc; then
+  OCT_INC="$(mkoctfile -p OCTINCLUDEDIR)"
+  M_INC="-Icapi/include -Imatlab/src -Imatlab/generated -isystem $OCT_INC"
+  gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla $M_INC -c matlab/src/mex_core.c -o /dev/null
+  if have clang-tidy; then clang-tidy --config-file=tools/lint/clang-tidy.yaml --quiet matlab/src/mex_core.c -- -std=c99 $M_INC; fi
+  if have cppcheck; then cppcheck --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c99 --quiet -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_core.c; fi
+fi
+
+step "MATLAB: mkoctfile --mex build and Octave tests"
+if have octave && have mkoctfile; then
+  cargo build --offline --locked $J --release -p ricemath-xprec-fft-capi
+  mkdir -p target/matlab
+  CFLAGS="-std=c99 -O2 -Wall -Wextra -Werror" mkoctfile --mex -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_core.c target/release/libricemath_xprec_fft_capi.a -ldl -lpthread -lm -o target/matlab/ricemath_xprecfft_mex.mex
+  cargo run --offline --locked $J --quiet -p ricemath-xprec-fft-wasm --example fixture_results > target/matlab/fixture_results.tsv
+  RICEMATH_XPREC_FFT_RESULTS="$PWD/target/matlab/fixture_results.tsv" octave --no-gui --no-window-system --norc --quiet --eval "addpath('matlab/src', 'matlab/generated', 'target/matlab', 'matlab/tests'); exit(run_tests())"
+fi
+echo "MATLAB steps: $((SECONDS - MATLAB_SECONDS)) s"
 
 printf '\nGATE GREEN\n'
