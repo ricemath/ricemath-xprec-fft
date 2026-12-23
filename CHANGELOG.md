@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Prebuilt C library archives for Linux, macOS and Windows, built by `.github/workflows/c-release.yml`.
 - `fortran`: ISO C module and fpm package for all C functions, with optional uncertainties, fixture replay, and status errors.
 
 - Python wheels use the C library staged in `_lib/` and load it first.

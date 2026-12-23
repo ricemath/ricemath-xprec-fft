@@ -1,0 +1,211 @@
+name: C archives
+
+on:
+  push:
+    tags: ['v*', 'c-v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Library-specific names: only the env block below.
+env:
+  LIB_CAPI_PACKAGE: ricemath-xprec-fft-capi
+  LIB_CAPI_FILE: ricemath_xprec_fft_capi
+  LIB_HEADER: ricemath_xprec_fft.h
+  CARGO_BUILD_JOBS: '2'
+  # LF line ends on every runner: git reads these before the checkout step.
+  GIT_CONFIG_COUNT: '2'
+  GIT_CONFIG_KEY_0: core.autocrlf
+  GIT_CONFIG_VALUE_0: 'false'
+  GIT_CONFIG_KEY_1: core.eol
+  GIT_CONFIG_VALUE_1: lf
+  CARGO_TERM_COLOR: never
+
+concurrency:
+  group: c-release-${{ github.ref }}
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-gnu
+            os: ubuntu-24.04
+            shared: so
+            static: a
+          - target: aarch64-unknown-linux-gnu
+            os: ubuntu-24.04-arm
+            shared: so
+            static: a
+          - target: x86_64-apple-darwin
+            os: macos-15-intel
+            shared: dylib
+            static: a
+          - target: aarch64-apple-darwin
+            os: macos-15
+            shared: dylib
+            static: a
+          - target: x86_64-pc-windows-msvc
+            os: windows-2025
+            shared: dll
+            static: lib
+            vsarch: x64
+          - target: aarch64-pc-windows-msvc
+            os: windows-11-arm
+            shared: dll
+            static: lib
+            vsarch: arm64
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      TARGET: ${{ matrix.target }}
+      VSARCH: ${{ matrix.vsarch }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # stable
+        with:
+          toolchain: 1.100.1
+          targets: ${{ matrix.target }}
+      - name: Fetch locked dependencies before the offline build
+        run: cargo fetch --locked --target "$TARGET"
+      - name: Build the C libraries
+        run: cargo build --offline --locked --release --target "$TARGET" -p "$LIB_CAPI_PACKAGE"
+      - name: Name the library files
+        run: |
+          if [[ "$RUNNER_OS" == Windows ]]; then prefix=""; else prefix="lib"; fi
+          echo "SHARED=${prefix}${LIB_CAPI_FILE}.${{ matrix.shared }}" >> "$GITHUB_ENV"
+          echo "STATIC=${prefix}${LIB_CAPI_FILE}.${{ matrix.static }}" >> "$GITHUB_ENV"
+      - name: Stage the archive files
+        run: |
+          version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' capi/Cargo.toml)
+          package="${LIB_CAPI_PACKAGE}-${version}-${TARGET}"
+          echo "PACKAGE=$package" >> "$GITHUB_ENV"
+          mkdir -p "$package/include" "$package/lib" dist
+          cp capi/include/"$LIB_HEADER" "$package/include/"
+          cp LICENSE-MIT LICENSE-APACHE NOTICE "$package/"
+          cp "target/$TARGET/release/$SHARED" "$package/lib/"
+          if [[ "$RUNNER_OS" != Windows || -f "target/$TARGET/release/$STATIC" ]]; then
+            cp "target/$TARGET/release/$STATIC" "$package/lib/"
+          fi
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            cp "target/$TARGET/release/${LIB_CAPI_FILE}.dll.lib" "$package/lib/"
+          fi
+      - name: Compile and link the staged Unix libraries
+        if: runner.os != 'Windows'
+        run: |
+          flags=()
+          libs=(-lm)
+          if [[ "$RUNNER_OS" == Linux ]]; then libs+=(-ldl -lpthread); fi
+          if [[ "$TARGET" == x86_64-apple-darwin ]]; then flags+=(-arch x86_64); fi
+          cc -std=c99 -Wall -Wextra -Werror -pedantic "${flags[@]}" -I "$PACKAGE/include" capi/tests/smoke.c "$PACKAGE/lib/$STATIC" "${libs[@]}" -o target/capi-smoke-static
+          cc -std=c99 -Wall -Wextra -Werror -pedantic "${flags[@]}" -I "$PACKAGE/include" capi/tests/smoke.c -L "$PACKAGE/lib" "-l${LIB_CAPI_FILE}" "${libs[@]}" -o target/capi-smoke-shared
+          if [[ "$TARGET" != x86_64-apple-darwin ]]; then
+            target/capi-smoke-static
+            LD_LIBRARY_PATH="$PWD/$PACKAGE/lib" DYLD_LIBRARY_PATH="$PWD/$PACKAGE/lib" target/capi-smoke-shared
+          fi
+      - name: Compile, link and run the staged Windows DLL
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.* -property installationPath
+          if (-not $vs) { throw 'MSVC was not found' }
+          $env:PATH = "$pwd\$env:PACKAGE\lib;$env:PATH"
+          & cmd.exe /c "`"$vs\Common7\Tools\VsDevCmd.bat`" -arch=$($env:VSARCH) && cl /nologo /W3 /I $env:PACKAGE\include capi\tests\smoke.c $env:PACKAGE\lib\$($env:LIB_CAPI_FILE).dll.lib /Fe:target\capi-smoke.exe && target\capi-smoke.exe"
+          if ($LASTEXITCODE -ne 0) { throw 'C DLL smoke check failed' }
+      - name: Pack with stable entry order and timestamps
+        run: |
+          python - <<'PY'
+          import gzip
+          import os
+          from pathlib import Path
+          import tarfile
+          import zipfile
+
+          root = Path(os.environ['PACKAGE'])
+          paths = sorted(root.rglob('*'))
+          if os.environ['RUNNER_OS'] == 'Windows':
+              with zipfile.ZipFile(f'dist/{root}.zip', 'w', zipfile.ZIP_DEFLATED) as archive:
+                  for path in paths:
+                      if path.is_file():
+                          entry = zipfile.ZipInfo(path.as_posix(), (1980, 1, 1, 0, 0, 0))
+                          entry.external_attr = 0o100644 << 16
+                          archive.writestr(entry, path.read_bytes(), zipfile.ZIP_DEFLATED)
+          else:
+              with open(f'dist/{root}.tar.gz', 'wb') as output:
+                  with gzip.GzipFile(filename='', mode='wb', fileobj=output, mtime=0) as compressed:
+                      with tarfile.open(fileobj=compressed, mode='w') as archive:
+                          for path in [root, *paths]:
+                              entry = archive.gettarinfo(str(path))
+                              entry.uid = entry.gid = entry.mtime = 0
+                              entry.uname = entry.gname = ''
+                              entry.mode = 0o755 if path.is_dir() else 0o644
+                              if path.is_file():
+                                  with path.open('rb') as content:
+                                      archive.addfile(entry, content)
+                              else:
+                                  archive.addfile(entry)
+          PY
+      - name: Test the archive and check its size
+        run: |
+          limit=$((2 * 1024 * 1024 * 1024))
+          for f in dist/*; do
+            size=$(wc -c < "$f")
+            [ "$size" -lt "$limit" ] || { echo "ERROR: $f is 2 GiB or more" >&2; exit 1; }
+            case "$f" in
+              *.zip) python -m zipfile -l "$f" > listing.txt ;;
+              *) tar -tzf "$f" > listing.txt ;;
+            esac
+            grep -q "include/$LIB_HEADER" listing.txt
+            grep -q "LICENSE" listing.txt
+            grep -q "lib/" listing.txt
+            rm -f listing.txt
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: c-archive-${{ matrix.target }}
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: github.event_name == 'push' && (startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/tags/c-v'))
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: c-archive-*
+          merge-multiple: true
+          path: dist
+      - name: Check the tag, archive set and checksums
+        shell: bash
+        run: |
+          version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml)
+          capi_version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' capi/Cargo.toml)
+          tag_version="${GITHUB_REF_NAME#c-}"
+          test "${tag_version#v}" = "$version"
+          test "$capi_version" = "$version"
+          cd dist
+          for target in x86_64-unknown-linux-gnu aarch64-unknown-linux-gnu x86_64-apple-darwin aarch64-apple-darwin x86_64-pc-windows-msvc; do
+            extension=tar.gz
+            if [[ "$target" == *windows* ]]; then extension=zip; fi
+            test -s "${LIB_CAPI_PACKAGE}-${version}-${target}.${extension}"
+          done
+          archives=(*.tar.gz *.zip)
+          test "${#archives[@]}" -eq 5
+          sha256sum *.tar.gz *.zip > SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+      - name: Attach the verified archives to the tag release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" || gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --notes 'Prebuilt C libraries. Verify the archives with SHA256SUMS.txt.'
+          gh release upload "$GITHUB_REF_NAME" dist/*.tar.gz dist/*.zip dist/SHA256SUMS.txt --clobber
