@@ -1,0 +1,5 @@
+name = "ricemath_xprec_fft"
+description = "Extended-precision FFT, Ada 2022 port"
+version = "0.0.0"
+licenses = "MIT OR Apache-2.0"
+project-files = ["ricemath_xprec_fft.gpr"]
