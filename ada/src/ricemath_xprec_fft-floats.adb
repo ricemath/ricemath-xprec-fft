@@ -1,11 +1,13 @@
 with Ada.Numerics.Generic_Elementary_Functions;
 
-package body Ricemath_Xprec_Fft.Floats with SPARK_Mode => Off is
+package body Ricemath_Xprec_Fft.Floats
+  with SPARK_Mode => Off
+is
 
    package Fn is new Ada.Numerics.Generic_Elementary_Functions (Real);
 
    Split_Factor : constant Real :=
-     2.0 ** ((Real'Machine_Mantissa + 1) / 2) + 1.0;
+     2.0**((Real'Machine_Mantissa + 1) / 2) + 1.0;
    --  The Veltkamp constant of the type.
 
    procedure Split (X : Real; Hi, Lo : out Real);
@@ -18,7 +20,7 @@ package body Ricemath_Xprec_Fft.Floats with SPARK_Mode => Off is
    end Split;
 
    function Fma (A, B, C : Real) return Real is
-      P : constant Real := A * B;
+      P              : constant Real := A * B;
       Ah, Al, Bh, Bl : Real;
    begin
       Split (A, Ah, Al);
@@ -33,7 +35,8 @@ package body Ricemath_Xprec_Fft.Floats with SPARK_Mode => Off is
       end;
    end Fma;
 
-   function Floor (X : Real) return Real is (Real'Floor (X));
+   function Floor (X : Real) return Real
+   is (Real'Floor (X));
 
    function Sqrt (X : Real) return Real is
    begin
@@ -44,8 +47,8 @@ package body Ricemath_Xprec_Fft.Floats with SPARK_Mode => Off is
    end Sqrt;
 
    function Hypot (X, Y : Real) return Real is
-      Ax : constant Real := abs X;
-      Ay : constant Real := abs Y;
+      Ax    : constant Real := abs X;
+      Ay    : constant Real := abs Y;
       Big   : constant Real := Real'Max (Ax, Ay);
       Small : constant Real := Real'Min (Ax, Ay);
    begin
