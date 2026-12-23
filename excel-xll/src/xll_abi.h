@@ -80,6 +80,6 @@ enum {
 };
 
 /* Entry point of the host: int MdCallBack12(int fn, int count, XLOPER12 **args, XLOPER12 *res). */
-typedef int(__stdcall *xll_excel12v_fn)(int, int, XLOPER12 **, XLOPER12 *);
+typedef int (*xll_excel12v_fn)(int, int, XLOPER12 **, XLOPER12 *);
 
 #endif
