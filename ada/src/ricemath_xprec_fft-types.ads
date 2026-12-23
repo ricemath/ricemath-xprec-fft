@@ -1,8 +1,8 @@
 generic
    type Real is digits <>;
-package Ricemath_Xprec_Fft.Types
-  with SPARK_Mode => Off
-  --  Reason: this unit holds float arithmetic types.
+package Ricemath_Xprec_Fft.Types with
+    SPARK_Mode => Off
+    --  Reason: this unit holds float arithmetic types.
 is
    type Direction is (Forward, Inverse);
 

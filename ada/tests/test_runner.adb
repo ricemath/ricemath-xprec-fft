@@ -29,7 +29,7 @@ procedure Test_Runner is
    procedure Test_Version (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
    begin
-      Assert (Equal (Cargo_Version, Version),"Version equals Cargo.toml");
+      Assert (Equal (Cargo_Version, Version), "Version equals Cargo.toml");
    end Test_Version;
 
    procedure Test_Texts (T : in out AUnit.Test_Cases.Test_Case'Class);
