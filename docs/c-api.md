@@ -176,7 +176,7 @@ Platforms:
 
 - Linux x86_64 and aarch64 (`.tar.gz`)
 - macOS x86_64 and aarch64 (`.tar.gz`)
-- Windows x86_64 (`.zip`)
+- Windows x86_64 and aarch64 (`.zip`)
 
 Each archive holds `include/ricemath_xprec_fft.h`, the shared and the static library in `lib/`, and the licence files.
 
