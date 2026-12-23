@@ -57,7 +57,7 @@ Use `tryCatch` to read the error and keep running.
 
 ```r
 tryCatch(unit(1, 0), error = function(e) cat(conditionMessage(e), "\n"))
-# status 1: n: must be nonzero
+# status 1: n: must not be 0
 ```
 
 Arithmetic overflow can return nonfinite parts. Use `is_finite` to check them.
