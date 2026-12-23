@@ -7,16 +7,16 @@ import { fft, fftScratchLen, rfft, unit } from '../src/functions.ts';
 
 function same(a: ArrayLike<number>, b: ArrayLike<number>): void {
   assert.equal(a.length, b.length);
-  Array.from(a).forEach((v, i) => {
+  Array.from(a).forEach((v, i): void => {
     assert.ok(Object.is(v, b[i]), 'bit mismatch at ' + String(i));
   });
 }
 
-test('engine() before setEngine throws', () => {
+await test('engine() before setEngine throws', (): void => {
   assert.throws(() => engine(), /not loaded/);
 });
 
-test('functions equal the wrapper bit for bit', async () => {
+await test('functions equal the wrapper bit for bit', async (): Promise<void> => {
   const path = process.env.RICEMATH_XPREC_FFT_WASM;
   assert.ok(path !== undefined && path !== '', 'RICEMATH_XPREC_FFT_WASM is not set');
   const f64 = await init(readFileSync(path));
@@ -31,7 +31,7 @@ test('functions equal the wrapper bit for bit', async () => {
   same(rfft(rows).flat(), f64.rfft(x));
 });
 
-test('invalid input maps to #NUM! naming the input', () => {
+await test('invalid input maps to #NUM! naming the input', (): void => {
   assert.throws(() => unit(1, 0), /#NUM!.*n/);
   assert.throws(() => unit(-1, 8), /#NUM!.*k/);
   assert.throws(() => fft([[1, 2]], 2), /#NUM!.*direction/);
