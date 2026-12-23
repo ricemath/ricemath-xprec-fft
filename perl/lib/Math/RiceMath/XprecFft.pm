@@ -88,9 +88,9 @@ sub _pack_list {
 
 # Pointer of a buffer; a null pointer for an empty buffer (valid for length 0).
 sub _pointer {
-    my ($buffer) = @_;
-    return 0 if !length $buffer;
-    my ($pointer) = scalar_to_buffer($buffer);
+    my ($reference) = @_;
+    return 0 if !length ${$reference};
+    my ($pointer) = scalar_to_buffer( ${$reference} );
     return $pointer;
 }
 
@@ -135,7 +135,7 @@ sub scratch_len {
     my $out    = "\0" x 8;
     my $code   = Math::RiceMath::XprecFft::FFI::function( "rm_xprecfft_$c_name",
         ( ('size_t') x scalar @args ), 'opaque', 'detail_t' );
-    my $status = $code->( @args, _pointer($out), $detail );
+    my $status = $code->( @args, _pointer( \$out ), $detail );
     Math::RiceMath::XprecFft::FFI::check_status( $status, $detail );
     return unpack 'Q<', $out;
 }
@@ -143,7 +143,7 @@ sub scratch_len {
 # Fills the lengths of the lists and the defaults of out and scratch.
 sub _lengths {
     my ( $row, $args ) = @_;
-    my ( undef, undef, $names, $kinds, $out_mode, $scratch_mode ) = @{$row};
+    my $kinds = $row->[3];
     my %packed;
     my @lists;
     for my $i ( 0 .. $#{$kinds} ) {
@@ -158,7 +158,7 @@ sub _lengths {
 # Builds the C types and arguments of one call.
 sub _build_call {
     my ( $row, $args ) = @_;
-    my ( undef, undef, $names, $kinds, $out_mode, $scratch_mode ) = @{$row};
+    my ( undef, undef, undef, $kinds, $out_mode, $scratch_mode ) = @{$row};
     my ( $packed, $lists ) = _lengths( $row, $args );
     my $out_len;
     my ( @types, @values, @buffers, %outputs );
@@ -168,7 +168,7 @@ sub _build_call {
             my ( $buffer, $count ) = @{ $packed->{$i} };
             push @buffers, $buffer;
             push @types,   'opaque', 'size_t';
-            push @values,  _pointer($buffer), $count;
+            push @values,  _pointer( \$buffer ), $count;
         }
         elsif ( exists $SCALAR_TYPE{$kind} ) {
             push @types,  $SCALAR_TYPE{$kind};
@@ -184,7 +184,7 @@ sub _build_call {
             $outputs{$i} = $buffer;
             push @buffers, $buffer;
             push @types,   'opaque', 'size_t';
-            push @values,  _pointer($buffer), $length;
+            push @values,  _pointer( \$buffer ), $length;
         }
     }
     return ( \@types, \@values, \%outputs, \@buffers );
@@ -202,13 +202,13 @@ sub _default_length {
 # One call: returns the output values in C order.
 sub _call {
     my ( $row, @args ) = @_;
-    my ( $name, $c_name, $names, $kinds, undef, undef, $extra ) = @{$row};
+    my ( $name, $c_name, undef, $kinds, undef, undef, $extra ) = @{$row};
     die "$name: expected " . scalar @{$kinds} . " arguments\n" if @args > @{$kinds};
     my ( $types, $values, $outputs, $buffers ) = _build_call( $row, \@args );
     my $detail = Math::RiceMath::XprecFft::FFI::new_detail();
     my ( $result, $scalar ) = _extra_output($extra);
     push @{$types},  @{$scalar};
-    push @{$values}, grep { defined } $result;
+    push @{$values}, _extra_argument( $extra, $result );
     my $code = Math::RiceMath::XprecFft::FFI::function( "rm_xprecfft_$c_name", @{$types}, 'detail_t' );
     Math::RiceMath::XprecFft::FFI::check_status( $code->( @{$values}, $detail ), $detail );
     my @out = map { $UNPACK{ $kinds->[$_] }->( $outputs->{$_} ) }
@@ -222,6 +222,12 @@ sub _extra_output {
     return ( undef, [] ) if !defined $extra;
     return ( Math::RiceMath::XprecFft::FFI::new_complex(), ['complex_t'] ) if $extra eq 'cres';
     return ( "\0" x 8, ['opaque'] );
+}
+
+sub _extra_argument {
+    my ( $extra, $result ) = @_;
+    return () if !defined $extra;
+    return $extra eq 'cres' ? $result : _pointer( \$result );
 }
 
 sub _extra_value {

@@ -54,8 +54,8 @@ sub library_path {
 sub ffi {
     return $FFI if $FFI;
     my $ffi = FFI::Platypus->new( api => 2, lib => [ library_path() ] );
-    $ffi->type('record(Math::RiceMath::XprecFft::FFI::Detail)' => 'detail_t');
-    $ffi->type('record(Math::RiceMath::XprecFft::FFI::Complex)' => 'complex_t');
+    $ffi->type('record(Math::RiceMath::XprecFft::FFI::Detail)*' => 'detail_t');
+    $ffi->type('record(Math::RiceMath::XprecFft::FFI::Complex)*' => 'complex_t');
     $FFI = $ffi;
     return $FFI;
 }
@@ -76,16 +76,25 @@ sub new_complex {
     );
 }
 
+# The text of a fixed-size C string field, up to the first zero byte.
+sub _text {
+    my ($raw) = @_;
+    $raw //= q{};
+    $raw =~ s/\0.*//sx;
+    return $raw;
+}
+
 # Throws the class of a non-zero status, with the fields of the detail record.
 sub check_status {
     my ( $status, $detail ) = @_;
     return 1 if $status == 0;
     my $class = Math::RiceMath::XprecFft::Error->class_for_kind( $detail->kind || $status );
+    my ( $field, $reason ) = map { _text($_) } $detail->name, $detail->reason;
     $class->throw(
         status => $status,
         kind   => $detail->kind || $status,
-        field  => $detail->name,
-        reason => $detail->reason,
+        field  => $field,
+        reason => $reason,
     );
     return;
 }
