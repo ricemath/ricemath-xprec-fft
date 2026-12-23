@@ -76,7 +76,7 @@ internal static class Program
         string header = File.ReadAllText(Path.Combine(root, "capi", "include", "ricemath_xprec_fft.h"));
         string readme = File.ReadAllText(Path.Combine(root, "csharp", "README.md"));
         string[] functions = Regex.Matches(header, @"int32_t rm_xprecfft_(\w+)\(").Select(m => m.Groups[1].Value).ToArray();
-        Require(functions.Length == 27, $"the header has {functions.Length} functions, the test expects 27");
+        Require(functions.Length == 28, $"the header has {functions.Length} functions, the test expects 28");
         HashSet<string> methods = typeof(FftLibrary).GetMethods().Select(m => m.Name).ToHashSet();
         foreach (string function in functions)
         {
@@ -184,8 +184,15 @@ internal static class Program
                     actual = Flat(FftLibrary.Czt(Complexes(args[3]), double.Parse(args[0], CultureInfo.InvariantCulture), double.Parse(args[1], CultureInfo.InvariantCulture), int.Parse(args[2], CultureInfo.InvariantCulture)));
                     break;
                 case "deconvolve":
-                    actual = Flat(FftLibrary.Deconvolve(Reals(args[0]), Reals(args[1])).Value);
-                    break;
+                    {
+                        // The fixture value holds the high parts only, and its scale is the factor.
+                        Deconvolution d = FftLibrary.Deconvolve(Reals(args[0]), Reals(args[1]));
+                        double scale = double.Parse(column[4], CultureInfo.InvariantCulture);
+                        Require(Math.Abs((d.Factor / scale) - 1.0) < 1e-6, $"deconvolve row {count}: factor {d.Factor}, expected {scale}");
+                        actual = Flat(d.Value);
+                        column[3] = string.Join(",", Numbers(column[3]).SelectMany(v => new[] { v, 0.0 }).Select(v => v.ToString("R", CultureInfo.InvariantCulture)));
+                        break;
+                    }
                 default:
                     throw new InvalidOperationException($"fixture function {function} has no replay");
             }
@@ -302,7 +309,7 @@ internal static class Program
         XprecFftException sd = Caught(() => FftLibrary.Fft([new ComplexDouble(default, default)], Direction.Forward, [new StdDev(-1, 0)]));
         Require(sd.Name == "std_dev", $"std_dev: {sd.Message}");
 
-        XprecFftException zero = Caught(() => FftLibrary.FftScratchLen(0));
+        XprecFftException zero = Caught(() => FftLibrary.ConvolveScratchLen(0, 3));
         Require(zero.Kind == ErrorKind.InvalidInput && zero.Name == "n", $"scratch: {zero.Message}");
 
         // The process is still running and the library still works.
