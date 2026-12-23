@@ -12,6 +12,7 @@ class InstalledWheelTests(unittest.TestCase):
         """Given an installed wheel, when called, then its own library gives exact results."""
         api = importlib.import_module("pyrmathxprecfft")
         native = importlib.import_module("pyrmathxprecfft._native")
+        assert api.__file__ is not None
         package = Path(api.__file__).resolve().parent
         source = Path(__file__).resolve().parents[1] / "pyrmathxprecfft"
         assert package != source

@@ -131,7 +131,7 @@ class WheelContractTests(unittest.TestCase):
                 ["/python", "-m", "build", "--wheel", "--no-isolation"],
                 executable=sys.executable,
                 cwd=source,
-                env={**os.environ, "PATH": "", "PIP_NO_INDEX": "1"},
+                env=os.environ | {"PATH": "", "PIP_NO_INDEX": "1"},
                 capture_output=True,
                 text=True,
                 timeout=30,
