@@ -47,3 +47,5 @@ The C99 library is in `capi/`. See [the C API](docs/c-api.md) for build steps an
 The WebAssembly package for JavaScript and TypeScript is in `wasm/`. See [its page](wasm/js/README.md).
 
 The Python package `pyrmathxprecfft` is in `python/`. See [its page](python/README.md).
+
+A pure Go port of every function is in `go/` (package `xprecfft`, standard library only); see [docs/go.md](docs/go.md).
