@@ -1,0 +1,6 @@
+.perlcriticrc
+.perltidyrc
+Makefile.PL
+MANIFEST
+lib/Math/RiceMath/XprecFft.pm
+t/00-dist.t
