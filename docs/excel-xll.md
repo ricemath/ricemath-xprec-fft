@@ -465,7 +465,7 @@ The harness prints three results of three modules and one error case, with 12 si
 
 ```text
 XPRECFFT.UNIT(1, 8) = 0.707106781187 -4.83364665673e-17 0.707106781187 -4.83364665673e-17
-XPRECFFT.FFT_SCRATCH_LEN(8) = PLACEHOLDER
+XPRECFFT.FFT_SCRATCH_LEN(8) = 48
 XPRECFFT.CONVOLVE({1, 2, 3}, {4, 5}, 4, 64) = 4 13 22 15
 XPRECFFT.UNIT(1, 0) = #NUM!
 ```
