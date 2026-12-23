@@ -11,6 +11,8 @@ Fourier transforms, convolutions and deconvolutions with about 32 decimal digits
 - Undo a smearing that a known filter caused (`deconvolve`).
 - Get the variance of each output from the variance of each input (`fft_u`, `rfft_u`, `convolve_u`, `czt_u`, `deconvolve_u`).
 
+The [Fortran module](fortran/README.md) calls the C library and accepts optional sample uncertainties.
+
 See [the function pages](docs/pages/functions.md) for plain-word guides, drawings and details of each function.
 
 ## Status

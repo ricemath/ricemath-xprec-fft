@@ -78,6 +78,28 @@ if have R && have Rscript; then
     Rscript -e 'library(rmathxprecfft); testthat::test_dir("r/tests/testthat", stop_on_failure = TRUE, stop_on_warning = TRUE)'
   R_LIBS="$PWD/target/r-library" Rscript -e 'tools::Rd2ex("r/man/rmathxprecfft.Rd", out = "target/r-examples.R"); library(rmathxprecfft); source("target/r-examples.R")'
 fi
+step "Fortran package: C declarations, fixtures, uncertainty and errors"
+command -v gfortran >/dev/null 2>&1 || { echo "ERROR: gfortran is required"; exit 1; }
+command -v fpm >/dev/null 2>&1 || { echo "ERROR: fpm is required"; exit 1; }
+python3 -I fortran/tools/gen_bindings.py --check
+cargo run --offline --locked $J -q -p ricemath-xprec-fft-wasm --example reference > target/fortran-reference.txt
+(
+  cd fortran
+  F_LINK="-L$PWD/../target/release -Wl,-rpath,$PWD/../target/release"
+  F_FLAGS="-Wall -Wextra -Werror -fcheck=all -fbacktrace"
+  fpm test --compiler gfortran --flag "$F_FLAGS" --c-flag "-I$PWD/../capi/include" --link-flag "$F_LINK"
+  fpm run --example basic --compiler gfortran --flag "$F_FLAGS" --link-flag "$F_LINK" > ../target/fortran-example.txt
+)
+python3 -I - <<'FORTRAN_PAGE'
+from pathlib import Path
+page = Path("fortran/README.md").read_text()
+example = Path("fortran/example/basic.f90").read_text()
+assert "```fortran\n" + example + "```" in page, "Fortran example differs from the page"
+output = Path("target/fortran-example.txt").read_text().strip()
+assert output == "3.  10.   8.", repr(output)
+assert "```text\n" + output + "\n```" in page, "Fortran output differs from the page"
+print("Fortran page example PASS")
+FORTRAN_PAGE
 step "Python lint v1"
 if have ruff; then ruff check --config tools/lint/ruff-baseline.toml $(find tools tests -name '*.py' | sort); fi
 step "shell lint v1"
