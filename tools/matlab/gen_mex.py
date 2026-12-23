@@ -187,7 +187,11 @@ def call_function(structs: dict, name: str, params: list, out_type: str) -> str:
     args = "".join(f"{p[2]}, " for p in params)
     stores = []
     for index, path in enumerate(leaves(structs, out_type)):
-        stores.append(f"        out[{index}] = (double)result{''.join('.' + f for f in path)};")
+        node = out_type
+        for field in path:
+            node = dict(structs[node])[field]
+        cast = "" if node == "double" else "(double)"
+        stores.append(f"        out[{index}] = {cast}result{''.join('.' + f for f in path)};")
     return "\n".join(
         [
             f"static int32_t rm_call_{name}(const double *in, double *out,",

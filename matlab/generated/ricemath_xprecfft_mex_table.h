@@ -12,8 +12,8 @@ static int32_t rm_call_new(const double *in, double *out,
     rm_xprecfft_double result = { 0 };
     const int32_t status = rm_xprecfft_new(hi, lo, &result, detail);
     if (status == 0) {
-        out[0] = (double)result.hi;
-        out[1] = (double)result.lo;
+        out[0] = result.hi;
+        out[1] = result.lo;
     }
     return status;
 }
@@ -34,8 +34,8 @@ static int32_t rm_call_from(const double *in, double *out,
     rm_xprecfft_double result = { 0 };
     const int32_t status = rm_xprecfft_from(value, &result, detail);
     if (status == 0) {
-        out[0] = (double)result.hi;
-        out[1] = (double)result.lo;
+        out[0] = result.hi;
+        out[1] = result.lo;
     }
     return status;
 }
@@ -55,7 +55,7 @@ static int32_t rm_call_hi(const double *in, double *out,
     double result = 0;
     const int32_t status = rm_xprecfft_hi(value, &result, detail);
     if (status == 0) {
-        out[0] = (double)result;
+        out[0] = result;
     }
     return status;
 }
@@ -75,7 +75,7 @@ static int32_t rm_call_lo(const double *in, double *out,
     double result = 0;
     const int32_t status = rm_xprecfft_lo(value, &result, detail);
     if (status == 0) {
-        out[0] = (double)result;
+        out[0] = result;
     }
     return status;
 }
@@ -116,8 +116,8 @@ static int32_t rm_call_add(const double *in, double *out,
     rm_xprecfft_double result = { 0 };
     const int32_t status = rm_xprecfft_add(a, b, &result, detail);
     if (status == 0) {
-        out[0] = (double)result.hi;
-        out[1] = (double)result.lo;
+        out[0] = result.hi;
+        out[1] = result.lo;
     }
     return status;
 }
@@ -141,8 +141,8 @@ static int32_t rm_call_sub(const double *in, double *out,
     rm_xprecfft_double result = { 0 };
     const int32_t status = rm_xprecfft_sub(a, b, &result, detail);
     if (status == 0) {
-        out[0] = (double)result.hi;
-        out[1] = (double)result.lo;
+        out[0] = result.hi;
+        out[1] = result.lo;
     }
     return status;
 }
@@ -166,8 +166,8 @@ static int32_t rm_call_mul(const double *in, double *out,
     rm_xprecfft_double result = { 0 };
     const int32_t status = rm_xprecfft_mul(a, b, &result, detail);
     if (status == 0) {
-        out[0] = (double)result.hi;
-        out[1] = (double)result.lo;
+        out[0] = result.hi;
+        out[1] = result.lo;
     }
     return status;
 }
@@ -191,8 +191,8 @@ static int32_t rm_call_div(const double *in, double *out,
     rm_xprecfft_double result = { 0 };
     const int32_t status = rm_xprecfft_div(a, b, &result, detail);
     if (status == 0) {
-        out[0] = (double)result.hi;
-        out[1] = (double)result.lo;
+        out[0] = result.hi;
+        out[1] = result.lo;
     }
     return status;
 }
@@ -215,8 +215,8 @@ static int32_t rm_call_neg(const double *in, double *out,
     rm_xprecfft_double result = { 0 };
     const int32_t status = rm_xprecfft_neg(value, &result, detail);
     if (status == 0) {
-        out[0] = (double)result.hi;
-        out[1] = (double)result.lo;
+        out[0] = result.hi;
+        out[1] = result.lo;
     }
     return status;
 }
@@ -237,8 +237,8 @@ static int32_t rm_call_sqrt(const double *in, double *out,
     rm_xprecfft_double result = { 0 };
     const int32_t status = rm_xprecfft_sqrt(value, &result, detail);
     if (status == 0) {
-        out[0] = (double)result.hi;
-        out[1] = (double)result.lo;
+        out[0] = result.hi;
+        out[1] = result.lo;
     }
     return status;
 }
@@ -260,10 +260,10 @@ static int32_t rm_call_unit(const double *in, double *out,
     rm_xprecfft_complex result = { 0 };
     const int32_t status = rm_xprecfft_unit(k, n, &result, detail);
     if (status == 0) {
-        out[0] = (double)result.re.hi;
-        out[1] = (double)result.re.lo;
-        out[2] = (double)result.im.hi;
-        out[3] = (double)result.im.lo;
+        out[0] = result.re.hi;
+        out[1] = result.re.lo;
+        out[2] = result.im.hi;
+        out[3] = result.im.lo;
     }
     return status;
 }
@@ -367,8 +367,8 @@ static int32_t rm_call_amplitude_phase_uncertainty(const double *in, double *out
     rm_xprecfft_polar_uncertainty result = { 0 };
     const int32_t status = rm_xprecfft_amplitude_phase_uncertainty(value, variance, &result, detail);
     if (status == 0) {
-        out[0] = (double)result.amplitude;
-        out[1] = (double)result.phase;
+        out[0] = result.amplitude;
+        out[1] = result.phase;
     }
     return status;
 }

@@ -123,47 +123,60 @@ static void rm_raise(int32_t status, const char *name, const rm_xprecfft_detail 
                       (const char *)detail->reason);
 }
 
-static void rm_run(const rm_entry *entry, int nlhs, mxArray *plhs[], const mxArray *prhs[])
-{
-    const double *data[RM_MAX_LEAVES] = { NULL };
-    size_t numel[RM_MAX_LEAVES] = { 0 };
-    double *out_data[RM_MAX_LEAVES] = { NULL };
-    mxArray *out_array[RM_MAX_LEAVES] = { NULL };
-    const mxArray *shape = NULL;
-    size_t count = 1;
+typedef struct {
+    const double *data[RM_MAX_LEAVES];
+    size_t numel[RM_MAX_LEAVES];
+    const mxArray *shape;
+    size_t count;
+} rm_inputs;
 
-    if (nlhs > 1 || entry->n_in > RM_MAX_LEAVES || entry->n_out > RM_MAX_LEAVES) {
-        mexErrMsgIdAndTxt(RM_ID_INVALID, "%s: one output at most", entry->name);
-    }
+typedef struct {
+    double *data[RM_MAX_LEAVES];
+    mxArray *array[RM_MAX_LEAVES];
+} rm_outputs;
+
+/* Read every input leaf; scalars broadcast, arrays must have one size. */
+static void rm_read_inputs(const rm_entry *entry, const mxArray *prhs[], rm_inputs *inputs)
+{
+    inputs->shape = NULL;
+    inputs->count = 1;
     for (size_t i = 0; i < entry->n_in; i++) {
         const mxArray *node = rm_leaf_array(prhs[entry->in[i].arg + 1U], &entry->in[i], entry->name);
-        data[i] = mxGetPr(node);
-        numel[i] = mxGetNumberOfElements(node);
-        if (numel[i] == 1) {
+        inputs->data[i] = mxGetPr(node);
+        inputs->numel[i] = mxGetNumberOfElements(node);
+        if (inputs->numel[i] == 1) {
             continue;
         }
-        if (shape != NULL && (numel[i] != count || !rm_same_dims(shape, node))) {
+        if (inputs->shape != NULL
+            && (inputs->numel[i] != inputs->count || !rm_same_dims(inputs->shape, node))) {
             mexErrMsgIdAndTxt(RM_ID_LENGTH, "%s: the arrays have different sizes", entry->name);
         }
-        shape = node;
-        count = numel[i];
+        inputs->shape = node;
+        inputs->count = inputs->numel[i];
     }
+}
 
+static void rm_make_outputs(const rm_entry *entry, const rm_inputs *inputs, rm_outputs *outputs)
+{
     const mwSize unit_dims[2] = { 1, 1 };
-    const mwSize ndim = (shape != NULL) ? mxGetNumberOfDimensions(shape) : 2;
-    const mwSize *dims = (shape != NULL) ? mxGetDimensions(shape) : unit_dims;
+    const mwSize ndim = (inputs->shape != NULL) ? mxGetNumberOfDimensions(inputs->shape) : 2;
+    const mwSize *dims = (inputs->shape != NULL) ? mxGetDimensions(inputs->shape) : unit_dims;
     for (size_t i = 0; i < entry->n_out; i++) {
-        out_array[i] = mxCreateNumericArray(ndim, dims, mxDOUBLE_CLASS, mxREAL);
-        out_data[i] = mxGetPr(out_array[i]);
+        outputs->array[i] = mxCreateNumericArray(ndim, dims, mxDOUBLE_CLASS, mxREAL);
+        outputs->data[i] = mxGetPr(outputs->array[i]);
     }
+}
 
-    for (size_t e = 0; e < count; e++) {
+/* The element loop: gather the leaves of one element, call C, store the result leaves. */
+static void rm_compute(const rm_entry *entry, const rm_inputs *inputs, const rm_outputs *outputs)
+{
+    for (size_t e = 0; e < inputs->count; e++) {
         double in[RM_MAX_LEAVES] = { 0 };
         double out[RM_MAX_LEAVES] = { 0 };
         rm_xprecfft_detail detail;
         (void)memset(&detail, 0, sizeof detail);
         for (size_t i = 0; i < entry->n_in; i++) {
-            in[i] = data[i][(numel[i] == 1) ? 0U : e];
+            in[i] = inputs->data[i][(inputs->numel[i] == 1) ? 0U : e];
             if (entry->in[i].is_uint != 0) {
                 rm_check_uint(in[i], entry->name);
             }
@@ -175,22 +188,33 @@ static void rm_run(const rm_entry *entry, int nlhs, mxArray *plhs[], const mxArr
             rm_raise(status, entry->name, &detail);
         }
         for (size_t i = 0; i < entry->n_out; i++) {
-            out_data[i][e] = out[i];
+            outputs->data[i][e] = out[i];
         }
     }
+}
+
+static void rm_run(const rm_entry *entry, int nlhs, mxArray *plhs[], const mxArray *prhs[])
+{
+    rm_inputs inputs = { { NULL }, { 0 }, NULL, 1 };
+    rm_outputs outputs = { { NULL }, { NULL } };
+
+    if (nlhs > 1 || entry->n_in > RM_MAX_LEAVES || entry->n_out > RM_MAX_LEAVES) {
+        mexErrMsgIdAndTxt(RM_ID_INVALID, "%s: one output at most", entry->name);
+    }
+    rm_read_inputs(entry, prhs, &inputs);
+    rm_make_outputs(entry, &inputs, &outputs);
+    rm_compute(entry, &inputs, &outputs);
 
     if (entry->n_out == 1 && entry->out[0].field == NULL) {
-        plhs[0] = out_array[0];
+        plhs[0] = outputs.array[0];
         return;
     }
     mxArray *result = mxCreateStructMatrix(1, 1, 0, NULL);
     for (size_t i = 0; i < entry->n_out; i++) {
-        rm_set_result(result, entry->out[i].group, entry->out[i].field, out_array[i]);
+        rm_set_result(result, entry->out[i].group, entry->out[i].field, outputs.array[i]);
     }
     plhs[0] = result;
 }
-
-void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]);
 
 void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
@@ -213,9 +237,9 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     const rm_entry *entry = rm_find(name);
     if (entry == NULL) {
         mexErrMsgIdAndTxt(RM_ID_INVALID, "unknown function %s", name);
-    }
-    if ((size_t)(nrhs - 1) != entry->n_args) {
+    } else if ((size_t)(nrhs - 1) != entry->n_args) {
         mexErrMsgIdAndTxt(RM_ID_INVALID, "%s: wrong number of arguments", name);
+    } else {
+        rm_run(entry, nlhs, plhs, prhs);
     }
-    rm_run(entry, nlhs, plhs, prhs);
 }
