@@ -8,9 +8,13 @@ const tseslint = req("typescript-eslint");
 const ts = req("typescript");
 
 // One program for src and tests; the tests get the Node types from the tools prefix.
-const files = ["src/engine.ts", "src/functions.ts", "tests/dispatch.test.ts"].map((f) =>
-  join(import.meta.dirname, f),
-);
+const files = [
+  "src/engine.ts",
+  "src/functions.ts",
+  "tests/dispatch.test.ts",
+  "tests/replay.test.ts",
+  "tests/lib/fixtures.ts",
+].map((f) => join(import.meta.dirname, f));
 const program = ts.createProgram(files, {
   target: ts.ScriptTarget.ES2022,
   module: ts.ModuleKind.ESNext,
