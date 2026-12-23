@@ -33,7 +33,7 @@ close $fh or croak "close $fixtures: $!";
 my %line_count;
 $line_count{ $_->{name} }++ for @{$rows};
 
-is( scalar @{$rows}, $end, 'R count equals END' );
+is( scalar @{$rows},           $end,                         'R count equals END' );
 is( [ sort keys %line_count ], [ sort keys %fixture_count ], 'every function has a line' );
 is( \%line_count, \%fixture_count, 'line count of each function equals its fixture rows' );
 is( missing_names( keys %line_count ), \@expected_missing, 'functions with no public Perl sub' );
