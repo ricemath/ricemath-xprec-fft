@@ -8,8 +8,6 @@ import (
 
 var noVar = ComplexVariance{}
 
-func gap(a DoubleDouble, hi, lo float64) float64 { return gapOf(a, hi, lo) }
-
 func random(state *uint64) float64 {
 	*state = *state*6364136223846793005 + 1442695040888963407
 	return float64(uint32(*state>>32))/4294967296.0 - 0.5
