@@ -32,7 +32,8 @@ end
 %! doc = fileread(fullfile(root, 'docs', 'matlab.md'));
 %! [script, expected] = doc_blocks(doc);
 %! file = fileread(fullfile(root, 'matlab', 'examples', 'example.m'));
-%! assert(strtrim(script), strtrim(file), 'the matlab block differs from matlab/examples/example.m');
+%! assert(strtrim(script), strtrim(file), ...
+%!        'the matlab block differs from matlab/examples/example.m');
 
 %!test
 %! root = repo_root();
@@ -45,7 +46,9 @@ end
 %! want_lines = strsplit(strtrim(expected), "\n");
 %! got_lines = strsplit(strtrim(got), "\n");
 %! for k = 1:min(numel(want_lines), numel(got_lines))
-%!   assert(got_lines{k}, want_lines{k}, sprintf('output line %d differs: got "%s", document has "%s"', k, got_lines{k}, want_lines{k}));
+%!   message = sprintf('output line %d differs: got "%s", document has "%s"', ...
+%!                     k, got_lines{k}, want_lines{k});
+%!   assert(got_lines{k}, want_lines{k}, message);
 %! end
 %! assert(numel(got_lines), numel(want_lines), 'the number of output lines differs');
 
@@ -55,7 +58,10 @@ end
 %! names = ricemath_xprecfft_call('functions');
 %! assert(numel(names) > 0);
 %! for k = 1:numel(names)
-%!   assert(!isempty(strfind(doc, ['### `' names{k} '`'])), sprintf('docs/matlab.md has no section for %s', names{k}));
-%!   assert(!isempty(strfind(doc, ['rm_xprecfft_' names{k}])) || any(strcmp(names{k}, {'functions', 'version'})), ...
-%!         sprintf('docs/matlab.md does not name the C export of %s', names{k}));
+%!   section = ['### `' names{k} '`'];
+%!   assert(!isempty(strfind(doc, section)), ['docs/matlab.md has no section ' names{k}]);
+%!   export = ['rm_xprecfft_' names{k}];
+%!   if !any(strcmp(names{k}, {'functions', 'version'}))
+%!     assert(!isempty(strfind(doc, export)), ['docs/matlab.md does not name ' export]);
+%!   end
 %! end
