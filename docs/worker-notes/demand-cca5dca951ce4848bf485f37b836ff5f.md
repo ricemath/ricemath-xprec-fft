@@ -1,0 +1,2 @@
+- Plan: resolve review findings (examples/bench_roots.rs, src/fourier.rs changed outside packet scope); check root table 8-fold symmetry in src/turn.rs, prove bit equality, bench, docs.
+- Findings: src/fourier.rs and examples/unfolding.rs come from merged row 6efb43c, not this task; fourier.rs calls fill_roots. Checking tests.
