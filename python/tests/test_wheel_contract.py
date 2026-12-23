@@ -15,23 +15,13 @@ from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[2]
 PACKAGE = "pyrmathxprecfft"
-SUFFIX = (
-    ".dll"
-    if sys.platform == "win32"
-    else ".dylib"
-    if sys.platform == "darwin"
-    else ".so"
-)
-LIBRARY = (
-    ("" if sys.platform == "win32" else "lib") + "ricemath_xprec_fft_capi" + SUFFIX
-)
+SUFFIX = ".dll" if sys.platform == "win32" else ".dylib" if sys.platform == "darwin" else ".so"
+LIBRARY = ("" if sys.platform == "win32" else "lib") + "ricemath_xprec_fft_capi" + SUFFIX
 
 
 def backend(folder: Path) -> ModuleType:
     """Load the backend from a standalone copy of python/."""
-    spec = importlib.util.spec_from_file_location(
-        "contract_build", folder / "_build.py"
-    )
+    spec = importlib.util.spec_from_file_location("contract_build", folder / "_build.py")
     assert spec is not None
     assert spec.loader is not None
     module = importlib.util.module_from_spec(spec)
@@ -46,9 +36,7 @@ class WheelContractTests(unittest.TestCase):
         """Given staged libraries, when built, then only the platform file is packed."""
         with tempfile.TemporaryDirectory() as folder:
             source = Path(folder) / "python"
-            shutil.copytree(
-                ROOT / "python", source, ignore=shutil.ignore_patterns("__pycache__")
-            )
+            shutil.copytree(ROOT / "python", source, ignore=shutil.ignore_patterns("__pycache__"))
             staged = source / PACKAGE / "_lib"
             staged.mkdir(parents=True, exist_ok=True)
             content = b"staged platform library"
@@ -64,9 +52,7 @@ class WheelContractTests(unittest.TestCase):
             compile_call.assert_not_called()
             with ZipFile(Path(folder) / "wheels" / filename) as wheel:
                 libraries = [
-                    n
-                    for n in wheel.namelist()
-                    if Path(n).suffix in {".so", ".dylib", ".dll"}
+                    n for n in wheel.namelist() if Path(n).suffix in {".so", ".dylib", ".dll"}
                 ]
                 assert libraries == [f"{PACKAGE}/_lib/{LIBRARY}"]
                 assert wheel.read(libraries[0]) == content
@@ -96,9 +82,7 @@ class WheelContractTests(unittest.TestCase):
             self.skipTest("the gate must build the C library before this check")
         with tempfile.TemporaryDirectory() as folder:
             source = Path(folder) / "python"
-            shutil.copytree(
-                ROOT / "python", source, ignore=shutil.ignore_patterns("__pycache__")
-            )
+            shutil.copytree(ROOT / "python", source, ignore=shutil.ignore_patterns("__pycache__"))
             staged = source / PACKAGE / "_lib"
             staged.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(library, staged / LIBRARY)
@@ -138,9 +122,7 @@ class WheelContractTests(unittest.TestCase):
             self.skipTest("the optional Python build frontend is not installed")
         with tempfile.TemporaryDirectory() as folder:
             source = Path(folder) / "python"
-            shutil.copytree(
-                ROOT / "python", source, ignore=shutil.ignore_patterns("__pycache__")
-            )
+            shutil.copytree(ROOT / "python", source, ignore=shutil.ignore_patterns("__pycache__"))
             staged = source / PACKAGE / "_lib"
             staged.mkdir(parents=True, exist_ok=True)
             content = b"staged platform library"
@@ -182,6 +164,4 @@ class WheelContractTests(unittest.TestCase):
                 ".lib",
                 ".o",
             }
-            assert not {"target", "build", "dist", "__pycache__"}.intersection(
-                path.parts
-            ), name
+            assert not {"target", "build", "dist", "__pycache__"}.intersection(path.parts), name
