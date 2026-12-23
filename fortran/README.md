@@ -14,8 +14,9 @@ Cargo cache. Build the C library from the repository root. No package is publish
 ```sh
 cargo build --offline --locked --release -p ricemath-xprec-fft-capi
 cd fortran
-fpm build --compiler gfortran
-fpm install --compiler gfortran --prefix "$HOME/.local"
+fpm build --compiler gfortran --link-flag "-L$PWD/../target/release"
+fpm install --compiler gfortran --prefix "$HOME/.local" \
+  --link-flag "-L$PWD/../target/release"
 ```
 
 The install command puts the module files and the Fortran archive in the prefix.
