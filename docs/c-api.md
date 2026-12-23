@@ -168,6 +168,28 @@ Output:
 fft: 1 0
 ```
 
+## Fixture results file
+
+The program `wasm/examples/fixture_results.rs` prints the results of the Rust core for every row of
+`tests/fixtures/values.tsv`. Other languages replay the fixtures and compare their result bits with it.
+Run it from the repository root:
+`cargo run --offline --locked --quiet -p ricemath-xprec-fft-wasm --example fixture_results`.
+
+Each line is `R` and seven more fields, separated by tabs:
+type (`f64`, `f32` or `text`), function number, `name:case`, arguments, results, status, detail field.
+
+- The function number is the position of the name in the sorted list of function names, from 0.
+- The case is the line number of the fixture row, because the fixture has no case names.
+- A list has items separated by commas. An empty list is `-`.
+- A floating-point number is its bits in 16 (`f64`) or 8 (`f32`) hexadecimal digits.
+- An integer is `i` and its decimal digits. A text is `t` and its UTF-8 bytes in hexadecimal digits.
+- A complex number is two numbers. A slice argument is `n` and its length, then its elements.
+- The status is the C status number. Zero is success.
+- The detail field is `name` when the C function sets the detail, or `-`.
+
+The last line is `END` and the number of `R` lines. The program exits with a failure status when a
+result differs from its fixture value at the tolerance of the Rust tests.
+
 ## Prebuilt archives
 
 You do not need a Rust toolchain to use the C library. Each tagged release has one archive for each platform and a file `SHA256SUMS.txt`.
