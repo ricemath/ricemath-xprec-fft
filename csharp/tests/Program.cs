@@ -324,7 +324,11 @@ internal static class Program
     {
         // The loader code is in the assembly; its text must name the variable and the file.
         string? set = Environment.GetEnvironmentVariable("RICEMATH_XPREC_FFT_LIB");
+#if PACKAGE_TEST
+        Require(string.IsNullOrEmpty(set), "the package replay must run with no library variable");
+#else
         Require(!string.IsNullOrEmpty(set) || File.Exists(Path.Combine(FindRoot(), "target", "release", "libricemath_xprec_fft_capi.so")) || OperatingSystem.IsWindows() || OperatingSystem.IsMacOS(), "no library to test with");
+#endif
         Type native = typeof(FftLibrary).Assembly.GetType("RiceMath.XprecFft.Native")!;
         string file = (string)native.GetProperty("FileName", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.GetValue(null)!;
         Require(file.Contains("ricemath_xprec_fft_capi", StringComparison.Ordinal), "file name");

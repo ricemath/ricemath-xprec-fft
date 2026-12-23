@@ -125,6 +125,19 @@ dotnet build csharp/tests/RiceMath.XprecFft.Tests.csproj --configuration Release
 dotnet format csharp/tests/RiceMath.XprecFft.Tests.csproj --verify-no-changes --no-restore
 dotnet target/csharp/bin/RiceMath.XprecFft.Tests/Release/net10.0/RiceMath.XprecFft.Tests.dll
 unset RICEMATH_XPREC_FFT_LIB
+step "C# package: pack for this platform, replay from the local folder"
+NUGET_VERSION=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)
+NUGET_RID=$(python3 -c 'import platform, sys; o = {"linux": "linux", "darwin": "osx", "win32": "win"}[sys.platform]; a = {"x86_64": "x64", "amd64": "x64", "aarch64": "arm64", "arm64": "arm64"}[platform.machine().lower()]; print(o + "-" + a)')
+NUGET_NATIVE="$PWD/target/csharp/native"
+NUGET_DIR="$PWD/target/csharp/nupkg"
+rm -rf "$NUGET_NATIVE" "$NUGET_DIR" target/csharp/package-cache
+mkdir -p "$NUGET_NATIVE/runtimes/$NUGET_RID/native" "$NUGET_DIR"
+cp "target/release/$PY_LIBRARY" "$NUGET_NATIVE/runtimes/$NUGET_RID/native/"
+dotnet pack csharp/src/RiceMath.XprecFft.csproj --configuration Release --nologo -p:XprecNativeRoot="$NUGET_NATIVE" --output "$NUGET_DIR"
+python3 -I csharp/tools/check_nupkg.py "$NUGET_DIR" "$NUGET_VERSION" "$NUGET_RID" "$PY_LIBRARY"
+env -u RICEMATH_XPREC_FFT_LIB dotnet build csharp/package-tests/RiceMath.XprecFft.PackageTests.csproj --configuration Release --nologo \
+  -p:XprecPackageVersion="$NUGET_VERSION" -p:RestoreSources="$NUGET_DIR" -p:RestorePackagesPath="$PWD/target/csharp/package-cache"
+env -u RICEMATH_XPREC_FFT_LIB dotnet target/csharp/bin/RiceMath.XprecFft.PackageTests/Release/net10.0/RiceMath.XprecFft.PackageTests.dll
 step "Fortran package: C declarations, fixtures, uncertainty and errors"
 command -v gfortran >/dev/null 2>&1 || { echo "ERROR: gfortran is required"; exit 1; }
 command -v fpm >/dev/null 2>&1 || { echo "ERROR: fpm is required"; exit 1; }
