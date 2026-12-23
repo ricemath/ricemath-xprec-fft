@@ -102,14 +102,21 @@ JAVA_POM
   JAVA_OS=$(python3 -c 'import sys; print({"linux": "linux", "darwin": "macos", "win32": "windows"}[sys.platform])')
   JAVA_ARCH=$(python3 -c 'import platform; print({"x86_64": "x86_64", "amd64": "x86_64", "aarch64": "aarch64", "arm64": "aarch64"}[platform.machine().lower()])')
   rm -rf target/java-jar && mkdir -p target/java-jar/classes "target/java-jar/native/$JAVA_OS-$JAVA_ARCH" target/java-jar/test
-  javac --release 22 -d target/java-jar/classes $(find java/src/main -name '*.java' | sort)
+  javac -Xlint:all -Werror --release 22 -d target/java-jar/classes $(find java/src/main -name '*.java' | sort)
   cp "target/release/$PY_LIBRARY" "target/java-jar/native/$JAVA_OS-$JAVA_ARCH/"
   jar --create --file target/java-jar/xprec-fft.jar -C target/java-jar/classes . -C target/java-jar native
-  javac -d target/java-jar/test -cp target/java-jar/xprec-fft.jar $(find java/src/test -name '*.java' | sort)
+  javac -Xlint:all -Werror -d target/java-jar/test -cp target/java-jar/xprec-fft.jar $(find java/src/test -name '*.java' | sort)
   cargo run --offline --locked $J -q -p ricemath-xprec-fft-wasm --example reference > target/java-reference.txt
   env -u RICEMATH_XPREC_FFT_LIB java --enable-native-access=ALL-UNNAMED -Dxprecfft.root="$PWD" \
     -cp target/java-jar/xprec-fft.jar:target/java-jar/test ReplayTest
   env -u RICEMATH_XPREC_FFT_LIB java --enable-native-access=ALL-UNNAMED -cp target/java-jar/xprec-fft.jar:target/java-jar/test PlatformTest
+  for JAVA_TEST in CoverageTest ErrorTest; do
+    env -u RICEMATH_XPREC_FFT_LIB java --enable-native-access=ALL-UNNAMED -Dxprecfft.root="$PWD" \
+      -cp target/java-jar/xprec-fft.jar:target/java-jar/test "$JAVA_TEST"
+  done
+  javadoc -Xdoclint:all -Xwerror -quiet -d target/java-jar/doc $(find java/src/main -name '*.java' | sort)
+else
+  echo "ERROR: javac and jar are required for the Java package"; exit 1
 fi
 step "C# package: build with no package source, format check, tests"
 command -v dotnet >/dev/null 2>&1 || { echo "ERROR: dotnet is required"; exit 1; }

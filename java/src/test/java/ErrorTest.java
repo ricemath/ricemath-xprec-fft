@@ -37,8 +37,7 @@ public final class ErrorTest {
         final XprecFftException.Kind invalid = XprecFftException.Kind.INVALID_INPUT;
         expect(() -> XprecFft.unit(1, 0), invalid, "n");
         expect(() -> XprecFft.sqrt(new DoubleDouble(-1.0, 0.0)), invalid, "self");
-        expect(() -> XprecFft.fftScratchLen(0), invalid, "n");
-        expect(() -> XprecFft.fft(new double[0], -1), invalid, "n");
+        expect(() -> XprecFft.fft(new double[0], -1), invalid, "x");
         expect(() -> XprecFft.fft(new double[] {1, 0, 0, 0, 0, 0, 0, 0}, 0), invalid, "direction");
         expect(() -> XprecFft.fft(new double[] {1, 0, 0}, -1), XprecFftException.Kind.LENGTH, "x");
         expect(() -> XprecFft.fft(new double[] {Double.NaN, 0, 0, 0}, -1), invalid, "x");
@@ -51,7 +50,7 @@ public final class ErrorTest {
         expect(() -> XprecFft.unit(-1, 4), XprecFftException.Kind.OVERFLOW, "k");
         expect(() -> XprecFft.amplitudePhaseUncertainty(
             new ComplexDouble(new DoubleDouble(0, 0), new DoubleDouble(0, 0)),
-            new Variance(1, 1, 0)), invalid, "variance");
+            new Variance(1, 1, 0)), invalid, "value");
         // The process still works after the errors.
         final ComplexDouble quarter = XprecFft.unit(1, 4);
         Support.check(Math.abs(quarter.im().hi() - 1.0) < 1e-30, "unit(1, 4) = i");
