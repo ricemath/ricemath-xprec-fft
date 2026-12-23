@@ -12,6 +12,7 @@
     return(as.double(t(x)))
   }
   if (!is.numeric(x)) stop(name, ": must be a numeric array")
+  if (length(x) == 0L) return(numeric())
   if (width == 2L) {
     if (is.complex(x) && any(Im(x) != 0)) stop(name, ": must be real")
     return(as.double(rbind(Re(x), 0)))
