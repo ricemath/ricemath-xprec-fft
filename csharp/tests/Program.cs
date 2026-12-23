@@ -11,12 +11,14 @@ internal static class Program
     private static int Main()
     {
         string root = FindRoot();
+#if !PACKAGE_TEST
         if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("RICEMATH_XPREC_FFT_LIB")))
         {
             string name = OperatingSystem.IsWindows() ? "ricemath_xprec_fft_capi.dll"
                 : OperatingSystem.IsMacOS() ? "libricemath_xprec_fft_capi.dylib" : "libricemath_xprec_fft_capi.so";
             Environment.SetEnvironmentVariable("RICEMATH_XPREC_FFT_LIB", Path.Combine(root, "target", "release", name));
         }
+#endif
 
         string[] fixtureLines = File.ReadAllLines(Path.Combine(root, "tests", "fixtures", "values.tsv"));
         (string Name, Action Body)[] tests =

@@ -3,6 +3,24 @@
     <AssemblyName>RiceMath.XprecFft</AssemblyName>
     <RootNamespace>RiceMath.XprecFft</RootNamespace>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <CargoText>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../../Cargo.toml'))</CargoText>
+    <CargoVersion>$([System.Text.RegularExpressions.Regex]::Match('$(CargoText)', '(?m)^version = "([^"]+)"').Groups[1].Value)</CargoVersion>
+    <Version>$(CargoVersion)</Version>
+    <PackageId>RiceMath.XprecFft</PackageId>
     <Description>Fourier transforms, convolution and deconvolution with about 32 decimal digits.</Description>
+    <Authors>RiceMath</Authors>
+    <PackageProjectUrl>https://ricemath.com</PackageProjectUrl>
+    <PackageLicenseExpression>MIT OR Apache-2.0</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/ricemath/ricemath-xprec-fft</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageTags>fft;fourier;convolution;quad-precision;double-double</PackageTags>
+    <!-- The folder with runtimes/&lt;rid&gt;/native/ files; the gate and the workflow set it. -->
+    <XprecNativeRoot Condition="'$(XprecNativeRoot)' == ''">$(MSBuildThisFileDirectory)../../target/csharp/native</XprecNativeRoot>
   </PropertyGroup>
+  <ItemGroup>
+    <None Include="../README.md" Pack="true" PackagePath="/" />
+    <None Include="$(XprecNativeRoot)/runtimes/**/*" Pack="true" PackagePath="runtimes/" />
+  </ItemGroup>
 </Project>
