@@ -566,6 +566,12 @@ static size_t put_real(size_t k, const double *v, size_t n)
     return at;
 }
 
+static size_t put_one(size_t k, double v)
+{
+    set_cell(k, v);
+    return k + 1u;
+}
+
 static XLOPER12 *column(size_t cells)
 {
     return res_array(cells, 1u);
@@ -791,7 +797,7 @@ static XLOPER12 *shape_deconvolve(deconvolve_fn fn, XLOPER12 *y, XLOPER12 *h, do
     if (status != RM_XPRECFFT_SUCCESS) {
         return res_status(status);
     }
-    return column(put_real(put_dd(0, t_dd_out, out_len), &factor, 1u));
+    return column(put_one(put_dd(0, t_dd_out, out_len), factor));
 }
 
 static XLOPER12 *shape_deconvolveu(deconvolveu_fn fn, XLOPER12 *y, XLOPER12 *h, XLOPER12 *sd, double out_n,
@@ -821,7 +827,7 @@ static XLOPER12 *shape_deconvolveu(deconvolveu_fn fn, XLOPER12 *y, XLOPER12 *h, 
     if (status != RM_XPRECFFT_SUCCESS) {
         return res_status(status);
     }
-    return column(put_real(put_real(put_dd(0, t_dd_out, out_len), t_var_real, var_len), &factor, 1u));
+    return column(put_one(put_real(put_dd(0, t_dd_out, out_len), t_var_real, var_len), factor));
 }
 
 /* ---- the UDFs: one signature and one body for each shape ---- */

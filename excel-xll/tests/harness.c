@@ -433,7 +433,7 @@ static void check_irfft_fft_u(HMODULE xll)
     }
     mk(0, k_cx, 3, 2);
     check(rm_xprecfft_irfft(g_cx, 3u, g_dd_out, 4u, g_work, 256u, &d) == 0, "irfft reference");
-    XLOPER12 *r = irfft(&g_in[0], 4.0, SCR);
+    const XLOPER12 *r = irfft(&g_in[0], 4.0, SCR);
     check(rows_are(r, 4) && match_dd(r, 0, g_dd_out, 4), "irfft bits");
     mk(1, k_real, 1, 3);
     check(is_err(irfft(&g_in[1], 4.0, SCR), xlerrNum), "irfft of an odd count is #NUM!");
