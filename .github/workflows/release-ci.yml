@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   platform-tests:
-    uses: ricemath/ricemath-beams/.github/workflows/platform-tests.yml@6cf2475ec82d46cb8d273a26d73ce2a2e5d3d3cb
+    uses: ricemath/ricemath-beams/.github/workflows/platform-tests.yml@cf8d8115f098bbce09c3b430c688cb653932723a
     with:
       crate-name: ricemath-xprec-fft
       c-library-package: ricemath-xprec-fft-capi

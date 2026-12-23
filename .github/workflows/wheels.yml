@@ -1,5 +1,5 @@
 # Wheels of the Python package on every platform, through the shared workflow.
-# The publish job is not in this file yet: the Python package does not exist yet.
+# The publish job is not in this file yet. When it is added, it stays in this file: PyPI checks it.
 name: wheels
 
 on:
@@ -12,9 +12,10 @@ permissions:
 
 jobs:
   platform-wheels:
-    uses: ricemath/ricemath-beams/.github/workflows/platform-wheels.yml@6cf2475ec82d46cb8d273a26d73ce2a2e5d3d3cb
+    uses: ricemath/ricemath-beams/.github/workflows/platform-wheels.yml@cf8d8115f098bbce09c3b430c688cb653932723a
     with:
-      python-package: ricemath_xprec_fft
+      package-kind: ctypes
+      python-package: pyrmathxprecfft
       c-library-package: ricemath-xprec-fft-capi
       replay-package: ricemath-xprec-fft-capi
       replay-results-variable: RICEMATH_XPREC_FFT_REPLAY_RESULTS
