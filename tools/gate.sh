@@ -154,4 +154,85 @@ else
   echo "SKIPPED: rust target thumbv7em-none-eabihf is not installed on this host"
 fi
 
+step "fixture results program: native test and a run that agrees with the fixtures"
+cargo test --offline --locked $J -p ricemath-xprec-fft-wasm --test fixture_results
+cargo run --offline --locked $J -q -p ricemath-xprec-fft-wasm --example fixture_results > target/fixture-results.txt
+tail -n 1 target/fixture-results.txt | grep -q '^END [0-9][0-9]*$'
+
+JS_TOOLS="${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}"; PATH="$JS_TOOLS/node_modules/.bin:$PATH"
+
+step "Excel: functions.json matches the JSDoc"
+if [ -f excel/tools/addin.mjs ] && have node; then node excel/tools/addin.mjs functions-json --check
+else echo "SKIPPED: excel/tools/addin.mjs or node is missing"; fi
+
+step "Excel: tsc --strict --noEmit"
+if have tsc; then
+  tsc -p excel/tsconfig.json --noEmit
+  if [ -d "$JS_TOOLS/node_modules/@types/node" ]; then
+    tsc --noEmit --strict --erasableSyntaxOnly --allowImportingTsExtensions --verbatimModuleSyntax \
+      --noUncheckedIndexedAccess --target ES2022 --module ESNext --moduleResolution Bundler \
+      --skipLibCheck --lib ES2022,DOM --types node --typeRoots "$JS_TOOLS/node_modules/@types" \
+      excel/tests/*.test.ts
+  fi
+else echo "SKIPPED: tsc is missing"; fi
+
+step "Excel: eslint (typescript-eslint strict) and prettier --check"
+if have eslint && [ -d "$JS_TOOLS/node_modules/typescript-eslint" ]; then
+  RICEMATH_JS_TOOLS="$JS_TOOLS" eslint --config excel/eslint.config.mjs --max-warnings 0 excel/src excel/tests
+else echo "SKIPPED: eslint or typescript-eslint is missing"; fi
+if have prettier; then prettier --config excel/package.json --check excel
+else echo "SKIPPED: prettier is missing"; fi
+if grep -rnE 'eslint-disable' excel --include='*.ts' --include='*.mjs' \
+  | grep -vE 'eslint-disable(-next-line|-line)? [A-Za-z@/-]+.* -- .+'; then
+  echo "FAIL: eslint-disable without a rule and a reason"; exit 1
+fi
+
+step "Excel: manifest check"
+if [ -f excel/manifest.xml ] && have node; then node excel/tools/addin.mjs check-manifest
+else echo "SKIPPED: excel/manifest.xml or node is missing"; fi
+
+step "Excel: custom functions under Node over the wasm module"
+EXCEL_WASM="$PWD/target/wasm32-unknown-unknown/release/ricemath_xprec_fft_wasm.wasm"
+if have node && [ -f "$EXCEL_WASM" ]; then
+  RICEMATH_XPREC_FFT_WASM="$EXCEL_WASM" node --experimental-strip-types --test excel/tests/*.test.ts
+else echo "SKIPPED: node or the wasm target is missing"; fi
+
+step "Excel: add-in build"
+if [ -f excel/tools/addin.mjs ] && have tsc; then node excel/tools/addin.mjs build target/excel/dist
+else echo "SKIPPED: excel/tools/addin.mjs or tsc is missing"; fi
+
+PATH="$PATH:$HOME/perl5/bin"; export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
+PERL_FILES=$(find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name 'Makefile.PL' \) | sort)
+PERL_PM=$(find perl -type f -name '*.pm' | sort)
+
+step "Perl: perl -c and podchecker (perl/)"
+for f in $PERL_FILES; do perl -Iperl/lib -c "$f"; done
+for f in $PERL_PM; do
+  pod_out=$(podchecker -warnings -warnings "$f" 2>&1) || { printf '%s\n' "$pod_out"; exit 1; }
+  if printf '%s\n' "$pod_out" | grep -q '^\*\*\* \(ERROR\|WARNING\)'; then printf '%s\n' "$pod_out"; exit 1; fi
+done
+
+step "Perl: perlcritic severity 3 with perl/.perlcriticrc"
+if have perlcritic; then
+  perlcritic --profile perl/.perlcriticrc $PERL_FILES
+fi
+if grep -rnE '##[[:space:]]*no critic' perl | grep -vE '##[[:space:]]*no critic[[:space:]]*\([A-Za-z:]+\)[[:space:]]+--[[:space:]]+[^[:space:]]'; then
+  echo "FAIL: a '## no critic' line has no named policy and ' -- ' reason"; exit 1
+fi
+
+step "Perl: perltidy -st shows no change"
+if have perltidy; then
+  for f in $PERL_FILES; do perltidy --profile=perl/.perltidyrc -st "$f" | diff -u "$f" -; done
+fi
+
+step "Perl: tests under prove"
+if ! perl -MFFI::Platypus=2.00 -e1 2>/dev/null; then echo "SKIPPED: Perl module FFI::Platypus 2.00 is not installed"
+elif ! perl -MTest2::V0 -e1 2>/dev/null; then echo "SKIPPED: Perl module Test2::V0 is not installed"
+else
+  cargo build --offline --locked $J --release -p ricemath-xprec-fft-capi
+  mkdir -p target/perl
+  cargo run --offline --locked $J --quiet -p ricemath-xprec-fft-wasm --example fixture_results > target/perl/fixture_results.tsv
+  RICEMATH_XPREC_FFT_LIB="$PWD/target/release/libricemath_xprec_fft_capi.so" RICEMATH_XPREC_FFT_RESULTS="$PWD/target/perl/fixture_results.tsv" prove -I perl/lib -r perl/t
+fi
+
 printf '\nGATE GREEN\n'
