@@ -1,6 +1,17 @@
 # ricemath-xprec-fft
 
-Fourier transform, convolution, chirp z-transform and deconvolution with about 32 decimal digits, in pairs of f64 numbers, for work where f64 loses all digits. With uncertainties. no_std, no allocation, bit-identical on every platform through libm.
+Fourier transforms, convolutions and deconvolutions with about 32 decimal digits, twice as many as an `f64` gives. Use it when `f64` loses all the digits of your answer. It has uncertainties, it needs no allocation, and it gives the same bits on every platform.
+
+**What you can do with it:**
+
+- Do arithmetic and square roots with about 32 digits (`DoubleDouble`).
+- Transform complex or real samples of any length into frequencies and back (`fft`, `rfft`, `irfft`).
+- Convolve two lists without rounding noise (`convolve`).
+- Compute the spectrum at chosen frequencies (`czt`).
+- Undo a smearing that a known filter caused (`deconvolve`).
+- Get the variance of each output from the variance of each input (`fft_u`, `rfft_u`, `convolve_u`, `czt_u`, `deconvolve_u`).
+
+See [the function pages](docs/pages/functions.md) for plain-word guides, drawings and details of each function.
 
 ## Status
 

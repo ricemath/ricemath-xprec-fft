@@ -9,7 +9,13 @@ const PI_4_LO: f64 = 3.061_616_997_868_383e-17;
 /// The number of terms of the Taylor series.
 const TERMS: u32 = 16;
 
-/// A complex number with double-double parts.
+/// A [complex number](https://en.wikipedia.org/wiki/Complex_number) with double-double parts: the
+/// real part `re` and the imaginary part `im`.
+///
+/// # How it fits
+///
+/// The transforms [`fft`](crate::fft) and [`czt`](crate::czt) read and write lists of this type.
+/// [`unit()`] returns one.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ComplexDouble {
     /// The real part.
@@ -44,7 +50,13 @@ fn taylor(x: DoubleDouble) -> (DoubleDouble, DoubleDouble) {
 }
 
 impl DoubleDouble {
-    /// The square root, with a relative error of at most `2^-102`.
+    /// The square root of a number that is not negative, with about 32 digits and a relative error
+    /// of at most `2^-102`.
+    ///
+    /// # How it fits
+    ///
+    /// It uses the arithmetic of [`DoubleDouble`]. It starts from the `f64` square root and
+    /// corrects it with two steps of [Newton's method](https://en.wikipedia.org/wiki/Newton%27s_method).
     ///
     /// # Errors
     /// `Error::InvalidInput` with the name `self` when the number is negative or not finite.
@@ -80,10 +92,17 @@ impl DoubleDouble {
     }
 }
 
-/// Cosine and sine of `2 pi k / n` turns, with an absolute error of at most `2^-102` for each part.
+/// The point on the unit circle at the angle `2 pi k / n`: its cosine and its sine, with an
+/// absolute error of at most `2^-102` for each part. Use it to get
+/// [roots of unity](https://en.wikipedia.org/wiki/Root_of_unity) with about 32 digits.
 ///
 /// The turn `k / n` is reduced to at most one eighth of a turn with integers; then the Taylor
 /// series runs in double-double with `pi / 4` as a stored pair.
+///
+/// # How it fits
+///
+/// [`fft`](crate::fft) builds its table of roots of unity with this function. The result type is
+/// [`ComplexDouble`]. The series is the [Taylor series](https://en.wikipedia.org/wiki/Taylor_series).
 ///
 /// # Errors
 /// `Error::InvalidInput` with the name `n` when `n` is 0.
