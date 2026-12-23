@@ -167,3 +167,25 @@ Output:
 ```text
 fft: 1 0
 ```
+
+## Prebuilt archives
+
+You do not need a Rust toolchain to use the C library. Each tagged release has one archive for each platform and a file `SHA256SUMS.txt`.
+
+Platforms:
+
+- Linux x86_64 and aarch64 (`.tar.gz`)
+- macOS x86_64 and aarch64 (`.tar.gz`)
+- Windows x86_64 (`.zip`)
+
+Each archive holds `include/ricemath_xprec_fft.h`, the shared and the static library in `lib/`, and the licence files.
+
+To download and link an archive:
+
+1. Download the archive for your platform and `SHA256SUMS.txt` from the release page.
+2. Check it: `sha256sum -c SHA256SUMS.txt --ignore-missing`.
+3. Unpack it.
+4. Compile with `-I <dir>/include`. Link with `-L <dir>/lib -lricemath_xprec_fft_capi -lm`. On Linux add `-ldl -lpthread`.
+5. For the shared library, put `<dir>/lib` in `LD_LIBRARY_PATH` (Linux), `DYLD_LIBRARY_PATH` (macOS) or `PATH` (Windows).
+
+On Windows, link `ricemath_xprec_fft_capi.dll.lib` and keep the DLL next to your program.

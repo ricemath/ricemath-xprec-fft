@@ -8,7 +8,7 @@ on:
 permissions:
   contents: read
 
-# Library-specific names: only the env block below. See docs/ci-template.md.
+# Library-specific names: only the env block below.
 env:
   LIB_CAPI_PACKAGE: ricemath-xprec-fft-capi
   LIB_CAPI_FILE: ricemath_xprec_fft_capi

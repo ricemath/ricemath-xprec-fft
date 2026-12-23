@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Prebuilt C library archives for Linux, macOS and Windows, built by `.github/workflows/c-release.yml`.
+
 - Python wheels use the C library staged in `_lib/` and load it first.
 
 - Seed: type `DoubleDouble` with `+`, `-`, `*` and `/`, the error type, the fixtures and the gate.

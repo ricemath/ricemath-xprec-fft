@@ -20,7 +20,10 @@ fn each_action_has_a_full_commit_id() {
         if let Some(rest) = line.trim().strip_prefix("- uses: ") {
             let (_, id) = rest.split_once('@').unwrap();
             let id = id.split_whitespace().next().unwrap();
-            assert!(id.len() == 40 && id.bytes().all(|b| b.is_ascii_hexdigit()), "{line}");
+            assert!(
+                id.len() == 40 && id.bytes().all(|b| b.is_ascii_hexdigit()),
+                "{line}"
+            );
             count += 1;
         }
     }
@@ -31,7 +34,13 @@ fn each_action_has_a_full_commit_id() {
 #[test]
 fn no_runner_is_retired() {
     let text = workflow();
-    for old in ["macos-13", "macos-14", "macos-12", "ubuntu-20.04", "windows-2019"] {
+    for old in [
+        "macos-13",
+        "macos-14",
+        "macos-12",
+        "ubuntu-20.04",
+        "windows-2019",
+    ] {
         assert!(!text.contains(old), "{old}");
     }
 }
@@ -58,5 +67,5 @@ fn names_are_those_of_cargo_toml() {
     assert!(text.contains("LIB_CAPI_FILE: ricemath_xprec_fft_capi"));
     assert!(text.contains("LIB_HEADER: ricemath_xprec_fft.h"));
     assert!(!text.contains("roots"));
-    assert!(!read("capi/include/ricemath_xprec_fft.h").is_empty());
+    assert!(read("capi/include/ricemath_xprec_fft.h").contains("rm_xprecfft_fft"));
 }
