@@ -3,7 +3,7 @@
 # Offline on purpose: nothing here may reach the network. The last line of a green run is
 # "GATE GREEN".
 set -euo pipefail
-export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
+export PATH="$HOME/.local/rlang/bin:$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
 cd "$(dirname "$0")/.."
 export CARGO_NET_OFFLINE=true
 J="-j 2"
@@ -67,6 +67,17 @@ cargo run --offline --locked $J -q -p ricemath-xprec-fft-wasm --example referenc
 PYTHONPATH=target/python-package python3 -m unittest discover -s python/tests -v
 if have ruff; then ruff check --config tools/lint/ruff.toml python; fi
 if have mypy; then mypy --strict python/pyrmathxprecfft; fi
+step "R package: offline install, fixtures and uncertainty replay"
+if have R && have Rscript; then
+  Rscript -e 'if (!requireNamespace("testthat", quietly = TRUE)) stop("testthat is required")'
+  mkdir -p target/r-library target/r-source
+  cp -R r/. target/r-source/
+  RM_XPRECFFT_ROOT="$PWD" R CMD INSTALL --preclean --library=target/r-library target/r-source
+  cargo run --offline --locked $J -q -p ricemath-xprec-fft-wasm --example reference > target/r-reference.txt
+  RM_XPRECFFT_ROOT="$PWD" RM_XPRECFFT_REFERENCE="$PWD/target/r-reference.txt" R_LIBS="$PWD/target/r-library" \
+    Rscript -e 'library(rmathxprecfft); testthat::test_dir("r/tests/testthat", stop_on_failure = TRUE, stop_on_warning = TRUE)'
+  R_LIBS="$PWD/target/r-library" Rscript -e 'tools::Rd2ex("r/man/rmathxprecfft.Rd", out = "target/r-examples.R"); library(rmathxprecfft); source("target/r-examples.R")'
+fi
 step "Python lint v1"
 if have ruff; then ruff check --config tools/lint/ruff-baseline.toml $(find tools tests -name '*.py' | sort); fi
 step "shell lint v1"

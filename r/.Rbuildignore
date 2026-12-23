@@ -1,0 +1,3 @@
+^README\.md$
+^src/.*\.(o|so|a)$
+^src/ricemath_xprec_fft\.h$
