@@ -1,0 +1,168 @@
+name: nuget
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  LIB_CAPI_PACKAGE: ricemath-xprec-fft-capi
+  LIB_CAPI_FILE: ricemath_xprec_fft_capi
+  CARGO_BUILD_JOBS: '2'
+  CARGO_TERM_COLOR: never
+  DOTNET_NOLOGO: '1'
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+
+concurrency:
+  group: nuget-${{ github.ref }}
+
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-gnu
+            os: ubuntu-24.04
+            rid: linux-x64
+            file: libricemath_xprec_fft_capi.so
+          - target: aarch64-unknown-linux-gnu
+            os: ubuntu-24.04-arm
+            rid: linux-arm64
+            file: libricemath_xprec_fft_capi.so
+          - target: x86_64-apple-darwin
+            os: macos-15-intel
+            rid: osx-x64
+            file: libricemath_xprec_fft_capi.dylib
+          - target: aarch64-apple-darwin
+            os: macos-15
+            rid: osx-arm64
+            file: libricemath_xprec_fft_capi.dylib
+          - target: x86_64-pc-windows-msvc
+            os: windows-2025
+            rid: win-x64
+            file: ricemath_xprec_fft_capi.dll
+          - target: aarch64-pc-windows-msvc
+            os: windows-11-arm
+            rid: win-arm64
+            file: ricemath_xprec_fft_capi.dll
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      TARGET: ${{ matrix.target }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # stable
+        with:
+          toolchain: 1.100.1
+          targets: ${{ matrix.target }}
+      - name: Fetch locked dependencies before the offline build
+        run: cargo fetch --locked --target "$TARGET"
+      - name: Build the C library
+        run: cargo build --offline --locked --release --target "$TARGET" -p "$LIB_CAPI_PACKAGE"
+      - name: Stage the library in the runtimes folder
+        run: |
+          mkdir -p "native/runtimes/${{ matrix.rid }}/native"
+          cp "target/$TARGET/release/${{ matrix.file }}" "native/runtimes/${{ matrix.rid }}/native/"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: native-${{ matrix.rid }}
+          path: native
+          if-no-files-found: error
+
+  pack:
+    needs: native
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: native-*
+          merge-multiple: true
+          path: target/csharp/native
+      - name: Pack the six platforms in one package
+        run: |
+          version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)
+          if [[ "${GITHUB_REF_TYPE}" == tag ]]; then test "${GITHUB_REF_NAME#v}" = "$version"; fi
+          dotnet pack csharp/src/RiceMath.XprecFft.csproj --configuration Release \
+            -p:XprecNativeRoot="$PWD/target/csharp/native" --output target/csharp/nupkg
+          for rid in linux-x64 linux-arm64 osx-x64 osx-arm64 win-x64 win-arm64; do
+            test -d "target/csharp/native/runtimes/$rid/native"
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nupkg
+          path: target/csharp/nupkg
+          if-no-files-found: error
+
+  replay:
+    needs: pack
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+          - os: ubuntu-24.04-arm
+          - os: macos-15-intel
+          - os: macos-15
+          - os: windows-2025
+          - os: windows-11-arm
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: nupkg
+          path: target/csharp/nupkg
+      - name: Replay from the package with no library variable
+        run: |
+          version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)
+          unset RICEMATH_XPREC_FFT_LIB
+          dotnet build csharp/package-tests/RiceMath.XprecFft.PackageTests.csproj --configuration Release \
+            -p:XprecPackageVersion="$version" -p:RestoreSources="$PWD/target/csharp/nupkg" \
+            -p:RestorePackagesPath="$PWD/target/csharp/package-cache"
+          dotnet target/csharp/bin/RiceMath.XprecFft.PackageTests/Release/net10.0/RiceMath.XprecFft.PackageTests.dll
+
+  publish:
+    needs: replay
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    environment: nuget
+    env:
+      NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Stop when the secret is not set
+        run: |
+          if [ -z "$NUGET_API_KEY" ]; then
+            echo "::error::The secret NUGET_API_KEY is not set in the environment nuget. Nothing is published."
+            exit 1
+          fi
+      - name: Check the version on NuGet
+        run: |
+          version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)
+          code=$(python3 -c "import sys, urllib.request, urllib.error
+try:
+    urllib.request.urlopen(sys.argv[1]); print(200)
+except urllib.error.HTTPError as e:
+    print(e.code)" "https://api.nuget.org/v3-flatcontainer/ricemath.xprecfft/$version/ricemath.xprecfft.nuspec")
+          if [ "$code" = 200 ]; then
+            echo "VERSION_EXISTS=true" >> "$GITHUB_ENV"
+            echo "Version $version is already on NuGet. Nothing to do."
+          fi
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: env.VERSION_EXISTS != 'true'
+        with:
+          name: nupkg
+          path: target/csharp/nupkg
+      - name: Push to NuGet
+        if: env.VERSION_EXISTS != 'true'
+        run: dotnet nuget push "target/csharp/nupkg/*.nupkg" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
