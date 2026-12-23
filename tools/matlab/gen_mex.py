@@ -74,7 +74,9 @@ KIND_OF = {
 }
 KIND_TEXT = {
     "RM_K_DD": "real vector, or struct with fields hi, lo (vectors)",
-    "RM_K_CPLX": "complex vector, or struct with fields re, im, each a real vector or a hi/lo struct",
+    "RM_K_CPLX": (
+        "complex vector, or struct with fields re, im, each a real vector or a hi/lo struct"
+    ),
     "RM_K_SD": "complex vector, or struct with fields re, im (real vectors)",
     "RM_K_REAL": "real vector",
 }
@@ -180,8 +182,7 @@ def vector_specs(funcs: list) -> list:
                 ins.append((pname, KIND_OF[ctype]))
             else:
                 ins.append((pname, "RM_K_I32" if ctype == "int32_t" else "RM_K_DOUBLE"))
-        for extra in rule.get("extra", []):
-            ins.append((extra, "RM_K_COUNT"))
+        ins.extend((extra, "RM_K_COUNT") for extra in rule.get("extra", []))
         specs.append(
             {"name": name, "params": params, "ins": ins, "outs": outs, "rule": rule}
         )
