@@ -353,13 +353,31 @@ static void rm_put_part(double *dst, size_t width, const mxArray *part, size_t n
     }
 }
 
+/* Fill a packed buffer from a plain complex array or from its parts. */
+static void rm_fill(double *data, const mxArray *arg, const mxArray *first, const mxArray *second,
+                    rm_kind kind, const char *name, size_t n)
+{
+    const size_t width = rm_width(kind);
+    const int two_parts = (kind == RM_K_CPLX || kind == RM_K_SD) ? 1 : 0;
+    const int has_lo = (kind == RM_K_DD || kind == RM_K_CPLX) ? 1 : 0;
+    const size_t second_at = (kind == RM_K_CPLX) ? 2U : 1U;
+    if (!mxIsStruct(arg) && two_parts != 0) {
+        rm_put(data, width, mxGetPr(arg), n);
+        rm_put(data + second_at, width, mxGetPi(arg), n);
+        return;
+    }
+    rm_put_part(data, width, first, n, has_lo, name);
+    if (second != NULL) {
+        rm_put_part(data + second_at, width, second, n, has_lo, name);
+    }
+}
+
 static void rm_pack(const mxArray *arg, rm_kind kind, const char *name, rm_vin *slot)
 {
     const size_t width = rm_width(kind);
     const int two_parts = (kind == RM_K_CPLX || kind == RM_K_SD) ? 1 : 0;
     const int has_lo = (kind == RM_K_DD || kind == RM_K_CPLX) ? 1 : 0;
     const int by_struct = mxIsStruct(arg) ? 1 : 0;
-    const size_t second_at = (kind == RM_K_CPLX) ? 2U : 1U;
     const mxArray *first = arg;
     const mxArray *second = NULL;
     if (by_struct != 0 && two_parts != 0) {
@@ -373,15 +391,7 @@ static void rm_pack(const mxArray *arg, rm_kind kind, const char *name, rm_vin *
                          : rm_part_len(first, has_lo, name);
     double *data = (n == 0U) ? NULL : (double *)mxCalloc(n * width, sizeof(double));
     if (data != NULL) {
-        if (by_struct == 0 && two_parts != 0) {
-            rm_put(data, width, mxGetPr(arg), n);
-            rm_put(data + second_at, width, mxGetPi(arg), n);
-        } else {
-            rm_put_part(data, width, first, n, has_lo, name);
-            if (second != NULL) {
-                rm_put_part(data + second_at, width, second, n, has_lo, name);
-            }
-        }
+        rm_fill(data, arg, first, second, kind, name, n);
     }
     slot->data = data;
     slot->len = n;
