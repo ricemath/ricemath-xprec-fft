@@ -10,7 +10,8 @@ use Replay qw(read_results run_line missing_names);
 
 my $path = $ENV{RICEMATH_XPREC_FFT_RESULTS};
 if ( !defined $path || $path eq q{} ) {
-    croak 'RICEMATH_XPREC_FFT_RESULTS is not set: it names the fixture results file of the Rust core';
+    croak
+        'RICEMATH_XPREC_FFT_RESULTS is not set: it names the fixture results file of the Rust core';
 }
 
 # Fixture functions with no public Perl sub (double-double arithmetic has no C export).
@@ -20,15 +21,19 @@ my ( $rows, $end ) = read_results($path);
 
 # Function names of the fixture file.
 my $fixtures = "$FindBin::Bin/../../tests/fixtures/values.tsv";
-open my $fh, '<', $fixtures or croak "open $fixtures: $!";
-my ( %fixture_count, $seen_header );
-while ( my $line = <$fh> ) {
-    next if $line =~ m{\A \#}xms;
-    if ( !$seen_header ) { $seen_header = 1; next }
-    my ($name) = split /\t/xms, $line, 2;
-    $fixture_count{$name}++;
+my %fixture_count;
+{
+    open my $fh, '<', $fixtures or croak "open $fixtures: $!";
+    my @fixture_lines = <$fh>;
+    close $fh or croak "close $fixtures: $!";
+    my $seen_header;
+    for my $line (@fixture_lines) {
+        next if $line =~ m{\A \#}xms;
+        if ( !$seen_header ) { $seen_header = 1; next }
+        my ($name) = split /\t/xms, $line, 2;
+        $fixture_count{$name}++;
+    }
 }
-close $fh or croak "close $fixtures: $!";
 
 my %line_count;
 $line_count{ $_->{name} }++ for @{$rows};
@@ -48,8 +53,9 @@ for my $row ( @{$rows} ) {
     my @want = $row->{results} eq q{-} ? () : split /,/xms, $row->{results};
     $replayed{ $row->{name} }++;
     my @bad;
-    push @bad, "status $got->{status} want $row->{status}" if $got->{status} != $row->{status};
-    push @bad, "detail $got->{detail} want $row->{detail}" if $got->{detail} ne $row->{detail};
+    my ( $gs, $ws, $gd, $wd ) = ( $got->{status}, $row->{status}, $got->{detail}, $row->{detail} );
+    push @bad, "status $gs want $ws" if $gs != $ws;
+    push @bad, "detail $gd want $wd" if $gd ne $wd;
     push @bad, 'result bits differ' if join( q{,}, @{ $got->{results} } ) ne join q{,}, @want;
     push @difference, "$row->{id}: " . join '; ', @bad if @bad;
 }
