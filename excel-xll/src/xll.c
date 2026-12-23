@@ -416,13 +416,13 @@ static XLOPER12 *shape_rfft(rfft_fn fn, XLOPER12 *x, double out_n, double scratc
 
 /* ---- the UDFs: one signature and one body for each shape ---- */
 
-#define XLL_SIG_UNIT(fn) XLOPER12 *xll_##fn(double k, double n)
+#define XLL_SIG_UNIT(fn) XLOPER12 *xll_##fn(double k, double n) // NOLINT(bugprone-macro-parentheses): a function head cannot have parentheses
 #define XLL_CALL_UNIT(fn) (shape_unit(rm_xprecfft_##fn, k, n))
-#define XLL_SIG_SIZE(fn) XLOPER12 *xll_##fn(double n)
+#define XLL_SIG_SIZE(fn) XLOPER12 *xll_##fn(double n) // NOLINT(bugprone-macro-parentheses): a function head cannot have parentheses
 #define XLL_CALL_SIZE(fn) (shape_size(rm_xprecfft_##fn, n))
-#define XLL_SIG_FFT(fn) XLOPER12 *xll_##fn(XLOPER12 *x, double direction, double out, double scratch)
+#define XLL_SIG_FFT(fn) XLOPER12 *xll_##fn(XLOPER12 *x, double direction, double out, double scratch) // NOLINT(bugprone-macro-parentheses): a function head cannot have parentheses
 #define XLL_CALL_FFT(fn) (shape_fft(rm_xprecfft_##fn, x, direction, out, scratch))
-#define XLL_SIG_RFFT(fn) XLOPER12 *xll_##fn(XLOPER12 *x, double out, double scratch)
+#define XLL_SIG_RFFT(fn) XLOPER12 *xll_##fn(XLOPER12 *x, double out, double scratch) // NOLINT(bugprone-macro-parentheses): a function head cannot have parentheses
 #define XLL_CALL_RFFT(fn) (shape_rfft(rm_xprecfft_##fn, x, out, scratch))
 
 #define XLL_UDF(fn, id, shape, types, args, help) XLL_EXPORT XLL_SIG_##shape(fn);
