@@ -5,7 +5,7 @@ program test_fixtures
   implicit none
   character(len=65536) :: row, reference
   character(len=:), allocatable :: name, args, expected
-  real(c_double), allocatable :: v(:), w(:), actual(:), wanted(:)
+  real(c_double), allocatable :: v(:), actual(:), wanted(:)
   type(dd), allocatable :: a(:), b(:), r(:)
   type(cx), allocatable :: x(:), z(:), work(:)
   type(dd) :: answer
