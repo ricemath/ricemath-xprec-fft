@@ -156,7 +156,7 @@ function of the C library that ends with `_u`. See the
 
 ## Release notes
 
-Version 0.0.0 is the first release. It has a method for every function of the C library,
+Version 0.1.0 is the first release. It has a method for every function of the C library,
 the loader, one exception class, and a replay of the fixtures from 4 threads.
 
 ## Source

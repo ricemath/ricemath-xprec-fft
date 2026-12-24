@@ -5,7 +5,7 @@ backend-path = ["."]
 
 [project]
 name = "pyrmathxprecfft"
-version = "0.0.0"
+version = "0.1.0"
 description = "Double-double Fourier transforms with uncertainties over the C library"
 requires-python = ">=3.10"
 license = {text = "MIT OR Apache-2.0"}

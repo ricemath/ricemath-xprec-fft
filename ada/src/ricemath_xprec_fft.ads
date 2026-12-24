@@ -3,7 +3,7 @@ package Ricemath_Xprec_Fft
 is
    --  Errors are values, not exceptions.
 
-   Version : constant String := "0.0.0";
+   Version : constant String := "0.1.0";
    --  Same as the version in Cargo.toml.
 
    Max_Name : constant := 64;

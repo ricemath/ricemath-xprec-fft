@@ -18,7 +18,7 @@ procedure Test_Runner is
    package F is new Ricemath_Xprec_Fft.Types (Float);
    package L is new Ricemath_Xprec_Fft.Types (Long_Float);
 
-   Cargo_Version : constant String := "0.0.0";
+   Cargo_Version : constant String := "0.1.0";
    --  The version of Cargo.toml.
 
    function Equal (A, B : String) return Boolean is (A = B);

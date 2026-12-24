@@ -11,7 +11,7 @@ go get ricemath.com/xprec-fft@latest
 Before the first release, use a clone and a `replace` line in your `go.mod`:
 
 ```text
-require ricemath.com/xprec-fft v0.0.0
+require ricemath.com/xprec-fft v0.1.0
 replace ricemath.com/xprec-fft => ../ricemath-xprec-fft/go
 ```
 

@@ -15,7 +15,7 @@ No workflow keeps a secret. Each tag below starts one workflow.
 - Tag: `v<version>`, for example `v0.1.0`. The workflow is `release.yml`.
 1. On crates.io, add a trusted publisher for the crate `ricemath-xprec-fft`: repository `ricemath/ricemath-xprec-fft`, workflow `release.yml`, environment `crates-io`. For a crate name that does not exist yet, the first upload needs a token of the owner once. Make it by hand and do not store it in the repository.
 2. On GitHub, make the environment `crates-io`.
-3. Remove the line `publish = false` from `Cargo.toml`.
+3. `Cargo.toml` has no `publish = false` line (removed for 0.1.0).
 4. Push the tag `v<version>`. The job `check` tests and packages. The job `publish-crate` publishes. It does nothing when the version is already on crates.io.
 - Check: `https://crates.io/crates/ricemath-xprec-fft` shows the version, and `cargo add ricemath-xprec-fft@<version>` in an empty project builds.
 

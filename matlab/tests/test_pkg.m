@@ -38,7 +38,7 @@ end
 %! pkg('local_list', fullfile(work, 'octave_packages'));
 %! evalc('pkg(''install'', ''-local'', tarball)');
 %! pkg('load', 'ricemath-xprecfft');
-%! assert(ricemath.xprecfft.version(), '0.0.0');
+%! assert(ricemath.xprecfft.version(), '0.1.0');
 %! out = ricemath.xprecfft.add(ricemath.xprecfft.from(1), ricemath.xprecfft.from(2));
 %! assert(out.hi, 3);
 %! evalc('pkg(''uninstall'', ''ricemath-xprecfft'')');
