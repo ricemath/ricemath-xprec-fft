@@ -7,12 +7,12 @@ from pathlib import Path
 
 import yaml
 
-HEAD = "jobs:\n  a:\n    steps:\n      - run: |\n          x=$(python3 -c \"import sys\n"
-BAD = HEAD + "print(1)\")\n"
-GOOD = HEAD + "          print(1)\")\n"
+HEAD = 'jobs:\n  a:\n    steps:\n      - run: |\n          x=$(python3 -c "import sys\n'
+BAD = HEAD + 'print(1)")\n'
+GOOD = HEAD + '          print(1)")\n'
 
 
-def check_text(text):
+def check_text(text: str) -> list[tuple[int, str]]:
     """Return a list of (line, reason) problems for one YAML text."""
     try:
         docs = list(yaml.safe_load_all(text))
@@ -27,7 +27,8 @@ def check_text(text):
     return []
 
 
-def self_test():
+def self_test() -> int:
+    """Prove on texts in memory that a column 1 program line is refused."""
     bad = check_text(BAD)
     if not bad or bad[0][0] not in (6, 7):
         print("self-test: column 1 program line was not refused at line 6:", bad)
@@ -39,7 +40,8 @@ def self_test():
     return 0
 
 
-def main(argv):
+def main(argv: list[str]) -> int:
+    """Run the check or the self-test; return the exit code."""
     if argv == ["--self-test"]:
         return self_test()
     if len(argv) != 1:
