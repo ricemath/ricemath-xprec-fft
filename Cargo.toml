@@ -1,6 +1,19 @@
 [package]
 name = "ricemath-xprec-fft"
-version = "0.0.0"
+version = "0.1.0"
+include = [
+    "/src/**",
+    "/tests/**",
+    "/examples/**",
+    "/README.md",
+    "/LICENSE-MIT",
+    "/LICENSE-APACHE",
+    "/NOTICE",
+    "/PROVENANCE.md",
+    "/CHANGELOG.md",
+    "/CITATION.cff",
+    "/Cargo.toml",
+]
 edition = "2024"
 rust-version = "1.85"
 description = "Fourier transform, convolution, chirp z-transform and deconvolution with about 32 decimal digits, in pairs of f64 numbers, for work where f64 loses all digits. With uncertainties. no_std, no allocation, bit-identical on every platform through libm."
@@ -10,7 +23,6 @@ keywords = ["fft", "double-double", "high-precision", "deconvolution", "no-std"]
 categories = ["mathematics", "science", "no-std"]
 repository = "https://github.com/ricemath/ricemath-xprec-fft"
 # Guard: refuses `cargo publish`. The owner removes it for the first publish of the name.
-publish = false
 
 [lib]
 name = "ricemath_xprec_fft"
