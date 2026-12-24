@@ -601,7 +601,7 @@ is
       Half : constant DD := D.From (0.5);
 
       function Pos (V : DD) return Real
-      is (Real'Max ((V * Half).Hi, 0.0));
+      is (Real'Max (Hi_Of (V * Half), 0.0));
    begin
       Result := Check_Complex (X);
       if Result.Failed then
@@ -647,7 +647,7 @@ is
             Variance (Variance'First + K) :=
               (Re  => Pos (Sum + P.Re),
                Im  => Pos (Sum - P.Re),
-               Cov => (P.Im * Half).Hi);
+               Cov => Hi_Of (P.Im * Half));
          end;
       end loop;
    end Czt_U;
