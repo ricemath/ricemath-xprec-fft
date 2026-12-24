@@ -4,7 +4,7 @@ import (
 	"errors"
 	"fmt"
 
-	xprecfft "github.com/ricemath/ricemath-xprec-fft/go"
+	xprecfft "ricemath.com/xprec-fft"
 )
 
 func ExampleUnit() {

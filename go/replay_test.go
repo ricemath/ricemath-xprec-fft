@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/ricemath/ricemath-xprec-fft/go/internal/fixture"
+	"ricemath.com/xprec-fft/internal/fixture"
 )
 
 // The helpers of this file port tests/common/mod.rs and the replay loops of the

@@ -14,7 +14,7 @@ import (
 	"math"
 	"unsafe"
 
-	xp "github.com/ricemath/ricemath-xprec-fft/go"
+	xp "ricemath.com/xprec-fft"
 )
 
 type (

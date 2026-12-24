@@ -8,7 +8,7 @@ import (
 	"regexp"
 	"testing"
 
-	"github.com/ricemath/ricemath-xprec-fft/go/internal/fixture"
+	"ricemath.com/xprec-fft/internal/fixture"
 )
 
 const values = "../tests/fixtures/values.tsv"
