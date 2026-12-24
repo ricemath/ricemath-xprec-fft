@@ -5,7 +5,7 @@ use warnings;
 
 use overload '""' => \&message, 'bool' => sub {1}, fallback => 1;
 
-our $VERSION = '0.0.0';
+our $VERSION = '0.1.0';
 
 # One subclass per C status kind. Kind 0 is success and has no class.
 our %KIND_NAME = (

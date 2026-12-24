@@ -15,14 +15,14 @@ It needs Java 22 or later. Start Java with `--enable-native-access=ALL-UNNAMED`.
 <dependency>
   <groupId>com.ricemath</groupId>
   <artifactId>ricemath-xprec-fft</artifactId>
-  <version>0.0.0</version>
+  <version>0.1.0</version>
 </dependency>
 ```
 
 ## Gradle
 
 ```groovy
-implementation 'com.ricemath:ricemath-xprec-fft:0.0.0'
+implementation 'com.ricemath:ricemath-xprec-fft:0.1.0'
 ```
 
 ## Platforms
@@ -106,7 +106,7 @@ Every function of the C library has a Java method, so no function is left out.
 
 ## Release notes
 
-0.0.0: first version.
+0.1.0: first version.
 
 ## Source
 

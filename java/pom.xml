@@ -5,7 +5,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>com.ricemath</groupId>
   <artifactId>ricemath-xprec-fft</artifactId>
-  <version>0.0.0</version>
+  <version>0.1.0</version>
   <packaging>jar</packaging>
   <name>ricemath-xprec-fft</name>
   <description>Fourier transform, convolution, chirp z-transform and deconvolution with about 32 decimal digits, with uncertainties. The jar holds the C library for each platform.</description>
