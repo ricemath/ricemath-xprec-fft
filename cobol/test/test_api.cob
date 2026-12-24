@@ -229,12 +229,12 @@ MAIN-PARA.
     IF OUT-A(1:48) NOT = OUT-B(1:48)
         PERFORM FAIL-NOW
     END-IF
-    *> standard uncertainty of out = 0.1 * sqrt(9), sqrt(25), sqrt(16)
-    COMPUTE DELTA = VR(1) - 0.3
+    *> variance of out = 0.01 * 9, 0.01 * 25, 0.01 * 16
+    COMPUTE DELTA = VR(1) - 0.09
     PERFORM EXPECT-SMALL
-    COMPUTE DELTA = VR(2) - 0.5
+    COMPUTE DELTA = VR(2) - 0.25
     PERFORM EXPECT-SMALL
-    COMPUTE DELTA = VR(3) - 0.4
+    COMPUTE DELTA = VR(3) - 0.16
     PERFORM EXPECT-SMALL
 
     *> deconvolve_u: zero std_dev gives the plain result and factor.
@@ -273,6 +273,25 @@ MAIN-PARA.
         MOVE VR(I) TO DELTA
         PERFORM EXPECT-SMALL
     END-PERFORM
+
+    *> new and from: scalars go BY VALUE as COMP-2.
+    MOVE "new and from" TO WHAT
+    MOVE 1.5 TO START-ARG
+    MOVE 1.0E-20 TO STEP-ARG
+    CALL "rm_xprecfft_new" USING
+        BY VALUE START-ARG BY VALUE STEP-ARG
+        BY REFERENCE OUT-A DETAIL-AREA RETURNING STATUS-CODE
+    PERFORM EXPECT-OK
+    IF OA(1) NOT = START-ARG OR OA(2) NOT = STEP-ARG
+        PERFORM FAIL-NOW
+    END-IF
+    CALL "rm_xprecfft_from" USING
+        BY VALUE START-ARG BY REFERENCE OUT-B DETAIL-AREA
+        RETURNING STATUS-CODE
+    PERFORM EXPECT-OK
+    IF OB(1) NOT = START-ARG OR OB(2) NOT = 0
+        PERFORM FAIL-NOW
+    END-IF
 
     DISPLAY "COBOL API PASS: " CHECKS
     STOP RUN.
