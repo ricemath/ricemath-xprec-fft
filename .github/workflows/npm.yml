@@ -1,5 +1,5 @@
 # Publishes the npm package @ricemath/xprec-fft from wasm/js. This file has never run.
-# npm trusted publishing (OpenID Connect) only: no NPM_TOKEN and no other stored secret.
+# npm trusted publishing (OpenID Connect) only: no npm token and no other stored secret.
 # A manual run (workflow_dispatch) is a dry run: it builds, tests and runs npm publish --dry-run.
 # Only a tag npm-v<version> publishes, and only from the GitHub environment npm.
 name: npm
