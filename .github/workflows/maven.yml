@@ -178,10 +178,10 @@ jobs:
           version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)
           test "${GITHUB_REF_NAME#v}" = "$version"
           code=$(python3 -c "import sys, urllib.request, urllib.error
-try:
-    urllib.request.urlopen(sys.argv[1]); print(200)
-except urllib.error.HTTPError as e:
-    print(e.code)" "https://repo1.maven.org/maven2/com/ricemath/ricemath-xprec-fft/$version/ricemath-xprec-fft-$version.pom")
+          try:
+              urllib.request.urlopen(sys.argv[1]); print(200)
+          except urllib.error.HTTPError as e:
+              print(e.code)" "https://repo1.maven.org/maven2/com/ricemath/ricemath-xprec-fft/$version/ricemath-xprec-fft-$version.pom")
           if [ "$code" = 200 ]; then
             echo "VERSION_EXISTS=true" >> "$GITHUB_ENV"
             echo "Version $version is already on Maven Central. Nothing to do."

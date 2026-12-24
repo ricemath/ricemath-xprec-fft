@@ -150,10 +150,10 @@ jobs:
         run: |
           version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)
           code=$(python3 -c "import sys, urllib.request, urllib.error
-try:
-    urllib.request.urlopen(sys.argv[1]); print(200)
-except urllib.error.HTTPError as e:
-    print(e.code)" "https://api.nuget.org/v3-flatcontainer/ricemath.xprecfft/$version/ricemath.xprecfft.nuspec")
+          try:
+              urllib.request.urlopen(sys.argv[1]); print(200)
+          except urllib.error.HTTPError as e:
+              print(e.code)" "https://api.nuget.org/v3-flatcontainer/ricemath.xprecfft/$version/ricemath.xprecfft.nuspec")
           if [ "$code" = 200 ]; then
             echo "VERSION_EXISTS=true" >> "$GITHUB_ENV"
             echo "Version $version is already on NuGet. Nothing to do."
