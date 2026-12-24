@@ -2,6 +2,8 @@
    Each line: kind, four argument lists, expected list, scale. Numbers are 16 hex
    digits (the bits of a double), so COBOL needs no decimal parser.
    Usage: gen_cases values.tsv rust-reference.txt > cases.txt */
+#include "ricemath_xprec_fft.h"
+#include <math.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -66,7 +68,23 @@ int main(int argc, char **argv) {
             if (!tab) return 5;
             fputs(tab + 1, stdout);
         } else {
-            hexlist(f[3]);
+            /* unit: the C library answers; it must agree with the fixture first. */
+            rm_xprecfft_complex got;
+            double want[4];
+            double scale = strtod(f[4], NULL);
+            char *q = f[3];
+            if (rm_xprecfft_unit((uint64_t)strtod(args[0], NULL), (uint64_t)strtod(args[1], NULL), &got, NULL) != 0) return 7;
+            for (int i = 0; i < 4; i++) { want[i] = strtod(q, &q); if (*q == ',') q++; }
+            if (fabs((got.re.hi - want[0]) + (got.re.lo - want[1])) > scale * 1e-28 ||
+                fabs((got.im.hi - want[2]) + (got.im.lo - want[3])) > scale * 1e-28) return 8;
+            {
+                double v[4] = {got.re.hi, got.re.lo, got.im.hi, got.im.lo};
+                for (int i = 0; i < 4; i++) {
+                    uint64_t bits;
+                    memcpy(&bits, &v[i], sizeof bits);
+                    printf("%s%016llx", i ? "," : "", (unsigned long long)bits);
+                }
+            }
         }
         putchar('\t');
         hexlist(f[4]);
