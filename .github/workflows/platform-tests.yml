@@ -1,0 +1,146 @@
+name: platform-tests
+
+on:
+  workflow_call:
+    inputs:
+      crate-name:
+        description: Root Rust package to test under emulation
+        required: true
+        type: string
+      c-library-package:
+        description: C library package (static library name is the package with hyphens replaced by underscores)
+        required: true
+        type: string
+      wasm-package:
+        description: WebAssembly member to exclude from host workspace tests
+        required: true
+        type: string
+      extra-args:
+        description: Optional whitespace-separated cargo test flags (no shell quoting)
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  # Apply LF checkout rules before checkout, without writing repository settings.
+  # The attributes file is optional in callers; LF checkout still applies without it.
+  GIT_CONFIG_COUNT: '3'
+  GIT_CONFIG_KEY_0: core.autocrlf
+  GIT_CONFIG_VALUE_0: 'false'
+  GIT_CONFIG_KEY_1: core.eol
+  GIT_CONFIG_VALUE_1: lf
+  GIT_CONFIG_KEY_2: core.attributesFile
+  GIT_CONFIG_VALUE_2: ${{ github.workspace }}/.github/.gitattributes
+  CARGO_TERM_COLOR: never
+  CARGO_BUILD_JOBS: 2
+  CRATE_NAME: ${{ inputs.crate-name }}
+  C_LIBRARY_PACKAGE: ${{ inputs.c-library-package }}
+  WASM_PACKAGE: ${{ inputs.wasm-package }}
+  EXTRA_ARGS: ${{ inputs.extra-args }}
+
+jobs:
+  native:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04-arm, macos-15, macos-15-intel, windows-2025, windows-11-arm]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master 2026-11-15
+        with:
+          toolchain: 1.100.1
+      - run: cargo fetch --locked
+      - name: Test host workspace
+        run: |
+          read -r -a extra <<< "$EXTRA_ARGS"
+          cargo test --release --locked -j 2 --workspace --exclude "$WASM_PACKAGE" "${extra[@]}"
+      - name: Build C library
+        run: cargo build --release --locked -j 2 -p "$C_LIBRARY_PACKAGE"
+      - name: C smoke on Linux and macOS
+        if: runner.os != 'Windows'
+        run: |
+          library="target/release/lib${C_LIBRARY_PACKAGE//-/_}.a"
+          system_libs=(-lm)
+          if [ "$RUNNER_OS" = Linux ]; then system_libs+=(-ldl -lpthread); fi
+          cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/smoke.c "$library" "${system_libs[@]}" -o target/capi-smoke
+          target/capi-smoke
+      - name: Select native MSVC compiler
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1
+        with:
+          arch: ${{ runner.arch == 'ARM64' && 'arm64' || 'x64' }}
+      - name: C smoke on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $printed = & cargo rustc --release --locked -j 2 -p $env:C_LIBRARY_PACKAGE --lib --crate-type staticlib -- --print native-static-libs 2>&1
+          if ($LASTEXITCODE -ne 0) { $printed | Write-Host; exit $LASTEXITCODE }
+          $found = [regex]::Matches(($printed -join "`n"), '(?m)native-static-libs:\s*(.*)$')
+          if ($found.Count -lt 1) { $printed | Write-Host; throw 'Rust did not report native static libraries' }
+          $libs = $found[$found.Count - 1].Groups[1].Value.Trim()
+          $libArgs = @()
+          if ($libs -ne '') { $libArgs = @($libs -split '\s+') }
+          $library = 'target\release\' + $env:C_LIBRARY_PACKAGE.Replace('-', '_') + '.lib'
+          & cl /nologo /W3 /I capi\include capi\tests\smoke.c $library @libArgs /Fe:target\capi-smoke.exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & .\target\capi-smoke.exe
+          exit $LASTEXITCODE
+
+  musl:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm]
+    steps:
+      # Checkout runs on the host: JavaScript actions require glibc, absent in Alpine.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Test and compile C smoke in native Alpine
+        shell: bash
+        run: |
+          docker run --rm -v "$GITHUB_WORKSPACE:/work" -w /work \
+            -e CRATE_NAME -e C_LIBRARY_PACKAGE -e WASM_PACKAGE -e EXTRA_ARGS \
+            -e CARGO_BUILD_JOBS=2 -e CARGO_TERM_COLOR=never \
+            rust:1.100.1-alpine sh -eu -c '
+              apk add --no-cache build-base
+              cargo fetch --locked
+              # Split optional flags into arguments without evaluating shell code or globs.
+              set -f
+              set -- $EXTRA_ARGS
+              cargo test --release --locked -j 2 --workspace --exclude "$WASM_PACKAGE" "$@"
+              cargo build --release --locked -j 2 -p "$C_LIBRARY_PACKAGE"
+              library="target/release/lib$(printf "%s" "$C_LIBRARY_PACKAGE" | tr - _).a"
+              cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/smoke.c "$library" -ldl -lpthread -lm -o target/capi-smoke
+              target/capi-smoke
+            '
+
+  emulated:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [i686-unknown-linux-gnu, armv7-unknown-linux-gnueabihf, s390x-unknown-linux-gnu, riscv64gc-unknown-linux-gnu, powerpc64le-unknown-linux-gnu]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master 2026-11-15
+        with:
+          toolchain: 1.100.1
+          targets: ${{ matrix.target }}
+      - uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2
+        with:
+          tool: cross
+      - run: cargo fetch --locked
+      - name: Test root package under cross and QEMU
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          read -r -a extra <<< "$EXTRA_ARGS"
+          cross test --release --locked -j 2 -p "$CRATE_NAME" --target "$TARGET" "${extra[@]}"
