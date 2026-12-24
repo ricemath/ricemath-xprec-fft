@@ -1,4 +1,4 @@
-//! The wheels workflow: PyPI publishing only for a `py-v*` tag, and the 0.1.0 version.
+//! The wheels workflow: `PyPI` publishing only for a `py-v*` tag, and the 0.1.0 version.
 
 use std::fs;
 
