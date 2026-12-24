@@ -11,11 +11,11 @@ import (
 // must equal the file of the repository root.
 func TestLicenceFilesEqualTheRoot(t *testing.T) {
 	for _, name := range []string{"LICENSE-MIT", "LICENSE-APACHE", "NOTICE"} {
-		here, err := os.ReadFile(name)
+		here, err := os.ReadFile(name) //nolint:gosec // name comes from the fixed list above
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
-		root, err := os.ReadFile("../" + name)
+		root, err := os.ReadFile("../" + name) //nolint:gosec // name comes from the fixed list above
 		if err != nil {
 			t.Fatalf("../%s: %v", name, err)
 		}
