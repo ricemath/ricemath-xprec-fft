@@ -1,0 +1,16 @@
+name: "sqrt"
+module: "turn"
+status: implemented
+functions: ["sqrt"]
+signatures: |
+  pub fn sqrt(self) -> Result<Self, Error>
+summary: "The square root of a DoubleDouble that is not negative, with about 32 digits."
+fixture: {"file": "tests/fixtures/values.tsv", "function": "sqrt"}
+formula: "Start from y = f64 square root of the high part; two steps y = y + (x - y*y) / (y + y) (Newton's method)."
+range_note: "Relative error at most 2^-102. Error::InvalidInput named self when the number is negative or not finite. 0 gives 0."
+citations:
+  - {"source": "https://en.wikipedia.org/wiki/Newton%27s_method", "locator": "missing", "read": "none"}
+validation:
+  - {"route": "O", "what": "the 8 fixture rows of sqrt replay within the scale of the row", "test": "tests/turn.rs::sqrt_replays_the_fixtures"}
+  - {"route": "P", "what": "bad input names the argument self", "test": "tests/turn.rs::bad_input_gives_an_error_that_names_the_argument"}
+types: ["DoubleDouble", "Error"]
