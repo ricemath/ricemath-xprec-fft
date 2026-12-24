@@ -9,7 +9,7 @@ WORKING-STORAGE SECTION.
 01  IDX            BINARY-LONG.
 01  HI-N           BINARY-LONG.
 01  LO-N           BINARY-LONG.
-01  CH             PIC X.
+01  HEX-CH             PIC X.
 01  BUF.
     05  BYTE-OF    PIC X OCCURS 8 TIMES.
 LINKAGE SECTION.
@@ -27,10 +27,10 @@ MAIN-PARA.
         END-IF
         ADD 1 TO CNT
         PERFORM VARYING IDX FROM 1 BY 1 UNTIL IDX > 8
-            MOVE TXT(POS:1) TO CH
+            MOVE TXT(POS:1) TO HEX-CH
             PERFORM NIBBLE
             MOVE HI-N TO LO-N
-            MOVE TXT(POS + 1:1) TO CH
+            MOVE TXT(POS + 1:1) TO HEX-CH
             PERFORM NIBBLE
             MOVE FUNCTION CHAR(LO-N * 16 + HI-N + 1) TO BYTE-OF(9 - IDX)
             ADD 2 TO POS
@@ -39,9 +39,9 @@ MAIN-PARA.
     END-PERFORM
     GOBACK.
 NIBBLE.
-    IF CH >= "a"
-        COMPUTE HI-N = FUNCTION ORD(CH) - 88
+    IF HEX-CH >= "a"
+        COMPUTE HI-N = FUNCTION ORD(HEX-CH) - 88
     ELSE
-        COMPUTE HI-N = FUNCTION ORD(CH) - 49
+        COMPUTE HI-N = FUNCTION ORD(HEX-CH) - 49
     END-IF.
 END PROGRAM HEXLIST.

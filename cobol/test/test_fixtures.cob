@@ -58,7 +58,7 @@ COPY RMXSTATUS.
 01  START-ARG      COMP-2.
 01  STEP-ARG       COMP-2.
 01  DELTA          COMP-2.
-01  LIMIT          COMP-2.
+01  TOL-LIMIT          COMP-2.
 01  NBYTES         BINARY-LONG.
 01  COUNT-DONE     BINARY-LONG VALUE 0.
 01  EOF-FLAG       PIC X VALUE "N".
@@ -160,13 +160,13 @@ DO-RFFT.
         BY REFERENCE DETAIL-AREA
         RETURNING STATUS-CODE
     PERFORM CHECK-STATUS
-    COMPUTE LIMIT = VS(1) * 1.0E-28
+    COMPUTE TOL-LIMIT = VS(1) * 1.0E-28
     PERFORM VARYING I FROM 1 BY 2 UNTIL I > C1
         COMPUTE DELTA = (RV(I) - V1(I)) + (RV(I + 1) - V1(I + 1))
         IF DELTA < 0
             COMPUTE DELTA = 0 - DELTA
         END-IF
-        IF DELTA > LIMIT
+        IF DELTA > TOL-LIMIT
             DISPLAY "FAIL: irfft round trip, item " I
             MOVE 1 TO RETURN-CODE
             STOP RUN
