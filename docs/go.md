@@ -6,13 +6,13 @@ The Go package `xprecfft` does Fourier transforms, convolutions and deconvolutio
 
 ## Install
 
-The module path is `github.com/ricemath/ricemath-xprec-fft/go`. The package is `xprecfft`. It needs Go 1.24 or newer and uses the standard library only.
+The module path is `ricemath.com/xprec-fft`. The package is `xprecfft`. It needs Go 1.24 or newer and uses the standard library only.
 
 The module is not published. Use it from a clone. Add a `replace` line in your `go.mod`:
 
 ```text
-require github.com/ricemath/ricemath-xprec-fft/go v0.0.0
-replace github.com/ricemath/ricemath-xprec-fft/go => ../ricemath-xprec-fft/go
+require ricemath.com/xprec-fft v0.0.0
+replace ricemath.com/xprec-fft => ../ricemath-xprec-fft/go
 ```
 
 ## Quick start
@@ -305,7 +305,7 @@ The Go package is not published. Parts 1 to 5 are done: the numbers, the transfo
 
 The optional package `xprecfftcgo` calls the Rust code itself through the C library, so a Go user who needs the exact Rust results can have them. It has the names and signatures of the 16 functions of `xprecfft` that have a C function, and it takes the same types.
 
-**Import path:** `github.com/ricemath/ricemath-xprec-fft/go/cgo`
+**Import path:** `ricemath.com/xprec-fft/cgo`
 
 **Build the static library first** (it needs a Rust toolchain and a C compiler, and cgo must be on):
 

@@ -12,8 +12,8 @@ import (
 	"testing"
 	"unsafe"
 
-	xp "github.com/ricemath/ricemath-xprec-fft/go"
-	"github.com/ricemath/ricemath-xprec-fft/go/internal/fixture"
+	xp "ricemath.com/xprec-fft"
+	"ricemath.com/xprec-fft/internal/fixture"
 )
 
 // The fixture helpers are short copies of those of go/replay_test.go, which a

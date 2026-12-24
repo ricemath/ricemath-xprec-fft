@@ -1,3 +1,3 @@
-module github.com/ricemath/ricemath-xprec-fft/go
+module ricemath.com/xprec-fft
 
 go 1.24

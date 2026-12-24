@@ -1,0 +1,79 @@
+# Builds and checks the CPAN distribution Math-RiceMath-XprecFft from perl/.
+# PAUSE (the CPAN upload service) has no OpenID Connect login, and this repository stores no secret.
+# So the workflow never uploads: a tag perl-v<version> builds the tarball, checks that the tag equals
+# the version of the tarball, checks that MetaCPAN has no such release, and keeps the tarball as an
+# artifact. The owner uploads that file to PAUSE by hand (see docs/release-first.md).
+# A manual run (workflow_dispatch) is a dry run: it builds and tests, and checks nothing about a tag.
+name: CPAN
+
+on:
+  push:
+    tags: ["perl-v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the C library
+        run: cargo build --locked --release -p ricemath-xprec-fft-capi
+      - name: Install Perl test dependencies
+        run: cpanm --notest FFI::Platypus Test2::V0
+      - name: Build the CPAN distribution
+        working-directory: perl
+        run: perl Makefile.PL && make distcheck && make dist
+      - name: Test the unpacked distribution
+        shell: bash
+        run: |
+          dist=$(mktemp -d)
+          tarball=$(find perl -maxdepth 1 -name 'Math-RiceMath-XprecFft-*.tar.gz' -print -quit)
+          tar -xzf "$tarball" -C "$dist"
+          cd "$dist"/Math-RiceMath-XprecFft-*
+          perl Makefile.PL
+          RICEMATH_XPREC_FFT_LIB="$GITHUB_WORKSPACE/target/release/libricemath_xprec_fft_capi.so" make test
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: perl-dist
+          path: perl/Math-RiceMath-XprecFft-*.tar.gz
+
+  check-tag:
+    needs: test
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/perl-v')
+    runs-on: ubuntu-24.04
+    environment: cpan
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: perl-dist
+          path: dist
+      - name: Check the tag version against the distribution
+        shell: bash
+        run: |
+          tag="$GITHUB_REF_NAME"
+          want="${tag#perl-v}"
+          tarball=$(find dist -maxdepth 1 -name 'Math-RiceMath-XprecFft-*.tar.gz' -print -quit)
+          have=$(basename "$tarball" | sed -E 's/^Math-RiceMath-XprecFft-(.*)\.tar\.gz$/\1/')
+          if [ -z "$tarball" ] || [ "$have" != "$want" ]; then
+            echo "tag version '$want' does not match distribution version '$have'" >&2
+            exit 1
+          fi
+      - name: Check MetaCPAN for an existing release
+        shell: bash
+        run: |
+          version=$(basename dist/Math-RiceMath-XprecFft-*.tar.gz | sed -E 's/^Math-RiceMath-XprecFft-(.*)\.tar\.gz$/\1/')
+          status=$(curl --silent --output /dev/null --write-out '%{http_code}' "https://fastapi.metacpan.org/v1/release/Math-RiceMath-XprecFft-$version")
+          if [ "$status" = 200 ]; then
+            echo "::error::Math::RiceMath::XprecFft $version already exists on MetaCPAN"
+            exit 1
+          fi
+          if [ "$status" != 404 ]; then
+            echo "MetaCPAN returned HTTP $status" >&2
+            exit 1
+          fi
+          echo "No release $version on MetaCPAN. Upload dist/Math-RiceMath-XprecFft-$version.tar.gz to PAUSE by hand."
