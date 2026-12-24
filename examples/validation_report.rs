@@ -12,28 +12,15 @@
 mod common;
 
 use common::Row;
-use core::f64::consts::LN_2;
 use ricemath_xprec_fft::{
-    ComplexDouble, DoubleDouble, Direction, convolve, convolve_scratch_len, czt, czt_scratch_len,
+    ComplexDouble, Direction, DoubleDouble, convolve, convolve_scratch_len, czt, czt_scratch_len,
     deconvolve, deconvolve_scratch_len, fft, fft_scratch_len, rfft, unit,
 };
 use std::io::Write;
 
 /// The unit of error: `2^-102`.
 fn eps() -> f64 {
-    libm_exp2(-102.0)
-}
-
-/// `2^x` for a whole `x`, by repeated halving (no library call needed).
-fn libm_exp2(x: f64) -> f64 {
-    let mut v = 1.0_f64;
-    let mut i = 0.0_f64;
-    while i > x {
-        v /= 2.0;
-        i -= 1.0;
-    }
-    let _ = LN_2;
-    v
+    2.0_f64.powi(-102)
 }
 
 /// The result of one fixture function.
@@ -96,7 +83,7 @@ fn complexes(text: &str) -> Vec<ComplexDouble> {
 }
 
 /// The text of the first argument of a row.
-fn arg<'a>(r: &'a Row, i: usize) -> &'a str {
+fn arg(r: &Row, i: usize) -> &'static str {
     r.args.get(i).copied().unwrap_or("")
 }
 
@@ -147,7 +134,10 @@ fn sqrt_rows() -> Result<Tally, String> {
     let mut t = Tally::new("sqrt");
     for r in common::rows("sqrt") {
         t.rows += 1;
-        let x = reals(arg(&r, 0)).first().copied().unwrap_or(DoubleDouble::ZERO);
+        let x = reals(arg(&r, 0))
+            .first()
+            .copied()
+            .unwrap_or(DoubleDouble::ZERO);
         let e: Vec<f64> = common::list(r.value);
         let got = x.sqrt().map_err(text)?;
         t.note(got, at(&e, 0), at(&e, 1), size(&r)? * at(&e, 0).abs())?;

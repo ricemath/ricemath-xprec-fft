@@ -1,0 +1,11 @@
+[{"name":"add","type":"f64","rows":108,"error_rows":0,"worst":5.186030933035525e-2},
+ {"name":"convolve","type":"f64","rows":4,"error_rows":0,"worst":2.326456717714261e-2},
+ {"name":"czt","type":"f64","rows":2,"error_rows":0,"worst":1.4994321686315212e-1},
+ {"name":"deconvolve","type":"f64","rows":3,"error_rows":0,"worst":1.3372656029068923e-2},
+ {"name":"dft","type":"f64","rows":24,"error_rows":0,"worst":7.674499680447246e-2},
+ {"name":"div","type":"f64","rows":108,"error_rows":0,"worst":6.043154487196261e-2},
+ {"name":"mul","type":"f64","rows":108,"error_rows":0,"worst":1.7035334527403495e-1},
+ {"name":"rfft","type":"f64","rows":12,"error_rows":0,"worst":6.280247080523924e-2},
+ {"name":"sqrt","type":"f64","rows":8,"error_rows":0,"worst":3.814955598992496e-2},
+ {"name":"sub","type":"f64","rows":108,"error_rows":0,"worst":3.845185728385705e-2},
+ {"name":"unit","type":"f64","rows":30,"error_rows":0,"worst":6.25e-2}]
