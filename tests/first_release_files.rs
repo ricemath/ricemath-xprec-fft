@@ -79,8 +79,8 @@ fn go_has_licence_files_equal_to_the_root_and_its_path() {
         assert_eq!(read(&format!("go/{name}")), read(name), "{name}");
     }
     assert!(read("go/go.mod").starts_with("module ricemath.com/xprec-fft\n"));
-    assert!(!read("go/CHANGELOG.md").is_empty());
-    assert!(!read("go/INSTALL.md").is_empty());
+    assert_ne!(read("go/CHANGELOG.md"), "");
+    assert_ne!(read("go/INSTALL.md"), "");
 }
 
 #[test]
@@ -89,7 +89,12 @@ fn release_document_names_each_registry_tag_and_check() {
     for registry in ["## crates.io", "## npm", "## CPAN", "## Go"] {
         assert!(text.contains(registry), "{registry}");
     }
-    for tag in ["`v<version>`", "`npm-v<version>`", "`perl-v<version>`", "`go/v<version>`"] {
+    for tag in [
+        "`v<version>`",
+        "`npm-v<version>`",
+        "`perl-v<version>`",
+        "`go/v<version>`",
+    ] {
         assert!(text.contains(tag), "{tag}");
     }
     assert_eq!(text.matches("- Check:").count(), 4);
