@@ -2,6 +2,7 @@ package xprecfft
 
 import (
 	"bytes"
+	"io/fs"
 	"os"
 	"strings"
 	"testing"
@@ -10,23 +11,24 @@ import (
 // pkg.go.dev shows a module only when it has a licence file inside the module folder. Each file
 // must equal the file of the repository root.
 func TestLicenceFilesEqualTheRoot(t *testing.T) {
+	here, root := os.DirFS("."), os.DirFS("..")
 	for _, name := range []string{"LICENSE-MIT", "LICENSE-APACHE", "NOTICE"} {
-		here, err := os.ReadFile(name) //nolint:gosec // name comes from the fixed list above
+		a, err := fs.ReadFile(here, name)
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
-		root, err := os.ReadFile("../" + name) //nolint:gosec // name comes from the fixed list above
+		b, err := fs.ReadFile(root, name)
 		if err != nil {
 			t.Fatalf("../%s: %v", name, err)
 		}
-		if !bytes.Equal(here, root) {
+		if !bytes.Equal(a, b) {
 			t.Errorf("%s differs from ../%s", name, name)
 		}
 	}
 }
 
 func TestModulePath(t *testing.T) {
-	mod, err := os.ReadFile("go.mod")
+	mod, err := fs.ReadFile(os.DirFS("."), "go.mod")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -37,7 +39,7 @@ func TestModulePath(t *testing.T) {
 
 func TestReleaseDocumentsExist(t *testing.T) {
 	for _, name := range []string{"CHANGELOG.md", "INSTALL.md"} {
-		if info, err := os.Stat(name); err != nil || info.Size() == 0 {
+		if info, err := fs.Stat(os.DirFS("."), name); err != nil || info.Size() == 0 {
 			t.Errorf("%s is missing or empty", name)
 		}
 	}
