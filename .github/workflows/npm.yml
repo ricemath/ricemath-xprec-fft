@@ -1,0 +1,80 @@
+# Publishes the npm package @ricemath/xprec-fft from wasm/js. This file has never run.
+# npm trusted publishing (OpenID Connect) only: no NPM_TOKEN and no other stored secret.
+# A manual run (workflow_dispatch) is a dry run: it builds, tests and runs npm publish --dry-run.
+# Only a tag npm-v<version> publishes, and only from the GitHub environment npm.
+name: npm
+on:
+  push:
+    tags: ['npm-v*']
+  workflow_dispatch:
+env:
+  RUSTUP_TOOLCHAIN: 1.100.1
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Install Rust with the wasm32-unknown-unknown target
+        run: |
+          rustup toolchain install 1.100.1 --profile minimal --target wasm32-unknown-unknown
+          rustup default 1.100.1
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      - name: npm 11.5.1 (trusted publishing needs npm 11.5.1 or later)
+        run: npm install -g npm@11.5.1
+      - name: Tag equals npm-v and the version of wasm/js/package.json
+        if: github.ref_type == 'tag'
+        run: |
+          v="$(node -p 'require("./wasm/js/package.json").version')"
+          if [ "${GITHUB_REF_NAME}" != "npm-v${v}" ]; then
+            echo "::error::tag ${GITHUB_REF_NAME} does not equal npm-v${v} (wasm/js/package.json)" >&2
+            exit 1
+          fi
+      - run: bash wasm/build-npm.sh
+      - name: Replay of the fixtures under Node
+        run: |
+          mkdir -p target
+          cargo run --locked --quiet -p ricemath-xprec-fft-wasm --example reference > target/wasm-reference.txt
+          node wasm/js/test/replay.mjs target/wasm32-unknown-unknown/release/ricemath_xprec_fft_wasm.wasm target/wasm-reference.txt .
+      - name: Package test (npm pack file list)
+        run: node --test wasm/js/test/package.mjs
+      - name: Dry run of the publish (manual run only)
+        if: github.event_name == 'workflow_dispatch'
+        working-directory: wasm/js
+        run: npm publish --dry-run --access public
+
+  publish:
+    needs: build
+    if: github.ref_type == 'tag' && startsWith(github.ref_name, 'npm-v')
+    runs-on: ubuntu-24.04
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Install Rust with the wasm32-unknown-unknown target
+        run: |
+          rustup toolchain install 1.100.1 --profile minimal --target wasm32-unknown-unknown
+          rustup default 1.100.1
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      - name: npm 11.5.1 (trusted publishing needs npm 11.5.1 or later)
+        run: npm install -g npm@11.5.1
+      - name: Tag equals npm-v and the version of wasm/js/package.json
+        run: |
+          v="$(node -p 'require("./wasm/js/package.json").version')"
+          if [ "${GITHUB_REF_NAME}" != "npm-v${v}" ]; then
+            echo "::error::tag ${GITHUB_REF_NAME} does not equal npm-v${v} (wasm/js/package.json)" >&2
+            exit 1
+          fi
+      - run: bash wasm/build-npm.sh
+      - name: Publish
+        working-directory: wasm/js
+        run: npm publish --provenance --access public
