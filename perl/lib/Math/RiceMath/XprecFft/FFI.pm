@@ -9,7 +9,7 @@ use File::Spec;
 use FFI::Platypus 2.00;
 use Math::RiceMath::XprecFft::Error;
 
-our $VERSION = '0.0.0';
+our $VERSION = '0.1.0';
 
 # Records of the C header. Field order and types follow rm_xprecfft_detail
 # and rm_xprecfft_complex.

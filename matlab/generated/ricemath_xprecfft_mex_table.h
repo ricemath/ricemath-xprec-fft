@@ -2,7 +2,7 @@
 /* Included by mex_core.c after the types rm_leaf_in, rm_leaf_out and rm_entry. */
 #ifndef RICEMATH_XPRECFFT_MEX_TABLE_H
 #define RICEMATH_XPRECFFT_MEX_TABLE_H
-#define RM_MEX_VERSION "0.0.0"
+#define RM_MEX_VERSION "0.1.0"
 
 static int32_t rm_call_new(const double *in, double *out,
     rm_xprecfft_detail *detail)

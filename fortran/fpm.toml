@@ -1,5 +1,5 @@
 name = "ricemath-xprec-fft"
-version = "0.0.0"
+version = "0.1.0"
 license = "MIT OR Apache-2.0"
 description = "Double-double transforms through the C library"
 [build]

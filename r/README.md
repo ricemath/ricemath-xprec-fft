@@ -201,7 +201,7 @@ A workspace count in complex elements, with no unit.
 
 ## Release notes
 
-Version 0.0.0 adds the R interface for all C header functions.
+Version 0.1.0 adds the R interface for all C header functions.
 It includes optional sample uncertainties and fixture replay tests.
 
 ## Source

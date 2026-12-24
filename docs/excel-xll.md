@@ -436,7 +436,7 @@ The library computes with about 32 decimal digits. The sheet shows the high part
 
 ## Release notes
 
-Version 0.0.0. Nothing is published.
+Version 0.1.0.
 
 ## Help
 

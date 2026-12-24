@@ -213,7 +213,7 @@ when `std_dev` and `variance` are present. There is no uncertain `irfft` in the 
 
 ## Release notes
 
-Version 0.0.0 adds the ISO C module and array wrappers for all header functions.
+Version 0.1.0 adds the ISO C module and array wrappers for all header functions.
 It includes optional sample uncertainties, fixture replay and status errors.
 
 ## Source

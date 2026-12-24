@@ -11,7 +11,7 @@ The module path is `ricemath.com/xprec-fft`. The package is `xprecfft`. It needs
 The module is not published. Use it from a clone. Add a `replace` line in your `go.mod`:
 
 ```text
-require ricemath.com/xprec-fft v0.0.0
+require ricemath.com/xprec-fft v0.1.0
 replace ricemath.com/xprec-fft => ../ricemath-xprec-fft/go
 ```
 

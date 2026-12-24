@@ -31,7 +31,7 @@ Or build and install an Octave package. `build_pkg` writes `ricemath-xprecfft-<v
 ```text
 addpath('matlab/pkg')
 tarball = build_pkg('target/pkg', 'target/matlab/ricemath_xprecfft_mex.mex');
-pkg install -local target/pkg/ricemath-xprecfft-0.0.0.tar.gz
+pkg install -local target/pkg/ricemath-xprecfft-0.1.0.tar.gz
 pkg load ricemath-xprecfft
 ```
 
@@ -1161,7 +1161,7 @@ fprintf('%s\n', ricemath.xprecfft.version());
 ```
 
 ```text
-0.0.0
+0.1.0
 ```
 
 **Method:** The gateway answers the command itself.
@@ -1190,7 +1190,7 @@ A double-double number holds about 32 decimal digits. The result has the same bi
 
 ## Release notes
 
-Version 0.0.0. The package is not published. It binds every function of the C library.
+Version 0.1.0. It binds every function of the C library.
 
 ## Help
 
