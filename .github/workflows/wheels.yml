@@ -1,4 +1,4 @@
-# Wheels of the Python package on every platform, through the shared workflow.
+# Wheels of the Python package on every platform, through the workflow of this repository.
 # The publish job is in this file: PyPI checks it. It runs only for tags py-v*.
 name: wheels
 
@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   platform-wheels:
-    uses: ricemath/ricemath-beams/.github/workflows/platform-wheels.yml@cf8d8115f098bbce09c3b430c688cb653932723a
+    uses: ./.github/workflows/platform-wheels.yml
     with:
       package-kind: ctypes
       python-package: pyrmathxprecfft
