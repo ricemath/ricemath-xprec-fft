@@ -22,8 +22,12 @@ KEYS = [
 LIST_KEYS = {"citations", "validation"}
 
 
+class SpecError(ValueError):
+    """A spec line that the reader cannot parse."""
+
+
 def parse(text: str) -> dict:
-    """Reads one spec file into a dict."""
+    """Read one spec file into a dict."""
     out: dict = {}
     key = None
     for line in text.splitlines():
@@ -43,12 +47,12 @@ def parse(text: str) -> dict:
         elif key is not None and isinstance(out.get(key), str) and line.startswith("  "):
             out[key] += line[2:] + "\n"
         elif line.strip():
-            raise ValueError(f"cannot read line: {line!r}")
+            raise SpecError(line)
     return out
 
 
 def public_functions() -> tuple[set, set]:
-    """The names of `pub fn` and of every `fn` in the five modules."""
+    """Return the names of `pub fn` and of every `fn` in the five modules."""
     public, every = set(), set()
     for module in MODULES:
         for line in (ROOT / "src" / f"{module}.rs").read_text().splitlines():
@@ -60,8 +64,38 @@ def public_functions() -> tuple[set, set]:
     return public, every
 
 
+def check_keys(name: str, spec: dict) -> list:
+    """Return the faults of the keys and the citations of one spec."""
+    faults = [f"{name}: key {key} is missing" for key in KEYS if spec.get(key) in ("", [], None)]
+    if spec.get("status") != "implemented":
+        faults.append(f"{name}: status must be implemented")
+    faults.extend(
+        f"{name}: bad citation {cite}"
+        for cite in spec.get("citations", [])
+        if set(cite) != {"source", "locator", "read"} or cite["read"] not in ("direct", "none")
+    )
+    fixture = spec.get("fixture")
+    if isinstance(fixture, dict) and not (ROOT / fixture.get("file", "-")).is_file():
+        faults.append(f"{name}: fixture file does not exist")
+    return faults
+
+
+def check_validation(name: str, item: dict) -> list:
+    """Return the faults of one validation item."""
+    if set(item) != {"route", "what", "test"} or item["route"] not in "OSXP":
+        return [f"{name}: bad validation item {item}"]
+    test_file = ROOT / item["test"].split("::")[0]
+    if not test_file.is_file():
+        return [f"{name}: test file {item['test']} does not exist"]
+    if "::" in item["test"]:
+        test_name = item["test"].split("::")[1]
+        if f"fn {test_name}(" not in test_file.read_text():
+            return [f"{name}: test {item['test']} does not exist"]
+    return []
+
+
 def check() -> list:
-    """Gives the list of faults."""
+    """Return the list of faults."""
     faults = []
     public, every = public_functions()
     named: set = set()
@@ -71,42 +105,24 @@ def check() -> list:
     for path in files:
         try:
             spec = parse(path.read_text())
-        except ValueError as error:
-            faults.append(f"{path.name}: {error}")
+        except SpecError as error:
+            faults.append(f"{path.name}: cannot read line {error}")
             continue
-        for key in KEYS:
-            if key not in spec or spec[key] in ("", [], None):
-                faults.append(f"{path.name}: key {key} is missing")
-        if spec.get("status") != "implemented":
-            faults.append(f"{path.name}: status must be implemented")
-        for fn in spec.get("functions", []):
-            named.add(fn)
-            if fn not in every:
-                faults.append(f"{path.name}: function {fn} does not exist")
-        for cite in spec.get("citations", []):
-            if set(cite) != {"source", "locator", "read"} or cite["read"] not in ("direct", "none"):
-                faults.append(f"{path.name}: bad citation {cite}")
-        fixture = spec.get("fixture")
-        if isinstance(fixture, dict) and not (ROOT / fixture.get("file", "-")).is_file():
-            faults.append(f"{path.name}: fixture file does not exist")
-        for check_item in spec.get("validation", []):
-            if set(check_item) != {"route", "what", "test"} or check_item["route"] not in "OSXP":
-                faults.append(f"{path.name}: bad validation item {check_item}")
-                continue
-            test_file = ROOT / check_item["test"].split("::")[0]
-            if not test_file.is_file():
-                faults.append(f"{path.name}: test file {check_item['test']} does not exist")
-            elif "::" in check_item["test"]:
-                name = check_item["test"].split("::")[1]
-                if f"fn {name}(" not in test_file.read_text():
-                    faults.append(f"{path.name}: test {check_item['test']} does not exist")
-    for fn in sorted(public - named):
-        faults.append(f"pub fn {fn} is in no spec")
+        faults.extend(check_keys(path.name, spec))
+        named.update(spec.get("functions", []))
+        faults.extend(
+            f"{path.name}: function {fn} does not exist"
+            for fn in spec.get("functions", [])
+            if fn not in every
+        )
+        for item in spec.get("validation", []):
+            faults.extend(check_validation(path.name, item))
+    faults.extend(f"pub fn {fn} is in no spec" for fn in sorted(public - named))
     return faults
 
 
 def main() -> int:
-    """Runs the check."""
+    """Run the check and return the exit code."""
     faults = check()
     for fault in faults:
         print(f"check_specs: {fault}")
