@@ -485,6 +485,9 @@ is
       end loop;
    end Czt_Core;
 
+   function Hi_Of (V : DD) return Real
+   is (V.Hi);
+
    function Check_Complex (X : CA) return Status;
 
    function Check_Complex (X : CA) return Status is
