@@ -64,7 +64,7 @@ fn each_registry_publishes_only_for_its_own_tag() {
     assert_eq!(npm.matches("npm publish --provenance").count(), 1);
     assert!(read("wasm/js/package.json").contains("\"name\": \"@ricemath/xprec-fft\""));
     assert!(read("wasm/build-npm.sh").contains("wasm32-unknown-unknown"));
-    assert!(read("wasm/js/test/package.mjs").contains("npm"));
+    assert!(read("wasm/tests/package.mjs").contains("npm"));
 
     let cpan = read(".github/workflows/cpan.yml");
     assert!(cpan.contains("tags: [\"perl-v*\"]"));

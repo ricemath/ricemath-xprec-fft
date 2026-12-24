@@ -1,5 +1,5 @@
 // Package test: the file list that `npm pack` would publish holds each file that the package needs.
-// Run it after wasm/build-npm.sh: node --test wasm/js/test/package.mjs
+// Run it after wasm/build-npm.sh: node --test wasm/tests/package.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -7,7 +7,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const pkgDir = resolve(here, "..");
+const pkgDir = resolve(here, "..", "js");
 
 test("npm pack lists the files of the package", () => {
   const out = execFileSync("npm", ["pack", "--dry-run", "--json", "--ignore-scripts"], {

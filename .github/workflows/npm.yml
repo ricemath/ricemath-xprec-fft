@@ -41,7 +41,7 @@ jobs:
           cargo run --locked --quiet -p ricemath-xprec-fft-wasm --example reference > target/wasm-reference.txt
           node wasm/js/test/replay.mjs target/wasm32-unknown-unknown/release/ricemath_xprec_fft_wasm.wasm target/wasm-reference.txt .
       - name: Package test (npm pack file list)
-        run: node --test wasm/js/test/package.mjs
+        run: node --test wasm/tests/package.mjs
       - name: Dry run of the publish (manual run only)
         if: github.event_name == 'workflow_dispatch'
         working-directory: wasm/js
