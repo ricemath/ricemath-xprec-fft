@@ -1,0 +1,35 @@
+name: "czt"
+module: "products"
+status: implemented
+functions: ["czt", "czt_u", "czt_scratch_len"]
+signatures: |
+  pub fn czt(
+      x: &[ComplexDouble],
+      start: f64,
+      step: f64,
+      out: &mut [ComplexDouble],
+      scratch: &mut [ComplexDouble],
+  ) -> Result<(), Error>
+  pub fn czt_u(
+      x: &[ComplexDouble],
+      start: f64,
+      step: f64,
+      std_dev: &[[f64; 2]],
+      out: &mut [ComplexDouble],
+      variance: &mut [ComplexVariance],
+      scratch: &mut [ComplexDouble],
+  ) -> Result<(), Error>
+  pub fn czt_scratch_len(n: usize, count: usize) -> Result<usize, Error>
+summary: "The chirp z-transform at chosen frequencies, the same with variances, and the scratch length."
+fixture: {"file": "tests/fixtures/values.tsv", "function": "czt"}
+formula: "out[k] = sum_j x[j] e^(-2 pi i j (start + k step)). With start 0 and step 1 / n the result is the forward Fourier transform. The method is Bluestein's identity, one convolution."
+range_note: "start and step are in cycles per sample and must be finite. The error is about 2^-95 of the sum of the sizes of x. x and out must be non-empty; Error::Length for a short scratch; Error::Overflow for a huge length."
+citations:
+  - {"source": "https://en.wikipedia.org/wiki/Chirp_Z-transform", "locator": "missing", "read": "none"}
+  - {"source": "Bluestein 1970 (PROVENANCE.md)", "locator": "missing", "read": "none"}
+validation:
+  - {"route": "O", "what": "the 2 fixture rows of czt replay within the scale of the row", "test": "tests/products.rs::convolve_and_czt_replay_the_fixtures"}
+  - {"route": "P", "what": "with the Fourier kernel it agrees with the direct sum", "test": "tests/products.rs::czt_with_the_fourier_kernel_agrees_with_the_direct_sum"}
+  - {"route": "P", "what": "czt_u matches the direct sum of squares", "test": "tests/products.rs::czt_u_matches_the_direct_sum_of_squares"}
+  - {"route": "P", "what": "errors name the argument and nothing panics", "test": "tests/products.rs::errors_name_the_argument_and_nothing_panics"}
+types: ["ComplexDouble", "ComplexVariance", "Error"]

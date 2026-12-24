@@ -1,0 +1,19 @@
+name: "unit"
+module: "turn"
+status: implemented
+functions: ["unit"]
+signatures: |
+  pub fn unit(k: u64, n: u64) -> Result<ComplexDouble, Error>
+summary: "The point on the unit circle at the angle 2 pi k / n: cosine and sine as a ComplexDouble."
+fixture: {"file": "tests/fixtures/values.tsv", "function": "unit"}
+formula: "The turn k / n is reduced to at most one eighth of a turn with integers; then the Taylor series of cosine and sine runs in DoubleDouble with pi / 4 as a stored pair (16 terms)."
+range_note: "Absolute error at most 2^-102 for each part. Error::InvalidInput named n when n is 0. k is taken modulo n; all u64 values are accepted."
+citations:
+  - {"source": "https://en.wikipedia.org/wiki/Root_of_unity", "locator": "missing", "read": "none"}
+  - {"source": "https://en.wikipedia.org/wiki/Taylor_series", "locator": "missing", "read": "none"}
+validation:
+  - {"route": "O", "what": "the 30 fixture rows of unit replay within the scale of the row", "test": "tests/turn.rs::unit_replays_the_fixtures"}
+  - {"route": "P", "what": "re^2 + im^2 - 1 is below 2^-100 for 2000 random sizes", "test": "tests/turn.rs::unit_circle_property_for_random_sizes"}
+  - {"route": "P", "what": "quarter turns are exact", "test": "tests/turn.rs::unit_symmetries_are_exact_at_quarter_turns"}
+  - {"route": "P", "what": "n equal to 0 names the argument n", "test": "tests/turn.rs::bad_input_gives_an_error_that_names_the_argument"}
+types: ["ComplexDouble", "Error"]

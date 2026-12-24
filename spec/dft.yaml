@@ -1,0 +1,36 @@
+name: "dft"
+module: "fourier"
+status: implemented
+functions: ["fft", "fft_u", "fft_scratch_len"]
+signatures: |
+  pub fn fft(
+      x: &[ComplexDouble],
+      direction: Direction,
+      out: &mut [ComplexDouble],
+      scratch: &mut [ComplexDouble],
+  ) -> Result<(), Error>
+  pub fn fft_u(
+      x: &[ComplexDouble],
+      direction: Direction,
+      std_dev: &[[f64; 2]],
+      out: &mut [ComplexDouble],
+      variance: &mut [ComplexVariance],
+      scratch: &mut [ComplexDouble],
+  ) -> Result<(), Error>
+  pub fn fft_scratch_len(n: usize) -> Result<usize, Error>
+summary: "The complex Fourier transform of any length in DoubleDouble, the same with variances, and the scratch length."
+fixture: {"file": "tests/fixtures/values.tsv", "function": "dft"}
+formula: "Forward: y_k = sum_j x_j e^(-2 pi i j k / n). Inverse has the sign + and the factor 1 / n. Variances: var Re y_k = sum(p + q) / 2 + Re P(2k) / 2, var Im y_k = sum(p + q) / 2 - Re P(2k) / 2, cov = Im P(2k) / 2, where P is the transform of p - q in the same direction."
+range_note: "Lengths with only the factors 2, 3 and 5 run a Stockham transform; other lengths run Bluestein's method on a power of 2. The error is below 2^-95 of the sum of the sizes of x. x must be non-empty and finite; Error::Length for a wrong out or scratch; Error::Overflow for a huge length."
+citations:
+  - {"source": "https://en.wikipedia.org/wiki/Fast_Fourier_transform", "locator": "missing", "read": "none"}
+  - {"source": "https://en.wikipedia.org/wiki/Bluestein%27s_FFT_algorithm", "locator": "missing", "read": "none"}
+  - {"source": "Bluestein 1970 (PROVENANCE.md)", "locator": "missing", "read": "none"}
+  - {"source": "https://en.wikipedia.org/wiki/Propagation_of_uncertainty", "locator": "missing", "read": "none"}
+validation:
+  - {"route": "O", "what": "the 24 fixture rows of dft replay within the scale of the row", "test": "tests/fourier.rs::dft_and_rfft_replay_the_fixtures"}
+  - {"route": "P", "what": "forward then inverse returns the input for lengths 1 to 200", "test": "tests/fourier.rs::forward_then_inverse_returns_the_input_for_lengths_1_to_200"}
+  - {"route": "P", "what": "variances agree with the direct sum and values keep their bits", "test": "tests/fourier.rs::variances_agree_with_the_direct_sum_and_values_keep_their_bits"}
+  - {"route": "P", "what": "bad input names the argument", "test": "tests/fourier.rs::bad_input_gives_an_error_that_names_the_argument"}
+  - {"route": "P", "what": "a bad std_dev names std_dev", "test": "tests/fourier.rs::bad_std_dev_gives_an_error_that_names_std_dev"}
+types: ["ComplexDouble", "ComplexVariance", "Direction", "DoubleDouble", "Error"]
