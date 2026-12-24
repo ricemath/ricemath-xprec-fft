@@ -57,9 +57,6 @@ package body Test_Products_Unfold is
    package body Checks is
       use D;
       use type D.Double_Double;
-      use type D.Complex_Double;
-      use type Pr.Status;
-      use type Un.Factor_Result;
 
       subtype Real is D.Real;
 
@@ -304,14 +301,11 @@ package body Test_Products_Unfold is
          return R;
       end Complexes;
 
-      function Hi_Of (A : D.Double_Double) return Real
-      is (A.Hi);
-
       function Lim (Exp : Integer; Size : Real) return Real
       is (if Single then Size * 2.0 ** (-14) else Size * 2.0 ** Exp);
       --  Limit for a port: the Rust bound, or 2**(-14) of the size in f32.
 
-      Small : constant Real := (if Single then 1.0E-4 else 1.0E-29);
+      procedure Port_Convolve;
 
       procedure Port_Convolve is
          Bad : Boolean := False;
@@ -370,6 +364,8 @@ package body Test_Products_Unfold is
          return Acc;
       end Direct_Czt;
 
+      procedure Port_Czt;
+
       procedure Port_Czt is
          Cases : constant array (1 .. 6, 1 .. 2) of Natural :=
            [[1, 1], [5, 9], [30, 64], [37, 64], [64, 20], [100, 70]];
@@ -406,6 +402,8 @@ package body Test_Products_Unfold is
          end loop;
          Assert (not Bad, "czt agrees with the direct sum");
       end Port_Czt;
+
+      procedure Port_Product_Errors;
 
       procedure Port_Product_Errors is
          A  : constant D.Double_Array := Reals (3, 1);
@@ -464,6 +462,8 @@ package body Test_Products_Unfold is
                  and then Pr.Convolve_Scratch_Len (2, 0).Failed,
                  "empty scratch length");
       end Port_Product_Errors;
+
+      procedure Port_Convolve_U;
 
       procedure Port_Convolve_U is
          Bad : Boolean := False;
@@ -524,6 +524,8 @@ package body Test_Products_Unfold is
          Assert (not Bad, "convolve_u matches the direct sum of squares");
       end Port_Convolve_U;
 
+      procedure Port_Czt_U;
+
       procedure Port_Czt_U is
          N     : constant := 13;
          Count : constant := 20;
@@ -579,6 +581,8 @@ package body Test_Products_Unfold is
             Assert (V.Re = 0.0 and V.Im = 0.0 and V.Cov = 0.0, "zero variance");
          end loop;
       end Port_Czt_U;
+
+      procedure Port_Bad_Std;
 
       procedure Port_Bad_Std is
          A  : constant D.Double_Array := Reals (3, 1);
@@ -659,8 +663,7 @@ package body Test_Products_Unfold is
          return R;
       end Kernel;
 
-      function Name_Of (F : Un.Factor_Result) return Boolean
-      is (F.Failed);
+      procedure Port_Unfold_Values;
 
       procedure Port_Unfold_Values is
          Lengths : constant array (1 .. 10) of Positive :=
@@ -701,6 +704,8 @@ package body Test_Products_Unfold is
          Assert (not Bad, "deconvolve then circular convolution gives y");
       end Port_Unfold_Values;
 
+      procedure Port_Linear_Circular;
+
       procedure Port_Linear_Circular is
          N : constant := 8;
          H : constant D.Double_Array := Kernel (N, 5);
@@ -727,6 +732,8 @@ package body Test_Products_Unfold is
                     "linear equals circular");
          end loop;
       end Port_Linear_Circular;
+
+      procedure Port_Unfold_Errors;
 
       procedure Port_Unfold_Errors is
          H  : constant D.Double_Array := Kernel (4, 1);
@@ -782,6 +789,8 @@ package body Test_Products_Unfold is
          Un.Deconvolve_U (Y, H, [1.0], O, Var (0 .. 2), Sc, F);
          Assert (F.Failed and then Name_Is (F.Err, "variance"), "variance");
       end Port_Unfold_Errors;
+
+      procedure Port_Unfold_Variance;
 
       procedure Port_Unfold_Variance is
          Lengths : constant array (1 .. 6) of Positive := [1, 2, 5, 8, 13, 24];
