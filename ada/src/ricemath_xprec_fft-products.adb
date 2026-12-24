@@ -141,10 +141,11 @@ is
       end if;
       for V of X loop
          if not D.Is_Finite (V) then
-            return Fail
-              ((Kind         => Invalid_Input,
-                Input_Name   => To_Text (Name),
-                Input_Reason => To_Text ("must be finite")));
+            return
+              Fail
+                ((Kind         => Invalid_Input,
+                  Input_Name   => To_Text (Name),
+                  Input_Reason => To_Text ("must be finite")));
          end if;
       end loop;
       return Ok;
@@ -167,24 +168,29 @@ is
       end if;
       for S of Std_Dev loop
          if not (D.Is_Finite (S) and then S >= 0.0) then
-            return Fail
-              ((Kind         => Invalid_Input,
-                Input_Name   => To_Text (Name),
-                Input_Reason =>
-                  To_Text ("must be finite and not negative")));
+            return
+              Fail
+                ((Kind         => Invalid_Input,
+                  Input_Name   => To_Text (Name),
+                  Input_Reason =>
+                    To_Text ("must be finite and not negative")));
          end if;
       end loop;
       return Ok;
    end Check_Std_Real;
 
    function Std_Real (Std_Dev : Real_Array; J : Natural) return Real
-   is (if J < Std_Dev'Length then Std_Dev (Std_Dev'First + J)
-       elsif Std_Dev'Length > 0 then Std_Dev (Std_Dev'First)
+   is (if J < Std_Dev'Length
+       then Std_Dev (Std_Dev'First + J)
+       elsif Std_Dev'Length > 0
+       then Std_Dev (Std_Dev'First)
        else 0.0);
 
    function Std_At (Std_Dev : D.Pair_Array; J : Natural) return D.Pair
-   is (if J < Std_Dev'Length then Std_Dev (Std_Dev'First + J)
-       elsif Std_Dev'Length > 0 then Std_Dev (Std_Dev'First)
+   is (if J < Std_Dev'Length
+       then Std_Dev (Std_Dev'First + J)
+       elsif Std_Dev'Length > 0
+       then Std_Dev (Std_Dev'First)
        else [0.0, 0.0]);
 
    function Pad (Len : Natural) return Natural
@@ -196,24 +202,24 @@ is
    --  the second at Scratch (S0 + 2 L ..). The result is in
    --  Scratch (S0 .. S0 + La + Lb - 2).
    procedure Conv_Core
-     (La, Lb   : Natural;
-      Scratch  : in out CA;
+     (La, Lb        : Natural;
+      Scratch       : in out CA;
       Function_Name : String;
-      Result   : out Status);
+      Result        : out Status);
 
    procedure Conv_Core
-     (La, Lb   : Natural;
-      Scratch  : in out CA;
+     (La, Lb        : Natural;
+      Scratch       : in out CA;
       Function_Name : String;
-      Result   : out Status)
+      Result        : out Status)
    is
-      L  : constant Natural := Pad (La + Lb - 1);
-      S0 : constant Natural := Scratch'First;
-      Pa  : CA renames Scratch (S0 .. S0 + L - 1);
-      Tmp : CA renames Scratch (S0 + L .. S0 + 2 * L - 1);
-      Pb  : CA renames Scratch (S0 + 2 * L .. S0 + 3 * L - 1);
+      L    : constant Natural := Pad (La + Lb - 1);
+      S0   : constant Natural := Scratch'First;
+      Pa   : CA renames Scratch (S0 .. S0 + L - 1);
+      Tmp  : CA renames Scratch (S0 + L .. S0 + 2 * L - 1);
+      Pb   : CA renames Scratch (S0 + 2 * L .. S0 + 3 * L - 1);
       Rest : CA renames Scratch (S0 + 3 * L .. Scratch'Last);
-      St : Fo.Status;
+      St   : Fo.Status;
    begin
       for I in La .. L - 1 loop
          Pa (S0 + I) := Zero;
@@ -248,10 +254,10 @@ is
       Scratch : in out D.Complex_Array;
       Result  : out Status)
    is
-      N     : constant Natural := A'Length;
-      M     : constant Natural := B'Length;
-      S0    : constant Natural := Scratch'First;
-      Need  : Length_Result;
+      N    : constant Natural := A'Length;
+      M    : constant Natural := B'Length;
+      S0   : constant Natural := Scratch'First;
+      Need : Length_Result;
    begin
       Result := Check_Real ("a", A);
       if Result.Failed then
@@ -303,10 +309,10 @@ is
       Scratch   : in out D.Complex_Array;
       Result    : out Status)
    is
-      N     : constant Natural := A'Length;
-      M     : constant Natural := B'Length;
-      S0    : constant Natural := Scratch'First;
-      Need  : Length_Result;
+      N    : constant Natural := A'Length;
+      M    : constant Natural := B'Length;
+      S0   : constant Natural := Scratch'First;
+      Need : Length_Result;
 
       function Sq (V : DD) return DD
       is (V * V);
@@ -409,13 +415,13 @@ is
          end if;
       end loop;
       declare
-         Rest : constant DD := R - From_U64 (Index) / From_U64 (Table);
-         Unit : constant Tn.Unit_Result := Tn.Unit (Index, Table);
-         Base : constant CD := (if Unit.Failed then Zero else Unit.Value);
-         Z    : constant DD := Rest * Two_Pi;
-         Z2   : constant DD := Z * Z;
-         Cos_V : DD := D.Ty.One;
-         Sin_V : DD := Z;
+         Rest     : constant DD := R - From_U64 (Index) / From_U64 (Table);
+         Unit     : constant Tn.Unit_Result := Tn.Unit (Index, Table);
+         Base     : constant CD := (if Unit.Failed then Zero else Unit.Value);
+         Z        : constant DD := Rest * Two_Pi;
+         Z2       : constant DD := Z * Z;
+         Cos_V    : DD := D.Ty.One;
+         Sin_V    : DD := Z;
          Cos_Term : DD := D.Ty.One;
          Sin_Term : DD := Z;
       begin
@@ -452,18 +458,18 @@ is
    --  The chirp z-transform of the N samples that the caller wrote at
    --  Scratch (S0 ..). The Count results are in Scratch (S0 .. S0 + Count - 1).
    procedure Czt_Core
-     (N, Count : Natural;
-      Start, Step : Real;
-      Scratch  : in out CA;
+     (N, Count      : Natural;
+      Start, Step   : Real;
+      Scratch       : in out CA;
       Function_Name : String;
-      Result   : out Status);
+      Result        : out Status);
 
    procedure Czt_Core
-     (N, Count : Natural;
-      Start, Step : Real;
-      Scratch  : in out CA;
+     (N, Count      : Natural;
+      Start, Step   : Real;
+      Scratch       : in out CA;
       Function_Name : String;
-      Result   : out Status)
+      Result        : out Status)
    is
       Lb : constant Natural := N + Count - 1;
       L  : constant Natural := Pad (N + Lb - 1);
@@ -497,19 +503,21 @@ is
       end if;
       for V of X loop
          if not (D.Is_Finite (V.Re) and then D.Is_Finite (V.Im)) then
-            return Fail
-              ((Kind         => Invalid_Input,
-                Input_Name   => To_Text ("x"),
-                Input_Reason => To_Text ("must be finite")));
+            return
+              Fail
+                ((Kind         => Invalid_Input,
+                  Input_Name   => To_Text ("x"),
+                  Input_Reason => To_Text ("must be finite")));
          end if;
       end loop;
       return Ok;
    end Check_Complex;
 
    function Not_Finite (Name : String) return Status
-   is (Fail ((Kind         => Invalid_Input,
-              Input_Name   => To_Text (Name),
-              Input_Reason => To_Text ("must be finite"))));
+   is (Fail
+         ((Kind         => Invalid_Input,
+           Input_Name   => To_Text (Name),
+           Input_Reason => To_Text ("must be finite"))));
 
    function Check_Czt
      (X_Len : Natural; Start, Step : Real; Out_Len : Natural; Scratch : CA)
@@ -577,11 +585,12 @@ is
       for P of Std_Dev loop
          for S of P loop
             if not (D.Is_Finite (S) and then S >= 0.0) then
-               return Fail
-                 ((Kind         => Invalid_Input,
-                   Input_Name   => To_Text ("std_dev"),
-                   Input_Reason =>
-                     To_Text ("must be finite and not negative")));
+               return
+                 Fail
+                   ((Kind         => Invalid_Input,
+                     Input_Name   => To_Text ("std_dev"),
+                     Input_Reason =>
+                       To_Text ("must be finite and not negative")));
             end if;
          end loop;
       end loop;
@@ -634,8 +643,10 @@ is
             Sum := Sum + D.From (P (0)) * D.From (P (0));
             Sum := Sum + D.From (P (1)) * D.From (P (1));
             Scratch (S0 + J) :=
-              Real_Of (D.From (P (0)) * D.From (P (0))
-                       - D.From (P (1)) * D.From (P (1)));
+              Real_Of
+                (D.From (P (0))
+                 * D.From (P (0))
+                 - D.From (P (1)) * D.From (P (1)));
          end;
       end loop;
       Czt_Core

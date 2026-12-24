@@ -35,7 +35,8 @@ is
        Found       => Found);
 
    --  The first failure of the argument checks, or a result without failure.
-   function Check_Real (Name : String; X : D.Double_Array) return Factor_Result;
+   function Check_Real
+     (Name : String; X : D.Double_Array) return Factor_Result;
 
    function Check_Real (Name : String; X : D.Double_Array) return Factor_Result
    is
@@ -68,7 +69,8 @@ is
       end if;
       for S of Std_Dev loop
          if not (D.Is_Finite (S) and then S >= 0.0) then
-            return Fail (Invalid ("std_dev", "must be finite and not negative"));
+            return
+              Fail (Invalid ("std_dev", "must be finite and not negative"));
          end if;
       end loop;
       return (Failed => False, Factor => 0.0);
@@ -86,15 +88,15 @@ is
          return (Failed => True, Err => Invalid ("n", "must not be 0"));
       end if;
       if N > P.U64'Last / 4 then
-         return (Failed => True,
-                 Err    => Overflow_Of ("deconvolve_scratch_len"));
+         return
+           (Failed => True, Err => Overflow_Of ("deconvolve_scratch_len"));
       end if;
       declare
          F : constant Fo.Length_Result := Fo.Fft_Scratch_Len (N);
       begin
          if F.Failed or else F.Length > P.U64'Last - 4 * N then
-            return (Failed => True,
-                    Err    => Overflow_Of ("deconvolve_scratch_len"));
+            return
+              (Failed => True, Err => Overflow_Of ("deconvolve_scratch_len"));
          end if;
          return (Failed => False, Length => 4 * N + F.Length);
       end;
@@ -103,18 +105,20 @@ is
    function Check_Scratch (N : Natural; Scratch : CA) return Factor_Result;
 
    function Check_Scratch (N : Natural; Scratch : CA) return Factor_Result is
-      Need : constant P.Length_Result :=
-        Deconvolve_Scratch_Len (P.U64 (N));
+      Need : constant P.Length_Result := Deconvolve_Scratch_Len (P.U64 (N));
    begin
       if Need.Failed then
          return Fail (Need.Err);
       end if;
       if P.U64 (Scratch'Length) < Need.Length then
-         return Fail
-           (Length_Err
-              ("scratch", Scratch'Length,
-               (if Need.Length > P.U64 (Natural'Last) then Natural'Last
-                else Natural (Need.Length))));
+         return
+           Fail
+             (Length_Err
+                ("scratch",
+                 Scratch'Length,
+                 (if Need.Length > P.U64 (Natural'Last)
+                  then Natural'Last
+                  else Natural (Need.Length))));
       end if;
       return (Failed => False, Factor => 0.0);
    end Check_Scratch;
@@ -123,22 +127,18 @@ is
    --  second (b) and the spectrum of h into the third (c). The scratch has
    --  four lists of N items, then the rest.
    procedure Core
-     (Y, H    : D.Double_Array;
-      Scratch : in out CA;
-      Result  : out Factor_Result);
+     (Y, H : D.Double_Array; Scratch : in out CA; Result : out Factor_Result);
 
    procedure Core
-     (Y, H    : D.Double_Array;
-      Scratch : in out CA;
-      Result  : out Factor_Result)
+     (Y, H : D.Double_Array; Scratch : in out CA; Result : out Factor_Result)
    is
-      N  : constant Natural := Y'Length;
-      S0 : constant Natural := Scratch'First;
-      A  : CA renames Scratch (S0 .. S0 + N - 1);
-      B  : CA renames Scratch (S0 + N .. S0 + 2 * N - 1);
-      C  : CA renames Scratch (S0 + 2 * N .. S0 + 3 * N - 1);
-      Rest : CA renames Scratch (S0 + 4 * N .. Scratch'Last);
-      St : Fo.Status;
+      N          : constant Natural := Y'Length;
+      S0         : constant Natural := Scratch'First;
+      A          : CA renames Scratch (S0 .. S0 + N - 1);
+      B          : CA renames Scratch (S0 + N .. S0 + 2 * N - 1);
+      C          : CA renames Scratch (S0 + 2 * N .. S0 + 3 * N - 1);
+      Rest       : CA renames Scratch (S0 + 4 * N .. Scratch'Last);
+      St         : Fo.Status;
       Big, Small : Real := 0.0;
    begin
       Result := Fail (Overflow_Of ("deconvolve"));
@@ -162,7 +162,8 @@ is
             Size : constant Real := Fl.Hypot (S.Re.Hi, S.Im.Hi);
          begin
             if Size = 0.0 then
-               Result := Fail (Invalid ("h", "has an exact zero in its spectrum"));
+               Result :=
+                 Fail (Invalid ("h", "has an exact zero in its spectrum"));
                return;
             end if;
             Big := (if K = 0 then Size else Real'Max (Big, Size));
@@ -228,8 +229,8 @@ is
       Scratch  : in out D.Complex_Array;
       Result   : out Factor_Result)
    is
-      N  : constant Natural := Y'Length;
-      S0 : constant Natural := Scratch'First;
+      N      : constant Natural := Y'Length;
+      S0     : constant Natural := Scratch'First;
       Factor : Real;
    begin
       Result := Check_Real ("y", Y);
@@ -260,12 +261,12 @@ is
       end if;
       Factor := Result.Factor;
       declare
-         A : CA renames Scratch (S0 .. S0 + N - 1);
-         B : CA renames Scratch (S0 + N .. S0 + 2 * N - 1);
-         C : CA renames Scratch (S0 + 2 * N .. S0 + 3 * N - 1);
-         G : CA renames Scratch (S0 + 3 * N .. S0 + 4 * N - 1);
+         A    : CA renames Scratch (S0 .. S0 + N - 1);
+         B    : CA renames Scratch (S0 + N .. S0 + 2 * N - 1);
+         C    : CA renames Scratch (S0 + 2 * N .. S0 + 3 * N - 1);
+         G    : CA renames Scratch (S0 + 3 * N .. S0 + 4 * N - 1);
          Rest : CA renames Scratch (S0 + 4 * N .. Scratch'Last);
-         St : Fo.Status;
+         St   : Fo.Status;
       begin
          Result := Fail (Overflow_Of ("deconvolve_u"));
          --  C still holds the spectrum of h. B gets 1 / H, and G the
@@ -284,8 +285,10 @@ is
          for J in 0 .. N - 1 loop
             declare
                S : constant DD :=
-                 D.From (if J < Std_Dev'Length then Std_Dev (Std_Dev'First + J)
-                         else Std_Dev (Std_Dev'First));
+                 D.From
+                   (if J < Std_Dev'Length
+                    then Std_Dev (Std_Dev'First + J)
+                    else Std_Dev (Std_Dev'First));
             begin
                B (S0 + N + J) := Real_Of (S * S);
             end;
