@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Check that each language folder has each function of the C header.
 
 Standard library only. Usage:
