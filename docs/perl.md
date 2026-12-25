@@ -630,3 +630,5 @@ error: Length in out
 https://justanyone.com
 
 <!-- user-page -->
+
+See [language coverage](language-coverage.md) for the functions that this language has under another name or has not.

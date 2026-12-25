@@ -2,6 +2,8 @@
 
 ## 0.1.0 - 2026-12-24
 
+- `tools/check_language_functions.py` compares each language folder with the C header; the gate runs it and its self-test. The exceptions are in `docs/language-coverage.md`.
+
 - `fft`: the table of roots of unity is faster. It runs one eighth of the series for lengths that are a multiple of 8. The results have the same bits.
 
 - The wheel and test workflows call `platform-wheels.yml` and `platform-tests.yml` of this repository. No workflow calls another repository.

@@ -511,3 +511,14 @@ Deconvolution gives a second example. The list `h = [3, 1, 0, 1]` smears the lis
 **How it fits:** Every function in [Fourier transforms](#fft), [convolution](#convolve), [CZT](#czt) and [deconvolution](#deconvolve) returns it. The case `Write` is not used by these functions.
 
 <!-- user-page -->
+
+## Coverage by language
+
+Each language folder has each function of the C header, except the lines of the table in
+[`docs/language-coverage.md`](../language-coverage.md). `tools/check_language_functions.py`
+checks this in the gate. Today the exceptions are these:
+
+- Ada has the arithmetic as the operators `+`, `-`, `*` and `/`, and `New_Double` for `new`. It has no polar uncertainty.
+- Java names `new` as `create`.
+- Perl has the list transforms only. It has no scalar arithmetic, no `is_finite` and no polar uncertainty.
+- Excel and the XLL have no double-double value, because a cell holds one `f64`. They have no polar uncertainty.
