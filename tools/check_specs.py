@@ -72,7 +72,8 @@ def check_keys(name: str, spec: dict) -> list:
     faults.extend(
         f"{name}: bad citation {cite}"
         for cite in spec.get("citations", [])
-        if set(cite) != {"source", "locator", "read"} or cite["read"] not in ("direct", "none")
+        if not {"source", "locator", "read"} <= set(cite) <= {"source", "locator", "read", "work"}
+        or cite["read"] not in ("direct", "none")
     )
     fixture = spec.get("fixture")
     if isinstance(fixture, dict) and not (ROOT / fixture.get("file", "-")).is_file():
