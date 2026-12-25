@@ -1,9 +1,0 @@
-XPRECFFT-GATE-SHOWS-THE-GNATCHECK-FINDINGS: gate prints gnatcheck findings
-
-The Ada gnatcheck step prints each file:line:column finding from
-gnatcheck.out when it fails, and removes the old gnatcheck.out first.
-Remove the stray .proof/ files that were outside the packet scope.
-
-Proof run (gnatcheck is not installed on this host, so not run here).
-
-Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>
