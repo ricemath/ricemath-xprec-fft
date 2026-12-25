@@ -327,7 +327,8 @@ python3 -I tools/matlab/gen_mex.py --check
 
 step "MATLAB: miss_hit mh_style, mh_lint, mh_metric --ci (matlab/)"
 for mh_tool in "mh_style" "mh_lint" "mh_metric --ci"; do
-  if have "${mh_tool%% *}"; then $mh_tool matlab; fi
+  command -v "${mh_tool%% *}" >/dev/null 2>&1 || { echo "ERROR: ${mh_tool%% *} is required"; exit 1; }
+  $mh_tool matlab
 done
 if grep -rnE 'mh:ignore_style' matlab | grep -vE 'mh:ignore_style[[:space:]]+--[[:space:]]+[^[:space:]]'; then
   echo "FAIL: mh:ignore_style without ' -- <reason>'"; exit 1
@@ -338,17 +339,19 @@ fi
 
 step "MATLAB: MEX gateway C lint"
 MATLAB_SECONDS=$SECONDS
-if ! have mkoctfile; then :
-elif have gcc; then
+for mx_tool in mkoctfile gcc clang-tidy cppcheck octave; do
+  command -v "$mx_tool" >/dev/null 2>&1 || { echo "ERROR: $mx_tool is required"; exit 1; }
+done
+if true; then
   OCT_INC="$(mkoctfile -p OCTINCLUDEDIR)"
   M_INC="-Icapi/include -Imatlab/src -Imatlab/generated -isystem $OCT_INC"
   gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla $M_INC -c matlab/src/mex_core.c -o /dev/null
-  if have clang-tidy; then clang-tidy --config-file=tools/lint/clang-tidy.yaml --quiet matlab/src/mex_core.c -- -std=c99 $M_INC; fi
-  if have cppcheck; then cppcheck --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c99 --quiet -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_core.c; fi
+  clang-tidy --config-file=tools/lint/clang-tidy.yaml --quiet matlab/src/mex_core.c -- -std=c99 $M_INC
+  cppcheck --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c99 --quiet -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_core.c
 fi
 
 step "MATLAB: mkoctfile --mex build and Octave tests"
-if have octave && have mkoctfile; then
+if true; then
   cargo build --offline --locked $J --release -p ricemath-xprec-fft-capi
   mkdir -p target/matlab
   CFLAGS="-std=c99 -O2 -Wall -Wextra -Werror" mkoctfile --mex -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_core.c target/release/libricemath_xprec_fft_capi.a -ldl -lpthread -lm -o target/matlab/ricemath_xprecfft_mex.mex
