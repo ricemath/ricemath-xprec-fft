@@ -194,6 +194,14 @@ def self_test():
             if errs:
                 print("self-test: the copy is not clean:", errs[0])
                 return 1
+            table = t / "docs" / "language-coverage.md"
+            keep = table.read_text(encoding="utf-8")
+            table.write_text(keep + f"| {lang} | {fn} | the name differs |\n", encoding="utf-8")
+            errs, _ = check(t)
+            table.write_text(keep, encoding="utf-8")
+            if not any("is not needed" in e for e in errs):
+                print("self-test FAIL: an exception for a function that is there was accepted")
+                return 1
             plain, unc = words_of(t, lang)
             if not present(fn, plain, unc):
                 print(f"self-test: {lang} has no {fn}: pick another function")
