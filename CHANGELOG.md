@@ -2,6 +2,7 @@
 
 ## 0.1.0 - 2026-12-24
 
+- `gate`: when gnatcheck fails, the Ada step prints the file, line, column and rule text of each finding from `gnatcheck.out`, and it removes the old file before the run.
 - `fft`: the table of roots of unity is faster. It runs one eighth of the series for lengths that are a multiple of 8. The results have the same bits.
 
 - The wheel and test workflows call `platform-wheels.yml` and `platform-tests.yml` of this repository. No workflow calls another repository.
