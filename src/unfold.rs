@@ -118,6 +118,11 @@ fn cdiv(a: ComplexDouble, b: ComplexDouble) -> ComplexDouble {
 /// assert!(deconvolve_scratch_len(8).unwrap() >= 4 * 8);
 /// assert!(deconvolve_scratch_len(0).is_err());
 /// ```
+///
+/// # References
+///
+/// - Method: `docs/methods/unfold.md`, section `deconvolve_scratch_len`.
+/// - Status: complete.
 pub fn deconvolve_scratch_len(n: usize) -> Result<usize, Error> {
     if n == 0 {
         return Err(Error::InvalidInput {
@@ -218,6 +223,13 @@ fn core(
 /// assert!(factor >= 1.0);
 /// assert!(deconvolve(&y, &[d(1.0); 4], &mut out, &mut scratch).is_err());
 /// ```
+///
+/// # References
+///
+/// - Method: `docs/methods/unfold.md`, section `deconvolve`.
+/// - Deconvolution (https://en.wikipedia.org/wiki/Deconvolution): see-also, no locator yet; not read.
+/// - Condition number (https://en.wikipedia.org/wiki/Condition_number): see-also, no locator yet; not read.
+/// - Status: complete.
 pub fn deconvolve(
     y: &[DoubleDouble],
     h: &[DoubleDouble],
@@ -268,6 +280,11 @@ pub fn deconvolve(
 /// assert!((var[0] - 0.25).abs() < 1e-12 && (var[1] - 0.25).abs() < 1e-12);
 /// assert!(deconvolve_u(&y, &h, &[-0.5], &mut out, &mut var, &mut scratch).is_err());
 /// ```
+///
+/// # References
+///
+/// - Same method as `deconvolve`.
+/// - Status: complete.
 pub fn deconvolve_u(
     y: &[DoubleDouble],
     h: &[DoubleDouble],

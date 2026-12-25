@@ -126,6 +126,11 @@ fn core_scratch(len: usize, function: &'static str) -> Result<usize, Error> {
 /// assert!(convolve_scratch_len(3, 5).unwrap() >= 3 * 8);
 /// assert!(convolve_scratch_len(0, 5).is_err());
 /// ```
+///
+/// # References
+///
+/// - Method: `docs/methods/products.md`, section `convolve_scratch_len`.
+/// - Status: complete.
 pub fn convolve_scratch_len(n: usize, m: usize) -> Result<usize, Error> {
     if n == 0 {
         return Err(empty("n"));
@@ -156,6 +161,11 @@ pub fn convolve_scratch_len(n: usize, m: usize) -> Result<usize, Error> {
 /// assert!(czt_scratch_len(5, 9).unwrap() >= 3 * 16);
 /// assert!(czt_scratch_len(5, 0).is_err());
 /// ```
+///
+/// # References
+///
+/// - Method: `docs/methods/products.md`, section `czt_scratch_len`.
+/// - Status: complete.
 pub fn czt_scratch_len(n: usize, count: usize) -> Result<usize, Error> {
     if n == 0 {
         return Err(empty("n"));
@@ -303,6 +313,13 @@ fn conv_core(
 /// assert!((out[2].hi() - 13.0).abs() < 1e-30);
 /// assert!(convolve(&a, &b, &mut out[..3], &mut scratch).is_err());
 /// ```
+///
+/// # References
+///
+/// - Method: `docs/methods/products.md`, section `convolve`.
+/// - Convolution (https://en.wikipedia.org/wiki/Convolution): see-also, no locator yet; not read.
+/// - Convolution theorem (https://en.wikipedia.org/wiki/Convolution_theorem): see-also, no locator yet; not read.
+/// - Status: complete.
 pub fn convolve(
     a: &[DoubleDouble],
     b: &[DoubleDouble],
@@ -353,6 +370,11 @@ pub fn convolve(
 /// assert!((var[1] - 2.25 * 4.0 * 0.0 - 4.0 * 0.25 * 0.0 - 9.0 * 0.25).abs() < 1e-12);
 /// assert!(convolve_u(&a, &b, &[-0.5], &[0.0], &mut out, &mut var, &mut scratch).is_err());
 /// ```
+///
+/// # References
+///
+/// - Same method as `convolve`.
+/// - Status: complete.
 pub fn convolve_u(
     a: &[DoubleDouble],
     b: &[DoubleDouble],
@@ -542,6 +564,13 @@ fn check_complex(x: &[ComplexDouble]) -> Result<(), Error> {
 /// assert!((out[0].re.hi() - 4.0).abs() < 1e-30 && out[1].re.hi().abs() < 1e-30);
 /// assert!(czt(&x, f64::NAN, 0.25, &mut out, &mut scratch).is_err());
 /// ```
+///
+/// # References
+///
+/// - Method: `docs/methods/products.md`, section `czt`.
+/// - Chirp Z-transform (https://en.wikipedia.org/wiki/Chirp_Z-transform): algorithm, no locator yet; not read.
+/// - Bluestein, 1970, title not recorded: PROVENANCE.md names only the author and the year: algorithm, no locator yet; not read.
+/// - Status: in the gap list: the low part of 2 pi is a stored number that no read work gives.
 pub fn czt(
     x: &[ComplexDouble],
     start: f64,
@@ -589,6 +618,11 @@ pub fn czt(
 /// assert!((var[1].re - 1.0).abs() < 1e-12);
 /// assert!(czt_u(&x, 0.0, 0.25, &[[f64::NAN, 0.0]], &mut out, &mut var, &mut scratch).is_err());
 /// ```
+///
+/// # References
+///
+/// - Same method as `czt`.
+/// - Status: in the gap list: same as czt, which is incomplete.
 pub fn czt_u(
     x: &[ComplexDouble],
     start: f64,

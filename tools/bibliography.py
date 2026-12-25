@@ -263,7 +263,7 @@ def cite_short(work: dict) -> str:
     head = ", ".join(x for x in (author_short(work), str(work.get("year", ""))) if x)
     tail = work.get("title", "")
     if work.get("kind") == "web":
-        tail += f" ({work.get('url', '')})"
+        tail += f" (<{work.get('url', '')}>)"
     return f"{head}, {tail}" if head else tail
 
 
@@ -389,7 +389,7 @@ def sources_line(name: str, reg: dict, root: Path) -> str:
         parts.append(f"same method as `{entry.get('of')}`")
     else:
         method = entry["method"]
-        parts.append(f"method in [{method.partition('#')[0]}](../../{method})")
+        parts.append(f"method in [{method.partition('#')[0]}](../{method.removeprefix('docs/')})")
     parts.extend(
         f"{cite_short(reg['works'].get(r['work'], {}))} ({read_word(r, reg['works'])})"
         for r in entry.get("refs", [])

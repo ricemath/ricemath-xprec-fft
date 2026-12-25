@@ -139,6 +139,11 @@ fn base_len(n: usize) -> Option<usize> {
 /// assert!(fft_scratch_len(8).unwrap() >= 8);
 /// assert!(fft_scratch_len(usize::MAX).is_err());
 /// ```
+///
+/// # References
+///
+/// - Method: `docs/methods/fourier.md`, section `fft_scratch_len`.
+/// - Status: complete.
 pub fn fft_scratch_len(n: usize) -> Result<usize, Error> {
     let overflow = Error::Overflow {
         function: "fft_scratch_len",
@@ -375,6 +380,14 @@ fn scale_all(out: &mut [ComplexDouble], n: usize) {
 /// assert!((out[0].re.hi() - 3.0).abs() < 1e-30 && out[1].re.hi().abs() < 1e-30);
 /// assert!(fft(&x, Direction::Forward, &mut out[..2], &mut scratch).is_err());
 /// ```
+///
+/// # References
+///
+/// - Method: `docs/methods/fourier.md`, section `fft`.
+/// - Fast Fourier transform (https://en.wikipedia.org/wiki/Fast_Fourier_transform): algorithm, no locator yet; not read.
+/// - Bluestein's FFT algorithm (https://en.wikipedia.org/wiki/Bluestein%27s_FFT_algorithm): algorithm, no locator yet; not read.
+/// - Bluestein, 1970, title not recorded: PROVENANCE.md names only the author and the year: algorithm, no locator yet; not read.
+/// - Status: in the gap list: no work was read; the algorithms (Stockham, Bluestein) are not derived.
 pub fn fft(
     x: &[ComplexDouble],
     direction: Direction,
@@ -435,6 +448,12 @@ fn real_spectrum(x: &[DoubleDouble], out: &mut [ComplexDouble], scratch: &mut [C
 /// rfft(&x, &mut out, &mut scratch).unwrap();
 /// assert!((out[0].re.hi() - 4.0).abs() < 1e-30);
 /// ```
+///
+/// # References
+///
+/// - Method: `docs/methods/fourier.md`, section `rfft`.
+/// - Complex conjugate (https://en.wikipedia.org/wiki/Complex_conjugate): see-also, no locator yet; not read.
+/// - Status: complete.
 pub fn rfft(
     x: &[DoubleDouble],
     out: &mut [ComplexDouble],
@@ -474,6 +493,12 @@ pub fn rfft(
 /// irfft(&spec, &mut back, &mut scratch).unwrap();
 /// assert!((back[2].hi() - 5.0).abs() < 1e-30);
 /// ```
+///
+/// # References
+///
+/// - Method: `docs/methods/fourier.md`, section `irfft`.
+/// - Complex conjugate (https://en.wikipedia.org/wiki/Complex_conjugate): see-also, no locator yet; not read.
+/// - Status: complete.
 pub fn irfft(
     x: &[ComplexDouble],
     out: &mut [DoubleDouble],
@@ -615,6 +640,11 @@ fn variances(
 /// assert!((var[1].re - 1.0).abs() < 1e-12);
 /// assert!(fft_u(&x, Direction::Forward, &[[-1.0, 0.0]], &mut out, &mut var, &mut scratch).is_err());
 /// ```
+///
+/// # References
+///
+/// - Same method as `fft`.
+/// - Status: in the gap list: same as fft, which is incomplete.
 pub fn fft_u(
     x: &[ComplexDouble],
     direction: Direction,
@@ -658,6 +688,11 @@ pub fn fft_u(
 /// rfft_u(&x, &[[1.0, 0.0]], &mut out, &mut var, &mut scratch).unwrap();
 /// assert!((var[0].re - 4.0).abs() < 1e-12 && var[0].im.abs() < 1e-12);
 /// ```
+///
+/// # References
+///
+/// - Same method as `rfft`.
+/// - Status: complete.
 pub fn rfft_u(
     x: &[DoubleDouble],
     std_dev: &[[f64; 2]],

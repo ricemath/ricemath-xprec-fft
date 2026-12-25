@@ -70,6 +70,12 @@ impl DoubleDouble {
     /// assert!(e.hi().abs() < 1e-30);
     /// assert!(DoubleDouble::from(-1.0).sqrt().is_err());
     /// ```
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/turn.md`, section `doubledouble-sqrt`.
+    /// - Newton's method (https://en.wikipedia.org/wiki/Newton%27s_method): see-also, no locator yet; not read.
+    /// - Status: complete.
     pub fn sqrt(self) -> Result<Self, Error> {
         if !self.is_finite() {
             return Err(Error::InvalidInput {
@@ -114,6 +120,13 @@ impl DoubleDouble {
 /// assert_eq!((w.re.hi(), w.im.hi()), (0.0, 1.0));
 /// assert!(unit(1, 0).is_err());
 /// ```
+///
+/// # References
+///
+/// - Method: `docs/methods/turn.md`, section `unit`.
+/// - Taylor series (https://en.wikipedia.org/wiki/Taylor_series): algorithm, no locator yet; not read.
+/// - Root of unity (https://en.wikipedia.org/wiki/Root_of_unity): see-also, no locator yet; not read.
+/// - Status: in the gap list: the low part of pi / 4 is a stored number that no read work gives.
 pub fn unit(k: u64, n: u64) -> Result<ComplexDouble, Error> {
     if n == 0 {
         return Err(Error::InvalidInput {
