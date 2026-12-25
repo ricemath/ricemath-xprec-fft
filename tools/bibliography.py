@@ -491,7 +491,7 @@ def check_generated(root: Path, reg: dict, public: dict) -> list[str]:
 
 def main() -> int:
     """Run the command line."""
-    parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
+    parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--write", action="store_true")
     parser.add_argument("--root", type=Path, default=DEFAULT_ROOT)
