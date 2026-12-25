@@ -170,6 +170,7 @@ cobc --version | head -n 1 | grep -Eq 'GnuCOBOL\) ([3-9]|[1-9][0-9])\.' || { ech
 mkdir -p target/cobol
 cargo run --offline --locked $J -q -p ricemath-xprec-fft-wasm --example reference > target/fortran-reference.txt
 (
+  COB_CC=/usr/bin/gcc; export COB_CC
   C_LINK="-L$PWD/target/release -lricemath_xprec_fft_capi -Q -Wl,--no-as-needed -Q -Wl,-rpath,$PWD/target/release"
   cc -O1 -Icapi/include cobol/test/gen_cases.c -o target/cobol/gen_cases -L"$PWD/target/release" -lricemath_xprec_fft_capi -lm -Wl,-rpath,"$PWD/target/release"
   target/cobol/gen_cases tests/fixtures/values.tsv target/fortran-reference.txt > target/cobol/cases.txt
