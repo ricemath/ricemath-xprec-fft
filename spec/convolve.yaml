@@ -1,0 +1,36 @@
+name: "convolve"
+module: "products"
+status: implemented
+functions: ["convolve", "convolve_u", "convolve_scratch_len"]
+signatures: |
+  pub fn convolve(
+      a: &[DoubleDouble],
+      b: &[DoubleDouble],
+      out: &mut [DoubleDouble],
+      scratch: &mut [ComplexDouble],
+  ) -> Result<(), Error>
+  pub fn convolve_u(
+      a: &[DoubleDouble],
+      b: &[DoubleDouble],
+      std_dev_a: &[f64],
+      std_dev_b: &[f64],
+      out: &mut [DoubleDouble],
+      variance: &mut [f64],
+      scratch: &mut [ComplexDouble],
+  ) -> Result<(), Error>
+  pub fn convolve_scratch_len(n: usize, m: usize) -> Result<usize, Error>
+summary: "The linear convolution of two real lists, the same with variances, and the scratch length."
+fixture: {"file": "tests/fixtures/values.tsv", "function": "convolve"}
+formula: "out has a.len() + b.len() - 1 items; each output is a sum of products of a and b, computed through fft by the convolution theorem. Variances: var = conv(sa^2, b^2) + conv(a^2, sb^2) + conv(sa^2, sb^2)."
+range_note: "The error is below 2^-100 of the product of the sums of the sizes of a and b. a and b must be non-empty and finite; Error::Length for out or scratch; Error::Overflow for a huge length or an intermediate value that is not finite."
+citations:
+  - {"source": "https://en.wikipedia.org/wiki/Convolution", "locator": "missing", "read": "none"}
+  - {"source": "https://en.wikipedia.org/wiki/Convolution_theorem", "locator": "missing", "read": "none"}
+  - {"source": "https://en.wikipedia.org/wiki/Propagation_of_uncertainty", "locator": "missing", "read": "none"}
+validation:
+  - {"route": "O", "what": "the 4 fixture rows of convolve replay within the scale of the row", "test": "tests/products.rs::convolve_and_czt_replay_the_fixtures"}
+  - {"route": "P", "what": "agrees with the direct sum for lengths 1 to 40", "test": "tests/products.rs::convolve_agrees_with_the_direct_sum_for_lengths_1_to_40"}
+  - {"route": "P", "what": "convolve_u matches the direct sum of squares", "test": "tests/products.rs::convolve_u_matches_the_direct_sum_of_squares"}
+  - {"route": "P", "what": "errors name the argument and nothing panics", "test": "tests/products.rs::errors_name_the_argument_and_nothing_panics"}
+  - {"route": "P", "what": "a bad std_dev names std_dev", "test": "tests/products.rs::bad_std_dev_names_std_dev"}
+types: ["ComplexDouble", "DoubleDouble", "Error"]
