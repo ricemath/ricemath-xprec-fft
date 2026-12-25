@@ -47,3 +47,14 @@ The C99 library is in `capi/`. See [the C API](docs/c-api.md) for build steps an
 The WebAssembly package for JavaScript and TypeScript is in `wasm/`. See [its page](wasm/js/README.md).
 
 The Python package `pyrmathxprecfft` is in `python/`. See [its page](python/README.md).
+- [Excel add-in](docs/excel.md)
+
+- [Excel XLL](docs/excel-xll.md)
+
+
+A pure Go port of every function is in `go/` (package `xprecfft`, standard library only); see [docs/go.md](docs/go.md).
+
+A native Ada 2022 port of every function is in `ada/` (crate `ricemath_xprec_fft`); see [docs/ada.md](docs/ada.md).
+
+- The MATLAB and Octave functions (`ricemath.xprecfft`, one MEX gateway over the C library) are in `matlab/`; see [docs/matlab.md](docs/matlab.md).
+- The Perl module `Math::RiceMath::XprecFft` (FFI::Platypus over the C library, not on CPAN) is in `perl/`; see [docs/perl.md](docs/perl.md).

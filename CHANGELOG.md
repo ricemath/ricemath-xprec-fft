@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.1.0 - 2026-12-24
+
+- `fft`: the table of roots of unity is faster. It runs one eighth of the series for lengths that are a multiple of 8. The results have the same bits.
+
+- The wheel and test workflows call `platform-wheels.yml` and `platform-tests.yml` of this repository. No workflow calls another repository.
 
 - Prebuilt C library archives for Linux, macOS and Windows, built by `.github/workflows/c-release.yml`.
 - `fortran`: ISO C module and fpm package for all C functions, with optional uncertainties, fixture replay, and status errors.
@@ -16,3 +20,5 @@
 - `wasm`: WebAssembly package `@ricemath/xprec-fft` (not published), with a JavaScript module, types, a Node replay of the fixtures and the uncertainty cases.
 - `python`: package `pyrmathxprecfft` over the C library, with types, uncertainty inputs, offline wheels and fixture replay. Not published.
 - `java`: Maven artifact `com.ricemath:ricemath-xprec-fft` with the C library of each platform in the jar, and the Maven Central workflow. Not published.
+
+- `spec/`: one spec file for each public function (12 files), checked by `tools/check_specs.py`; `examples/validation_report.rs` writes `docs/validation-report.json`, and the gate makes it again and compares it with `cmp`.

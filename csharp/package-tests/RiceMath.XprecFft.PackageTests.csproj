@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The same replay as csharp/tests, but against the package from a local folder. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>RiceMath.XprecFft.Tests</RootNamespace>
+    <DefineConstants>$(DefineConstants);PACKAGE_TEST</DefineConstants>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../tests/Program.cs" />
+    <PackageReference Include="RiceMath.XprecFft" Version="$(XprecPackageVersion)" />
+  </ItemGroup>
+</Project>

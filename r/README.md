@@ -3,7 +3,7 @@
 Fourier transforms, convolution, chirp transforms and circular deconvolution
 with about 32 decimal digits. The package calls the C library.
 
-Languages: [Rust](../docs/pages/functions.md) | [C](../capi/) | [JavaScript](../wasm/js/README.md) | [Python](../python/README.md) | R
+Languages: [Rust](../docs/pages/functions.md) | [C](../capi/) | [JavaScript](../wasm/js/README.md) | [Python](../python/README.md) | R | [C# and .NET](../csharp/README.md)
 
 ## Install
 
@@ -201,7 +201,7 @@ A workspace count in complex elements, with no unit.
 
 ## Release notes
 
-Version 0.0.0 adds the R interface for all C header functions.
+Version 0.1.0 adds the R interface for all C header functions.
 It includes optional sample uncertainties and fixture replay tests.
 
 ## Source

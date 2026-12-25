@@ -1,7 +1,7 @@
 Package: rmathxprecfft
 Type: Package
 Title: Double Double Fourier Transforms and Convolution
-Version: 0.0.0
+Version: 0.1.0
 Authors@R: person("Kevin J.", "Rice", role = c("aut", "cre"), email = "kevin@ricemath.com")
 Description: Fourier transforms, convolution, chirp transforms and circular
     deconvolution with about 32 decimal digits. Calls the C interface of

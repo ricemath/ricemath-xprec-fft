@@ -14,6 +14,8 @@ const files = [
   "src/register.ts",
   "tests/addin.test.ts",
   "tests/dispatch.test.ts",
+  "tests/docs.test.ts",
+  "examples/example.ts",
   "tests/replay.test.ts",
   "tests/lib/fixtures.ts",
 ].map((f) => join(import.meta.dirname, f));

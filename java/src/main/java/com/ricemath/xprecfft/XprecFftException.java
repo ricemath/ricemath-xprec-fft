@@ -18,8 +18,11 @@ public final class XprecFftException extends RuntimeException {
         INTERNAL
     }
 
+    /** The error kind. */
     private final Kind kind;
+    /** The argument name. */
     private final String argument;
+    /** The reason text. */
     private final String reason;
 
     /**

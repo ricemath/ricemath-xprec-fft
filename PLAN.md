@@ -1,7 +1,7 @@
 # PLAN: ricemath-xprec-fft
 
 Status: seeded. The seed holds the error type, type `DoubleDouble` with `+`, `-`, `*` and `/`, the fixtures of every planned function and
-the gate. The other functions come row by row. Nothing is published (`publish = false`).
+the gate. The other functions come row by row. The crate and the Python package are published as 0.1.0.
 
 Fourier transform, convolution, chirp z-transform and deconvolution with about 32 decimal digits, in pairs of f64 numbers, for work where f64 loses all digits. With uncertainties. no_std, no allocation, bit-identical on every platform through libm.
 

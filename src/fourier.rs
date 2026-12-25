@@ -10,6 +10,7 @@
 //! `var Im y_k = sum(p + q) / 2 - Re P(2k) / 2` and `cov = Im P(2k) / 2`, where `P` is the
 //! transform of `p - q` in the same direction.
 
+use crate::turn::fill_roots;
 use crate::{ComplexDouble, DoubleDouble, Error, unit};
 
 /// The sign of the exponent of a transform. It tells a transform to go forward (samples to
@@ -152,10 +153,7 @@ pub fn fft_scratch_len(n: usize) -> Result<usize, Error> {
 
 /// Fills `tw` with `e^(2 pi i k / n)`.
 fn fill_table(tw: &mut [ComplexDouble]) {
-    let n = u64::try_from(tw.len()).unwrap_or(1);
-    for (k, slot) in (0_u64..).zip(tw.iter_mut()) {
-        *slot = unit(k, n).unwrap_or(ZERO);
-    }
+    fill_roots(tw);
 }
 
 /// The in-place Stockham transform of `data`, with the table `tw` of the same length.

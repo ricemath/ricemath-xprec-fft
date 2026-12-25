@@ -4,7 +4,7 @@ Fourier transforms, convolution, chirp transforms and circular deconvolution
 with about 32 decimal digits. The module calls the C library with `iso_c_binding`.
 It keeps each real number as two double precision parts.
 
-Languages: [Rust](../docs/pages/functions.md) | [C](../capi/) | [JavaScript](../wasm/js/README.md) | [Python](../python/README.md) | [R](../r/README.md) | Fortran
+Languages: [Rust](../docs/pages/functions.md) | [C](../capi/) | [JavaScript](../wasm/js/README.md) | [Python](../python/README.md) | [R](../r/README.md) | Fortran | [C# and .NET](../csharp/README.md)
 
 ## Install
 
@@ -213,7 +213,7 @@ when `std_dev` and `variance` are present. There is no uncertain `irfft` in the 
 
 ## Release notes
 
-Version 0.0.0 adds the ISO C module and array wrappers for all header functions.
+Version 0.1.0 adds the ISO C module and array wrappers for all header functions.
 It includes optional sample uncertainties, fixture replay and status errors.
 
 ## Source

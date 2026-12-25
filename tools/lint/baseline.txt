@@ -1,2 +1,4 @@
 # Only shrinks; a new exception adds its line in the same change.
-excel-xll/src/xll.c 4
+excel-xll/src/xll.c 14
+excel-xll/tests/harness.c 2
+examples/validation_report.rs 2

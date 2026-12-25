@@ -2,7 +2,7 @@
 /* Included by mex_core.c after the types rm_leaf_in, rm_leaf_out and rm_entry. */
 #ifndef RICEMATH_XPRECFFT_MEX_TABLE_H
 #define RICEMATH_XPRECFFT_MEX_TABLE_H
-#define RM_MEX_VERSION "0.0.0"
+#define RM_MEX_VERSION "0.1.0"
 
 static int32_t rm_call_new(const double *in, double *out,
     rm_xprecfft_detail *detail)
@@ -407,4 +407,235 @@ static const rm_entry rm_table[] = {
     { "amplitude_phase_uncertainty", 2, 7, 2, rm_in_amplitude_phase_uncertainty, rm_out_amplitude_phase_uncertainty, rm_call_amplitude_phase_uncertainty },
 };
 #define RM_TABLE_LEN (sizeof rm_table / sizeof rm_table[0])
+
+static int32_t rm_vcall_fft(const rm_vin *in, rm_vout *out,
+    rm_xprecfft_detail *detail)
+{
+    const size_t out_len = in[0].len;
+    size_t scratch_len = 0;
+    int32_t status = 0;
+    if (in[0].len > 0U) {
+        status = rm_xprecfft_fft_scratch_len(in[0].len, &scratch_len, detail);
+    }
+    if (status != 0) {
+        return status;
+    }
+    double *o_out = rm_valloc(&out[0], RM_K_CPLX, out_len);
+    double *scratch = rm_valloc_scratch(scratch_len);
+    return rm_xprecfft_fft((const rm_xprecfft_complex *)in[0].data, in[0].len, (int32_t)in[1].num, (rm_xprecfft_complex *)o_out, out_len, (rm_xprecfft_complex *)scratch, scratch_len, detail);
+}
+
+static const rm_kind rm_vk_fft[] = { RM_K_CPLX, RM_K_I32 };
+
+static int32_t rm_vcall_rfft(const rm_vin *in, rm_vout *out,
+    rm_xprecfft_detail *detail)
+{
+    const size_t out_len = in[0].len / 2U + 1U;
+    size_t scratch_len = 0;
+    int32_t status = 0;
+    if (in[0].len > 0U) {
+        status = rm_xprecfft_fft_scratch_len(in[0].len, &scratch_len, detail);
+    }
+    if (status != 0) {
+        return status;
+    }
+    double *o_out = rm_valloc(&out[0], RM_K_CPLX, out_len);
+    double *scratch = rm_valloc_scratch(scratch_len);
+    return rm_xprecfft_rfft((const rm_xprecfft_double *)in[0].data, in[0].len, (rm_xprecfft_complex *)o_out, out_len, (rm_xprecfft_complex *)scratch, scratch_len, detail);
+}
+
+static const rm_kind rm_vk_rfft[] = { RM_K_DD };
+
+static int32_t rm_vcall_irfft(const rm_vin *in, rm_vout *out,
+    rm_xprecfft_detail *detail)
+{
+    const size_t out_len = (size_t)in[1].num;
+    size_t scratch_len = 0;
+    int32_t status = 0;
+    if (out_len > 0U) {
+        status = rm_xprecfft_fft_scratch_len(out_len, &scratch_len, detail);
+    }
+    if (status != 0) {
+        return status;
+    }
+    double *o_out = rm_valloc(&out[0], RM_K_DD, out_len);
+    double *scratch = rm_valloc_scratch(scratch_len);
+    return rm_xprecfft_irfft((const rm_xprecfft_complex *)in[0].data, in[0].len, (rm_xprecfft_double *)o_out, out_len, (rm_xprecfft_complex *)scratch, scratch_len, detail);
+}
+
+static const rm_kind rm_vk_irfft[] = { RM_K_CPLX, RM_K_COUNT };
+
+static int32_t rm_vcall_fft_u(const rm_vin *in, rm_vout *out,
+    rm_xprecfft_detail *detail)
+{
+    const size_t out_len = in[0].len;
+    size_t scratch_len = 0;
+    int32_t status = 0;
+    if (in[0].len > 0U) {
+        status = rm_xprecfft_fft_scratch_len(in[0].len, &scratch_len, detail);
+    }
+    if (status != 0) {
+        return status;
+    }
+    double *o_out = rm_valloc(&out[0], RM_K_CPLX, out_len);
+    double *o_variance = rm_valloc(&out[1], RM_K_VAR, out_len);
+    double *scratch = rm_valloc_scratch(scratch_len);
+    return rm_xprecfft_fft_u((const rm_xprecfft_complex *)in[0].data, in[0].len, (int32_t)in[1].num, (const rm_xprecfft_std_dev *)in[2].data, in[2].len, (rm_xprecfft_complex *)o_out, out_len, (rm_xprecfft_variance *)o_variance, out_len, (rm_xprecfft_complex *)scratch, scratch_len, detail);
+}
+
+static const rm_kind rm_vk_fft_u[] = { RM_K_CPLX, RM_K_I32, RM_K_SD };
+
+static int32_t rm_vcall_rfft_u(const rm_vin *in, rm_vout *out,
+    rm_xprecfft_detail *detail)
+{
+    const size_t out_len = in[0].len / 2U + 1U;
+    size_t scratch_len = 0;
+    int32_t status = 0;
+    if (in[0].len > 0U) {
+        status = rm_xprecfft_fft_scratch_len(in[0].len, &scratch_len, detail);
+    }
+    if (status != 0) {
+        return status;
+    }
+    double *o_out = rm_valloc(&out[0], RM_K_CPLX, out_len);
+    double *o_variance = rm_valloc(&out[1], RM_K_VAR, out_len);
+    double *scratch = rm_valloc_scratch(scratch_len);
+    return rm_xprecfft_rfft_u((const rm_xprecfft_double *)in[0].data, in[0].len, (const rm_xprecfft_std_dev *)in[1].data, in[1].len, (rm_xprecfft_complex *)o_out, out_len, (rm_xprecfft_variance *)o_variance, out_len, (rm_xprecfft_complex *)scratch, scratch_len, detail);
+}
+
+static const rm_kind rm_vk_rfft_u[] = { RM_K_DD, RM_K_SD };
+
+static int32_t rm_vcall_convolve(const rm_vin *in, rm_vout *out,
+    rm_xprecfft_detail *detail)
+{
+    const size_t out_len = rm_conv_len(in[0].len, in[1].len);
+    size_t scratch_len = 0;
+    int32_t status = 0;
+    if (in[0].len > 0U && in[1].len > 0U) {
+        status = rm_xprecfft_convolve_scratch_len(in[0].len, in[1].len, &scratch_len, detail);
+    }
+    if (status != 0) {
+        return status;
+    }
+    double *o_out = rm_valloc(&out[0], RM_K_DD, out_len);
+    double *scratch = rm_valloc_scratch(scratch_len);
+    return rm_xprecfft_convolve((const rm_xprecfft_double *)in[0].data, in[0].len, (const rm_xprecfft_double *)in[1].data, in[1].len, (rm_xprecfft_double *)o_out, out_len, (rm_xprecfft_complex *)scratch, scratch_len, detail);
+}
+
+static const rm_kind rm_vk_convolve[] = { RM_K_DD, RM_K_DD };
+
+static int32_t rm_vcall_convolve_u(const rm_vin *in, rm_vout *out,
+    rm_xprecfft_detail *detail)
+{
+    const size_t out_len = rm_conv_len(in[0].len, in[1].len);
+    size_t scratch_len = 0;
+    int32_t status = 0;
+    if (in[0].len > 0U && in[1].len > 0U) {
+        status = rm_xprecfft_convolve_scratch_len(in[0].len, in[1].len, &scratch_len, detail);
+    }
+    if (status != 0) {
+        return status;
+    }
+    double *o_out = rm_valloc(&out[0], RM_K_DD, out_len);
+    double *o_variance = rm_valloc(&out[1], RM_K_REAL, out_len);
+    double *scratch = rm_valloc_scratch(scratch_len);
+    return rm_xprecfft_convolve_u((const rm_xprecfft_double *)in[0].data, in[0].len, (const rm_xprecfft_double *)in[1].data, in[1].len, in[2].data, in[2].len, in[3].data, in[3].len, (rm_xprecfft_double *)o_out, out_len, o_variance, out_len, (rm_xprecfft_complex *)scratch, scratch_len, detail);
+}
+
+static const rm_kind rm_vk_convolve_u[] = { RM_K_DD, RM_K_DD, RM_K_REAL, RM_K_REAL };
+
+static int32_t rm_vcall_czt(const rm_vin *in, rm_vout *out,
+    rm_xprecfft_detail *detail)
+{
+    const size_t out_len = (size_t)in[3].num;
+    size_t scratch_len = 0;
+    int32_t status = 0;
+    if (in[0].len > 0U && out_len > 0U) {
+        status = rm_xprecfft_czt_scratch_len(in[0].len, out_len, &scratch_len, detail);
+    }
+    if (status != 0) {
+        return status;
+    }
+    double *o_out = rm_valloc(&out[0], RM_K_CPLX, out_len);
+    double *scratch = rm_valloc_scratch(scratch_len);
+    return rm_xprecfft_czt((const rm_xprecfft_complex *)in[0].data, in[0].len, in[1].num, in[2].num, (rm_xprecfft_complex *)o_out, out_len, (rm_xprecfft_complex *)scratch, scratch_len, detail);
+}
+
+static const rm_kind rm_vk_czt[] = { RM_K_CPLX, RM_K_DOUBLE, RM_K_DOUBLE, RM_K_COUNT };
+
+static int32_t rm_vcall_czt_u(const rm_vin *in, rm_vout *out,
+    rm_xprecfft_detail *detail)
+{
+    const size_t out_len = (size_t)in[4].num;
+    size_t scratch_len = 0;
+    int32_t status = 0;
+    if (in[0].len > 0U && out_len > 0U) {
+        status = rm_xprecfft_czt_scratch_len(in[0].len, out_len, &scratch_len, detail);
+    }
+    if (status != 0) {
+        return status;
+    }
+    double *o_out = rm_valloc(&out[0], RM_K_CPLX, out_len);
+    double *o_variance = rm_valloc(&out[1], RM_K_VAR, out_len);
+    double *scratch = rm_valloc_scratch(scratch_len);
+    return rm_xprecfft_czt_u((const rm_xprecfft_complex *)in[0].data, in[0].len, in[1].num, in[2].num, (const rm_xprecfft_std_dev *)in[3].data, in[3].len, (rm_xprecfft_complex *)o_out, out_len, (rm_xprecfft_variance *)o_variance, out_len, (rm_xprecfft_complex *)scratch, scratch_len, detail);
+}
+
+static const rm_kind rm_vk_czt_u[] = { RM_K_CPLX, RM_K_DOUBLE, RM_K_DOUBLE, RM_K_SD, RM_K_COUNT };
+
+static int32_t rm_vcall_deconvolve(const rm_vin *in, rm_vout *out,
+    rm_xprecfft_detail *detail)
+{
+    const size_t out_len = in[0].len;
+    size_t scratch_len = 0;
+    int32_t status = 0;
+    if (in[0].len > 0U) {
+        status = rm_xprecfft_deconvolve_scratch_len(in[0].len, &scratch_len, detail);
+    }
+    if (status != 0) {
+        return status;
+    }
+    double *o_out = rm_valloc(&out[0], RM_K_DD, out_len);
+    double *o_factor = rm_valloc(&out[1], RM_K_REAL, 1U);
+    double *scratch = rm_valloc_scratch(scratch_len);
+    return rm_xprecfft_deconvolve((const rm_xprecfft_double *)in[0].data, in[0].len, (const rm_xprecfft_double *)in[1].data, in[1].len, (rm_xprecfft_double *)o_out, out_len, (rm_xprecfft_complex *)scratch, scratch_len, o_factor, detail);
+}
+
+static const rm_kind rm_vk_deconvolve[] = { RM_K_DD, RM_K_DD };
+
+static int32_t rm_vcall_deconvolve_u(const rm_vin *in, rm_vout *out,
+    rm_xprecfft_detail *detail)
+{
+    const size_t out_len = in[0].len;
+    size_t scratch_len = 0;
+    int32_t status = 0;
+    if (in[0].len > 0U) {
+        status = rm_xprecfft_deconvolve_scratch_len(in[0].len, &scratch_len, detail);
+    }
+    if (status != 0) {
+        return status;
+    }
+    double *o_out = rm_valloc(&out[0], RM_K_DD, out_len);
+    double *o_variance = rm_valloc(&out[1], RM_K_REAL, out_len);
+    double *o_factor = rm_valloc(&out[2], RM_K_REAL, 1U);
+    double *scratch = rm_valloc_scratch(scratch_len);
+    return rm_xprecfft_deconvolve_u((const rm_xprecfft_double *)in[0].data, in[0].len, (const rm_xprecfft_double *)in[1].data, in[1].len, in[2].data, in[2].len, (rm_xprecfft_double *)o_out, out_len, o_variance, out_len, (rm_xprecfft_complex *)scratch, scratch_len, o_factor, detail);
+}
+
+static const rm_kind rm_vk_deconvolve_u[] = { RM_K_DD, RM_K_DD, RM_K_REAL };
+
+static const rm_ventry rm_vtable[] = {
+    { "fft", 2, 1, rm_vk_fft, rm_vcall_fft },
+    { "rfft", 1, 1, rm_vk_rfft, rm_vcall_rfft },
+    { "irfft", 2, 1, rm_vk_irfft, rm_vcall_irfft },
+    { "fft_u", 3, 2, rm_vk_fft_u, rm_vcall_fft_u },
+    { "rfft_u", 2, 2, rm_vk_rfft_u, rm_vcall_rfft_u },
+    { "convolve", 2, 1, rm_vk_convolve, rm_vcall_convolve },
+    { "convolve_u", 4, 2, rm_vk_convolve_u, rm_vcall_convolve_u },
+    { "czt", 4, 1, rm_vk_czt, rm_vcall_czt },
+    { "czt_u", 5, 2, rm_vk_czt_u, rm_vcall_czt_u },
+    { "deconvolve", 2, 2, rm_vk_deconvolve, rm_vcall_deconvolve },
+    { "deconvolve_u", 3, 3, rm_vk_deconvolve_u, rm_vcall_deconvolve_u },
+};
+#define RM_VTABLE_LEN (sizeof rm_vtable / sizeof rm_vtable[0])
 #endif
