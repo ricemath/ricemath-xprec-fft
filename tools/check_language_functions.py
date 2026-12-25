@@ -141,38 +141,47 @@ def parse_exceptions(root):
 BAD_REASONS = ("not written yet", "todo", "tbd", "not yet", "later", "missing", "")
 
 
-def check(root):
-    """Return (list of error lines, list of report lines)."""
-    errors, report = [], []
-    funcs = header_functions(root)
-    called = [f for f in funcs if f not in NOT_CALLED]
-    rows = parse_exceptions(root)
-    known_lang = set(LANGS)
-    star = "*_f32"
+def check_rows(rows, funcs):
+    """Errors for malformed exception rows."""
+    errors = []
     for lang, fn, reason in rows:
-        if lang not in known_lang:
+        if lang not in LANGS:
             errors.append(f"exception names an unknown language: {lang}")
-        elif fn != star and fn not in funcs:
+        elif fn != "*_f32" and fn not in funcs:
             errors.append(f"exception for {lang} names an unknown function: {fn}")
         if reason.lower().strip(". ") in BAD_REASONS:
             errors.append(f"exception {lang} {fn}: reason '{reason}' is not a reason")
+    return errors
+
+
+def check_lang(root, lang, called, excused):
+    """Return (errors, report line) for one language folder."""
+    plain, unc = words_of(root, lang)
+    errors, have = [], 0
+    for f in called:
+        ok = present(f, plain, unc)
+        if ok and f in excused:
+            errors.append(f"{lang}: exception for {f} is not needed: the function is there")
+        elif not ok and f not in excused:
+            errors.append(f"{lang}: function {f} is absent")
+        have += ok
+    return errors, f"{lang}: {have} of {len(called)} functions found, {len(excused)} exceptions"
+
+
+def check(root):
+    """Return (list of error lines, list of report lines)."""
+    funcs = header_functions(root)
+    called = [f for f in funcs if f not in NOT_CALLED]
+    rows = parse_exceptions(root)
+    errors, report = check_rows(rows, funcs), []
     for lang in LANGS:
         if not (root / lang).is_dir():
             errors.append(f"{lang}: folder is missing")
             continue
-        plain, unc = words_of(root, lang)
-        excused = {fn for (l, fn, _) in rows if l == lang}
-        have = 0
-        for f in called:
-            ok = present(f, plain, unc)
-            covered = f in excused or (f.endswith("_u") is False and False)
-            if ok and f in excused:
-                errors.append(f"{lang}: exception for {f} is not needed: the function is there")
-            elif not ok and not covered:
-                errors.append(f"{lang}: function {f} is absent")
-            if ok:
-                have += 1
-        report.append(f"{lang}: {have} of {len(called)} functions found, {len(excused)} exceptions")
+        excused = {fn for (lg, fn, _) in rows if lg == lang}
+        errs, line = check_lang(root, lang, called, excused)
+        errors += errs
+        report.append(line)
     return errors, report
 
 
