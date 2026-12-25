@@ -4,7 +4,7 @@ Fourier transforms, convolution, chirp transforms and circular deconvolution
 with about 32 decimal digits. The package calls the C library with the Java
 Foreign Function and Memory API. It has no JNI code and no other dependency.
 
-Languages: [Rust](../docs/pages/functions.md) | [C](../capi/) | [JavaScript](../wasm/js/README.md) | [Python](../python/README.md) | [R](../r/README.md) | [Fortran](../fortran/README.md) | Java | [COBOL](../cobol/README.md)
+Languages: [Rust](../docs/pages/functions.md) | [C](../capi/) | [JavaScript](../wasm/js/README.md) | [Python](../python/README.md) | [R](../r/README.md) | [Fortran](../fortran/README.md) | Java
 
 The jar holds the C library for each platform. You need no other install.
 It needs Java 22 or later. Start Java with `--enable-native-access=ALL-UNNAMED`.

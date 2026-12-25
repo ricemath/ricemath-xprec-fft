@@ -4,7 +4,7 @@ Fourier transforms, convolution, chirp transforms and circular deconvolution
 with about 32 decimal digits. The module calls the C library with `iso_c_binding`.
 It keeps each real number as two double precision parts.
 
-Languages: [Rust](../docs/pages/functions.md) | [C](../capi/) | [JavaScript](../wasm/js/README.md) | [Python](../python/README.md) | [R](../r/README.md) | [Fortran](../fortran/README.md) | [COBOL](../cobol/README.md) | [C# and .NET](../csharp/README.md)
+Languages: [Rust](../docs/pages/functions.md) | [C](../capi/) | [JavaScript](../wasm/js/README.md) | [Python](../python/README.md) | [R](../r/README.md) | Fortran | [C# and .NET](../csharp/README.md)
 
 ## Install
 
