@@ -15,6 +15,10 @@ The [Fortran module](fortran/README.md) calls the C library and accepts optional
 
 See [the function pages](docs/pages/functions.md) for plain-word guides, drawings and details of each function.
 
+<!-- bibliography:start -->
+Sources: 15 of 21 public functions are complete, 6 are in the gap list; 17 works are registered, 0 read. See [the bibliography](docs/pages/bibliography.md).
+<!-- bibliography:end -->
+
 ## Status
 
 Started. Nothing is published. `PLAN.md` lists the functions that follow.

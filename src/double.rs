@@ -73,6 +73,13 @@ impl DoubleDouble {
     /// assert_eq!((x.hi(), x.lo()), (1.0, 1e-20));
     /// assert_eq!((x - DoubleDouble::ONE).hi(), 1e-20);
     /// ```
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/double.md`, section `doubledouble-new`.
+    /// - Knuth, The Art of Computer Programming, volume 2: algorithm, no locator yet; not read.
+    /// - 2Sum (<https://en.wikipedia.org/wiki/2Sum>): see-also, no locator yet; not read.
+    /// - Status: in the gap list: only work named is unread (Knuth, 2Sum); no full derivation of the exactness.
     #[must_use]
     pub fn new(hi: f64, lo: f64) -> Self {
         two_sum(hi, lo)
@@ -84,6 +91,11 @@ impl DoubleDouble {
     /// # How it fits
     ///
     /// [`DoubleDouble::lo`] is the other part. [`DoubleDouble::new`] builds a number from two parts.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/double.md`, section `doubledouble-hi-and-lo`.
+    /// - Status: complete.
     #[must_use]
     pub const fn hi(self) -> f64 {
         self.hi
@@ -94,6 +106,11 @@ impl DoubleDouble {
     /// # How it fits
     ///
     /// The number is `hi + lo`. [`DoubleDouble::new`] builds a number from two parts.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/double.md`, section `doubledouble-hi-and-lo`.
+    /// - Status: complete.
     #[must_use]
     pub const fn lo(self) -> f64 {
         self.lo
@@ -104,6 +121,11 @@ impl DoubleDouble {
     /// # How it fits
     ///
     /// The transforms, such as [`fft`](crate::fft), refuse an input that fails this test.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/double.md`, section `doubledouble-is_finite`.
+    /// - Status: complete.
     #[must_use]
     pub const fn is_finite(self) -> bool {
         self.hi.is_finite() && self.lo.is_finite()

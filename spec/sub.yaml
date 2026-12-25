@@ -9,8 +9,8 @@ fixture: {"file": "tests/fixtures/values.tsv", "function": "sub"}
 formula: "a - b is computed as a + (-b)."
 range_note: "Relative error at most 2^-102 when no part overflows or underflows. The range is that of f64; a result outside it has a part that is not finite. Products below about 1e-290 lose digits."
 citations:
-  - {"source": "Dekker 1971 (PROVENANCE.md)", "locator": "missing", "read": "none"}
-  - {"source": "Knuth, The Art of Computer Programming volume 2 (PROVENANCE.md)", "locator": "missing", "read": "none"}
+  - {"source": "Dekker 1971 (PROVENANCE.md)", "locator": "missing", "read": "none", "work": "dekker1971"}
+  - {"source": "Knuth, The Art of Computer Programming volume 2 (PROVENANCE.md)", "locator": "missing", "read": "none", "work": "knuth-taocp2"}
 validation:
   - {"route": "O", "what": "the 108 fixture rows of sub replay within 2^-102 of the size of the result", "test": "tests/double.rs::the_four_operations_replay_the_fixtures"}
   - {"route": "P", "what": "a result out of range is not finite", "test": "tests/double.rs::a_result_out_of_range_is_not_finite"}

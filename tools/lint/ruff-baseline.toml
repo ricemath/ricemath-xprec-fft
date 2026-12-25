@@ -3,4 +3,4 @@ extend = "ruff.toml"
 [lint.extend-per-file-ignores]
 "tools/lint/check_lints.py" = ["S603"]
 "tools/oracle/gen_fixtures.py" = ["S311"]
-"tools/check_language_functions.py" = ["ANN001", "ANN201", "ANN202", "C901", "D103", "D401", "E501", "E741", "EM101", "PERF401", "TRY003"]
+"tools/check_language_functions.py" = ["ANN001", "ANN201", "ANN202", "D103", "D401", "E501", "E741", "EM101", "PERF401", "TRY003"]

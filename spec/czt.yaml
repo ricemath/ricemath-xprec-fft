@@ -26,7 +26,7 @@ formula: "out[k] = sum_j x[j] e^(-2 pi i j (start + k step)). With start 0 and s
 range_note: "start and step are in cycles per sample and must be finite. The error is about 2^-95 of the sum of the sizes of x. x and out must be non-empty; Error::Length for a short scratch; Error::Overflow for a huge length."
 citations:
   - {"source": "https://en.wikipedia.org/wiki/Chirp_Z-transform", "locator": "missing", "read": "none"}
-  - {"source": "Bluestein 1970 (PROVENANCE.md)", "locator": "missing", "read": "none"}
+  - {"source": "Bluestein 1970 (PROVENANCE.md)", "locator": "missing", "read": "none", "work": "bluestein1970"}
 validation:
   - {"route": "O", "what": "the 2 fixture rows of czt replay within the scale of the row", "test": "tests/products.rs::convolve_and_czt_replay_the_fixtures"}
   - {"route": "P", "what": "with the Fourier kernel it agrees with the direct sum", "test": "tests/products.rs::czt_with_the_fourier_kernel_agrees_with_the_direct_sum"}

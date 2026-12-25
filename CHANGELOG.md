@@ -4,6 +4,7 @@
 
 - `tools/check_language_functions.py` compares each language folder with the C header; the gate runs it and its self-test. The exceptions are in `docs/language-coverage.md`.
 
+- Every public function has a register entry, a method section and a `# References` part in its rustdoc. `tools/bibliography.py --check` runs in the gate. Six functions are in the gap list. No result changes.
 - `fft`: the table of roots of unity is faster. It runs one eighth of the series for lengths that are a multiple of 8. The results have the same bits.
 
 - The wheel and test workflows call `platform-wheels.yml` and `platform-tests.yml` of this repository. No workflow calls another repository.

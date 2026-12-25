@@ -1,0 +1,6 @@
+DoubleDouble::new	only work named is unread (Knuth, 2Sum); no full derivation of the exactness
+fft	no work was read; the algorithms (Stockham, Bluestein) are not derived
+fft_u	same as fft, which is incomplete
+czt	the low part of 2 pi is a stored number that no read work gives
+czt_u	same as czt, which is incomplete
+unit	the low part of pi / 4 is a stored number that no read work gives

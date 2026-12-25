@@ -211,6 +211,9 @@ cmp docs/validation-report.json target/validation-report.json
 step "spec files cover the public functions"
 python3 -I tools/check_specs.py
 
+step "bibliography: every public function shows its sources and its method"
+python3 -I tools/bibliography.py --check
+
 step "cargo test --no-default-features (no_std mode on the host)"
 cargo test --offline --locked $J --no-default-features
 

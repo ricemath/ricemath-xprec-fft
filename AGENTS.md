@@ -4,7 +4,9 @@ Read `PLAN.md` first.
 
 ## 1. Sources
 
-1. Read only the sources that `PROVENANCE.md` permits. Before you add a source, check its licence and add it.
+1. Owner decision of 2026-12-25. Use only public academic papers, government publications, and open source works whose licence fits MIT OR Apache-2.0. Do not read or use a paid standard (ISO, IEC, ASTM and others), a draft or a copy of one, or code with a licence that conflicts with MIT or Apache-2.0. Trace each formula and number to a source that was read; a number from memory is not a source. A free paper gives us the formula, not the right to copy its text, tables or figures.
+   A function whose only named source is a paid standard stays in the gap list (`docs/missing-citations.txt`) with the reason "only a paid standard; closed by the owner's decision of 2026-12-25". Put a comment with the same words beside its code. Do not extend it. Write "the formula is published in ...", never that a paper makes a work public domain.
+   Before you add a source, check its licence and add it to `PROVENANCE.md`.
 2. FFTW (quad precision) and every other GPL or LGPL code: do not read, run or copy it. The QD library: its licence is not checked, so do not read it.
 3. Write the code new from the mathematics. The Rust library depends on `libm` only.
 4. Code, comments and documents name no build machine, no development branch and no person other than the
@@ -24,6 +26,7 @@ Read `PLAN.md` first.
    `src/lib.rs`, private helper modules in `src/`, the function list of `README.md` and `CHANGELOG.md`. A row text can name more files.
 2. A new file goes in a folder, not in the repository root. At most 30 new files in a row.
 3. Start with the failing test.
+4. A new public function comes with its entry in `docs/bibliography/functions.toml` and its method section in `docs/methods/`. Run `python3 -I tools/bibliography.py --write`, then `--check` (the gate runs it). A function that is not complete goes in `docs/missing-citations.txt` with a reason. `docs/bibliography/first-gaps.txt` only gets shorter. See `docs/bibliography/README.md`.
 
 ## 4. Quality
 
