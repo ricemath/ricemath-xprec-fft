@@ -1,0 +1,11 @@
+name = "ricemath_xprec_fft"
+description = "FFT, convolution and deconvolution with 32 digits"
+long-description = """Fourier transforms, convolutions and deconvolutions with about 32 decimal digits, twice as many as Long_Float gives. Use it when Long_Float loses all the digits of your answer. The main functions are Fft, Rfft and Irfft (any length), Convolve, Czt (the chirp z-transform) and Deconvolve. Each one has a version that gives the variance of every output. Errors are values, not exceptions. More at https://ricemath.com/xprecfft"""
+version = "0.1.0"
+website = "https://ricemath.com/xprecfft"
+authors = ["Kevin J. Rice"]
+maintainers = ["Kevin J. Rice <info@ricemath.com>"]
+maintainers-logins = ["justanyone"]
+licenses = "MIT OR Apache-2.0"
+tags = ["fft", "convolution", "precision", "numerics", "signal"]
+project-files = ["ricemath_xprec_fft.gpr"]

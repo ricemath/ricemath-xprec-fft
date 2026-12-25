@@ -13,6 +13,10 @@ step() { printf '\n== %s\n' "$*"; }
 step "fixtures match tests/fixtures/MANIFEST (standard-library check)"
 python3 -I tools/check_fixtures.py
 
+step "workflow files are valid YAML"
+python3 -I tools/check_workflow_yaml.py --self-test
+python3 -I tools/check_workflow_yaml.py .github/workflows
+
 step "generated C header and documented example"
 python3 -I tools/gen_capi.py --check
 
@@ -102,15 +106,42 @@ JAVA_POM
   JAVA_OS=$(python3 -c 'import sys; print({"linux": "linux", "darwin": "macos", "win32": "windows"}[sys.platform])')
   JAVA_ARCH=$(python3 -c 'import platform; print({"x86_64": "x86_64", "amd64": "x86_64", "aarch64": "aarch64", "arm64": "aarch64"}[platform.machine().lower()])')
   rm -rf target/java-jar && mkdir -p target/java-jar/classes "target/java-jar/native/$JAVA_OS-$JAVA_ARCH" target/java-jar/test
-  javac --release 22 -d target/java-jar/classes $(find java/src/main -name '*.java' | sort)
+  javac -Xlint:all -Werror --release 22 -d target/java-jar/classes $(find java/src/main -name '*.java' | sort)
   cp "target/release/$PY_LIBRARY" "target/java-jar/native/$JAVA_OS-$JAVA_ARCH/"
   jar --create --file target/java-jar/xprec-fft.jar -C target/java-jar/classes . -C target/java-jar native
-  javac -d target/java-jar/test -cp target/java-jar/xprec-fft.jar $(find java/src/test -name '*.java' | sort)
+  javac -Xlint:all -Werror -d target/java-jar/test -cp target/java-jar/xprec-fft.jar $(find java/src/test -name '*.java' | sort)
   cargo run --offline --locked $J -q -p ricemath-xprec-fft-wasm --example reference > target/java-reference.txt
   env -u RICEMATH_XPREC_FFT_LIB java --enable-native-access=ALL-UNNAMED -Dxprecfft.root="$PWD" \
     -cp target/java-jar/xprec-fft.jar:target/java-jar/test ReplayTest
   env -u RICEMATH_XPREC_FFT_LIB java --enable-native-access=ALL-UNNAMED -cp target/java-jar/xprec-fft.jar:target/java-jar/test PlatformTest
+  for JAVA_TEST in CoverageTest ErrorTest; do
+    env -u RICEMATH_XPREC_FFT_LIB java --enable-native-access=ALL-UNNAMED -Dxprecfft.root="$PWD" \
+      -cp target/java-jar/xprec-fft.jar:target/java-jar/test "$JAVA_TEST"
+  done
+  javadoc -Xdoclint:all -Xwerror -quiet -d target/java-jar/doc $(find java/src/main -name '*.java' | sort)
+else
+  echo "ERROR: javac and jar are required for the Java package"; exit 1
 fi
+step "C# package: build with no package source, format check, tests"
+command -v dotnet >/dev/null 2>&1 || { echo "ERROR: dotnet is required"; exit 1; }
+RICEMATH_XPREC_FFT_LIB="$PWD/target/release/$PY_LIBRARY"; export RICEMATH_XPREC_FFT_LIB
+dotnet build csharp/tests/RiceMath.XprecFft.Tests.csproj --configuration Release --nologo
+dotnet format csharp/tests/RiceMath.XprecFft.Tests.csproj --verify-no-changes --no-restore
+dotnet target/csharp/bin/RiceMath.XprecFft.Tests/Release/net10.0/RiceMath.XprecFft.Tests.dll
+unset RICEMATH_XPREC_FFT_LIB
+step "C# package: pack for this platform, replay from the local folder"
+NUGET_VERSION=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)
+NUGET_RID=$(python3 -c 'import platform, sys; o = {"linux": "linux", "darwin": "osx", "win32": "win"}[sys.platform]; a = {"x86_64": "x64", "amd64": "x64", "aarch64": "arm64", "arm64": "arm64"}[platform.machine().lower()]; print(o + "-" + a)')
+NUGET_NATIVE="$PWD/target/csharp/native"
+NUGET_DIR="$PWD/target/csharp/nupkg"
+rm -rf "$NUGET_NATIVE" "$NUGET_DIR" target/csharp/package-cache
+mkdir -p "$NUGET_NATIVE/runtimes/$NUGET_RID/native" "$NUGET_DIR"
+cp "target/release/$PY_LIBRARY" "$NUGET_NATIVE/runtimes/$NUGET_RID/native/"
+dotnet pack csharp/src/RiceMath.XprecFft.csproj --configuration Release --nologo -p:XprecNativeRoot="$NUGET_NATIVE" --output "$NUGET_DIR"
+python3 -I csharp/tools/check_nupkg.py "$NUGET_DIR" "$NUGET_VERSION" "$NUGET_RID" "$PY_LIBRARY"
+env -u RICEMATH_XPREC_FFT_LIB dotnet build csharp/package-tests/RiceMath.XprecFft.PackageTests.csproj --configuration Release --nologo \
+  -p:XprecPackageVersion="$NUGET_VERSION" -p:RestoreSources="$NUGET_DIR" -p:RestorePackagesPath="$PWD/target/csharp/package-cache"
+env -u RICEMATH_XPREC_FFT_LIB dotnet target/csharp/bin/RiceMath.XprecFft.PackageTests/Release/net10.0/RiceMath.XprecFft.PackageTests.dll
 step "Fortran package: C declarations, fixtures, uncertainty and errors"
 command -v gfortran >/dev/null 2>&1 || { echo "ERROR: gfortran is required"; exit 1; }
 command -v fpm >/dev/null 2>&1 || { echo "ERROR: fpm is required"; exit 1; }
@@ -140,6 +171,13 @@ for f in $(find tools -name '*.sh' | sort); do bash -n "$f"; done
 
 step "cargo test"
 cargo test --offline --locked $J --workspace
+
+step "validation report is made again and equals docs/validation-report.json"
+cargo run --offline --locked $J -q --example validation_report target/validation-report.json
+cmp docs/validation-report.json target/validation-report.json
+
+step "spec files cover the public functions"
+python3 -I tools/check_specs.py
 
 step "cargo test --no-default-features (no_std mode on the host)"
 cargo test --offline --locked $J --no-default-features
@@ -318,5 +356,83 @@ if have octave && have mkoctfile; then
   RICEMATH_XPREC_FFT_RESULTS="$PWD/target/matlab/fixture_results.tsv" octave --no-gui --no-window-system --norc --quiet --eval "addpath('matlab/src', 'matlab/generated', 'target/matlab', 'matlab/tests'); exit(run_tests())"
 fi
 echo "MATLAB steps: $((SECONDS - MATLAB_SECONDS)) s"
+
+export PATH="$PATH:$HOME/.local/go/bin:$HOME/.local/bin:$HOME/go/bin"
+export GOTOOLCHAIN=local GOPROXY=off GOWORK=off GOFLAGS=
+have_go() { command -v go >/dev/null 2>&1 || { echo "SKIPPED: go is not installed; $1"; return 1; }; }
+GO_SECONDS=$SECONDS
+
+step "Go: build, vet, standard library only (go/)"
+if have_go "Go build and vet"; then
+  test ! -e go/go.sum
+  ! grep -q '^require' go/go.mod
+  (cd go && go build ./... && go vet ./...)
+fi
+
+step "Go: gofumpt -l and goimports -l print nothing"
+if have_go "Go format checks"; then
+  for tool in gofumpt goimports; do
+    if ! command -v "$tool" >/dev/null 2>&1; then echo "SKIPPED: $tool is not installed"; continue; fi
+    out=$("$tool" -l go)
+    if [ -n "$out" ]; then echo "FAIL: $tool -l lists:"; echo "$out"; exit 1; fi
+  done
+fi
+
+step "Go: staticcheck and golangci-lint"
+if have_go "Go lint"; then
+  if have staticcheck; then (cd go && staticcheck ./...); fi
+  if have golangci-lint; then (cd go && golangci-lint run ./...); fi
+fi
+
+step "Go: tests with the race detector, benchmarks once"
+if have_go "Go tests"; then
+  if command -v cc >/dev/null 2>&1; then
+    (cd go && CGO_ENABLED=1 go test -race -count=1 ./... && CGO_ENABLED=1 go test -run '^$' -bench . -benchtime 1x ./...)
+  else
+    echo "SKIPPED: cc is not installed; Go race detector and cgo package"
+    (cd go && CGO_ENABLED=0 go test -count=1 ./... && CGO_ENABLED=0 go test -run '^$' -bench . -benchtime 1x ./...)
+  fi
+fi
+
+step "Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x"
+if have_go "Go cross builds"; then
+  for pair in linux/arm64 darwin/arm64 windows/amd64 js/wasm linux/s390x; do
+    (cd go && CGO_ENABLED=0 GOOS="${pair%/*}" GOARCH="${pair#*/}" go build ./...)
+  done
+  (cd go && CGO_ENABLED=0 GOOS=linux GOARCH=s390x go vet ./...)
+fi
+echo "Go steps: $((SECONDS - GO_SECONDS)) s"
+
+[ -d "$HOME/.local/opt/gnatcheck/gate-bin" ] && export PATH="$PATH:$HOME/.local/opt/gnatcheck/gate-bin"
+ADA_SECONDS=$SECONDS
+for tool in gnat gprbuild gnatformat gnatcheck gnatprove; do
+  command -v "$tool" >/dev/null 2>&1 || { echo "FAIL: required tool $tool is not installed"; exit 1; }
+done
+aunit_found=no
+for d in ${GPR_PROJECT_PATH:-/nonexistent} "$(dirname "$(command -v gnat)")/../share/gpr" /usr/share/gpr /usr/local/share/gpr "$HOME/.local/share/gpr"; do
+  [ -f "$d/aunit.gpr" ] && aunit_found=yes
+done
+[ "$aunit_found" = yes ] || { echo "FAIL: required tool AUnit is not installed"; exit 1; }
+ADA_BUILD="$PWD/target/ada"
+
+step "Ada: build with warnings as errors (ada/)"
+gprbuild -q -P ada/ricemath_xprec_fft.gpr "-XXPREC_BUILD_DIR=$ADA_BUILD"
+
+step "Ada: gnatformat --check"
+gnatformat --check -P ada/ricemath_xprec_fft.gpr "-XXPREC_BUILD_DIR=$ADA_BUILD"
+
+step "Ada: gnatcheck (ada/gnatcheck.rules)"
+gnatcheck -q -P ada/ricemath_xprec_fft.gpr "-XXPREC_BUILD_DIR=$ADA_BUILD" -rules -from="$PWD/ada/gnatcheck.rules"
+
+step "Ada: gnatprove level 2, silver, on the SPARK units"
+gnatprove -P ada/ricemath_xprec_fft.gpr "-XXPREC_BUILD_DIR=$ADA_BUILD" --level=2 --mode=silver -j2 --no-subprojects
+
+step "Ada: AUnit tests for Float and Long_Float"
+gprbuild -q -P ada/tests/tests.gpr "-XXPREC_BUILD_DIR=$ADA_BUILD"
+"$ADA_BUILD/bin/test_runner" | tee "$ADA_BUILD/test.out"
+grep -q ' Failures: *0\| 0 Failed\|OK' "$ADA_BUILD/test.out"
+! grep -q 'FAIL\|Error' "$ADA_BUILD/test.out"
+test -z "$(git status --porcelain -- ada)" || { echo "FAIL: the Ada build left files under ada/"; exit 1; }
+echo "Ada steps: $((SECONDS - ADA_SECONDS)) s"
 
 printf '\nGATE GREEN\n'

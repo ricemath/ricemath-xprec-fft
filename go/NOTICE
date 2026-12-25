@@ -1,0 +1,6 @@
+ricemath-xprec-fft
+Copyright (c) 2026 Kevin J. Rice
+Licensed under MIT OR Apache-2.0 (see LICENSE-MIT and LICENSE-APACHE).
+
+No third-party code is in this repository. PROVENANCE.md names the sources of the methods and the
+packages that make the test values.

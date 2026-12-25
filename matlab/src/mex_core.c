@@ -37,6 +37,76 @@ typedef struct {
 
 typedef int32_t (*rm_call_fn)(const double *in, double *out, rm_xprecfft_detail *detail);
 
+/* Functions with slice arguments: every slice is a flat array of doubles, width doubles per item. */
+typedef enum {
+    RM_K_DD,
+    RM_K_CPLX,
+    RM_K_SD,
+    RM_K_REAL,
+    RM_K_VAR,
+    RM_K_I32,
+    RM_K_DOUBLE,
+    RM_K_COUNT
+} rm_kind;
+
+typedef struct {
+    const double *data;
+    size_t len;
+    double num;
+} rm_vin;
+
+typedef struct {
+    double *data;
+    size_t len;
+    rm_kind kind;
+} rm_vout;
+
+typedef int32_t (*rm_vcall_fn)(const rm_vin *in, rm_vout *out, rm_xprecfft_detail *detail);
+
+typedef struct {
+    const char *name;
+    size_t n_args;
+    size_t n_out;
+    const rm_kind *kinds;
+    rm_vcall_fn call;
+} rm_ventry;
+
+enum { RM_MAX_VARGS = 8, RM_MAX_VOUTS = 3 };
+
+static size_t rm_width(rm_kind kind)
+{
+    size_t width = 1U;
+    if (kind == RM_K_DD || kind == RM_K_SD) {
+        width = 2U;
+    } else if (kind == RM_K_CPLX) {
+        width = 4U;
+    } else if (kind == RM_K_VAR) {
+        width = 3U;
+    }
+    return width;
+}
+
+/* Allocate a zeroed result slice; MATLAB frees it when the call ends. */
+static double *rm_valloc(rm_vout *slot, rm_kind kind, size_t len)
+{
+    slot->kind = kind;
+    slot->len = len;
+    slot->data = (len == 0U) ? NULL : (double *)mxCalloc(len * rm_width(kind), sizeof(double));
+    return slot->data;
+}
+
+/* Allocate zeroed scratch of len complex items (four doubles each). */
+static double *rm_valloc_scratch(size_t len)
+{
+    return (len == 0U) ? NULL : (double *)mxCalloc(len * 4U, sizeof(double));
+}
+
+/* The length of a full convolution: zero when an input is empty. */
+static size_t rm_conv_len(size_t a_len, size_t b_len)
+{
+    return (a_len == 0U || b_len == 0U) ? 0U : a_len + b_len - 1U;
+}
+
 typedef struct {
     const char *name;
     size_t n_args;
@@ -223,6 +293,203 @@ static void rm_run(const rm_entry *entry, int nlhs, mxArray *plhs[], const mxArr
     plhs[0] = result;
 }
 
+/* ---- functions with slice arguments ---- */
+
+static const mxArray *rm_vfield(const mxArray *node, const char *field, const char *name)
+{
+    const mxArray *sub = (mxGetNumberOfElements(node) == 1U) ? mxGetField(node, 0, field) : NULL;
+    if (sub == NULL) {
+        mexErrMsgIdAndTxt(RM_ID_INVALID, "%s: a struct argument lacks the field %s", name, field);
+    }
+    return sub;
+}
+
+/* Check a vector of real doubles (empty allowed); a complex one only when allowed. */
+static const mxArray *rm_vector(const mxArray *node, int allow_complex, const char *name)
+{
+    const size_t rows = mxGetM(node);
+    const size_t cols = mxGetN(node);
+    const int shape_ok = mxGetNumberOfDimensions(node) == 2 && (rows <= 1U || cols <= 1U);
+    if (!mxIsDouble(node) || mxIsSparse(node) || (mxIsComplex(node) && allow_complex == 0)
+        || !shape_ok) {
+        mexErrMsgIdAndTxt(RM_ID_INVALID, "%s: a slice argument is not a real vector", name);
+    }
+    return node;
+}
+
+/* The item count of a part: a real vector, or with has_lo a struct whose field hi is one. */
+static size_t rm_part_len(const mxArray *part, int has_lo, const char *name)
+{
+    const mxArray *node = (has_lo != 0 && mxIsStruct(part)) ? rm_vfield(part, "hi", name) : part;
+    return mxGetNumberOfElements(rm_vector(node, 0, name));
+}
+
+static void rm_put(double *dst, size_t width, const double *src, size_t n)
+{
+    if (src != NULL) {
+        for (size_t i = 0; i < n; i++) {
+            dst[i * width] = src[i];
+        }
+    }
+}
+
+static const double *rm_checked(const mxArray *node, size_t n, const char *name)
+{
+    if (mxGetNumberOfElements(rm_vector(node, 0, name)) != n) {
+        mexErrMsgIdAndTxt(RM_ID_LENGTH, "%s: the parts of a slice argument differ in length", name);
+    }
+    return mxGetPr(node);
+}
+
+/* Copy a real part (a vector, or with has_lo a struct hi, lo) to dst[0], dst[1]. */
+static void rm_put_part(double *dst, size_t width, const mxArray *part, size_t n, int has_lo,
+                        const char *name)
+{
+    if (has_lo != 0 && mxIsStruct(part)) {
+        rm_put(dst, width, rm_checked(rm_vfield(part, "hi", name), n, name), n);
+        rm_put(dst + 1, width, rm_checked(rm_vfield(part, "lo", name), n, name), n);
+    } else {
+        rm_put(dst, width, rm_checked(part, n, name), n);
+    }
+}
+
+/* Fill a packed buffer from a plain complex array or from its parts. */
+static void rm_fill(double *data, const mxArray *arg, const mxArray *first, const mxArray *second,
+                    rm_kind kind, const char *name, size_t n)
+{
+    const size_t width = rm_width(kind);
+    const int two_parts = (kind == RM_K_CPLX || kind == RM_K_SD) ? 1 : 0;
+    const int has_lo = (kind == RM_K_DD || kind == RM_K_CPLX) ? 1 : 0;
+    const size_t second_at = (kind == RM_K_CPLX) ? 2U : 1U;
+    if (!mxIsStruct(arg) && two_parts != 0) {
+        rm_put(data, width, mxGetPr(arg), n);
+        rm_put(data + second_at, width, mxGetPi(arg), n);
+        return;
+    }
+    rm_put_part(data, width, first, n, has_lo, name);
+    if (second != NULL) {
+        rm_put_part(data + second_at, width, second, n, has_lo, name);
+    }
+}
+
+static void rm_pack(const mxArray *arg, rm_kind kind, const char *name, rm_vin *slot)
+{
+    const size_t width = rm_width(kind);
+    const int two_parts = (kind == RM_K_CPLX || kind == RM_K_SD) ? 1 : 0;
+    const int has_lo = (kind == RM_K_DD || kind == RM_K_CPLX) ? 1 : 0;
+    const int by_struct = mxIsStruct(arg) ? 1 : 0;
+    const mxArray *first = arg;
+    const mxArray *second = NULL;
+    if (by_struct != 0 && two_parts != 0) {
+        first = rm_vfield(arg, "re", name);
+        second = rm_vfield(arg, "im", name);
+    } else if (by_struct != 0 && kind == RM_K_REAL) {
+        mexErrMsgIdAndTxt(RM_ID_INVALID, "%s: a slice argument is not a real vector", name);
+    }
+    const size_t n = (by_struct == 0 && two_parts != 0)
+                         ? mxGetNumberOfElements(rm_vector(arg, 1, name))
+                         : rm_part_len(first, has_lo, name);
+    double *data = (n == 0U) ? NULL : (double *)mxCalloc(n * width, sizeof(double));
+    if (data != NULL) {
+        rm_fill(data, arg, first, second, kind, name, n);
+    }
+    slot->data = data;
+    slot->len = n;
+}
+
+static void rm_pack_scalar(const mxArray *arg, rm_kind kind, const char *name, rm_vin *slot)
+{
+    if (!mxIsDouble(arg) || mxIsComplex(arg) || mxIsSparse(arg) || mxGetNumberOfElements(arg) != 1U) {
+        mexErrMsgIdAndTxt(RM_ID_INVALID, "%s: an argument is not a real scalar", name);
+    }
+    const double value = mxGetScalar(arg);
+    if (kind == RM_K_COUNT) {
+        rm_check_uint(value, name);
+    } else if (!isfinite(value)
+               || (kind == RM_K_I32
+                   && !(value >= -2147483648.0 && value <= 2147483647.0 && value == floor(value)))) {
+        mexErrMsgIdAndTxt(RM_ID_INVALID, "%s: a scalar argument is not finite or not an integer",
+                          name);
+    }
+    slot->num = value;
+    slot->data = NULL;
+    slot->len = 0U;
+}
+
+static mxArray *rm_column(const double *src, size_t len, size_t width, size_t offset)
+{
+    mxArray *column = mxCreateDoubleMatrix((mwSize)len, 1, mxREAL);
+    double *dst = mxGetPr(column);
+    for (size_t i = 0; i < len; i++) {
+        dst[i] = src[i * width + offset];
+    }
+    return column;
+}
+
+static mxArray *rm_vresult(const rm_vout *slot)
+{
+    const size_t width = rm_width(slot->kind);
+    const double *d = slot->data;
+    const size_t n = slot->len;
+    if (slot->kind == RM_K_REAL) {
+        return rm_column(d, n, 1U, 0U);
+    }
+    mxArray *result = mxCreateStructMatrix(1, 1, 0, NULL);
+    if (slot->kind == RM_K_DD) {
+        rm_set_result(result, NULL, "hi", rm_column(d, n, width, 0U));
+        rm_set_result(result, NULL, "lo", rm_column(d, n, width, 1U));
+    } else if (slot->kind == RM_K_CPLX) {
+        rm_set_result(result, "re", "hi", rm_column(d, n, width, 0U));
+        rm_set_result(result, "re", "lo", rm_column(d, n, width, 1U));
+        rm_set_result(result, "im", "hi", rm_column(d, n, width, 2U));
+        rm_set_result(result, "im", "lo", rm_column(d, n, width, 3U));
+    } else {
+        rm_set_result(result, NULL, "re", rm_column(d, n, width, 0U));
+        rm_set_result(result, NULL, "im", rm_column(d, n, width, 1U));
+        rm_set_result(result, NULL, "cov", rm_column(d, n, width, 2U));
+    }
+    return result;
+}
+
+static const rm_ventry *rm_vfind(const char *name)
+{
+    for (size_t i = 0; i < RM_VTABLE_LEN; i++) {
+        if (strcmp(rm_vtable[i].name, name) == 0) {
+            return &rm_vtable[i];
+        }
+    }
+    return NULL;
+}
+
+static void rm_vrun(const rm_ventry *entry, int nlhs, mxArray *plhs[], const mxArray *prhs[])
+{
+    rm_vin in[RM_MAX_VARGS] = { { NULL, 0U, 0.0 } };
+    rm_vout out[RM_MAX_VOUTS] = { { NULL, 0U, RM_K_REAL } };
+    rm_xprecfft_detail detail;
+    (void)memset(&detail, 0, sizeof detail);
+    if (nlhs > (int)entry->n_out || entry->n_args > RM_MAX_VARGS || entry->n_out > RM_MAX_VOUTS) {
+        mexErrMsgIdAndTxt(RM_ID_INVALID, "%s: too many outputs", entry->name);
+    }
+    for (size_t i = 0; i < entry->n_args; i++) {
+        if (entry->kinds[i] == RM_K_I32 || entry->kinds[i] == RM_K_DOUBLE
+            || entry->kinds[i] == RM_K_COUNT) {
+            rm_pack_scalar(prhs[i + 1U], entry->kinds[i], entry->name, &in[i]);
+        } else {
+            rm_pack(prhs[i + 1U], entry->kinds[i], entry->name, &in[i]);
+        }
+    }
+    const int32_t status = entry->call(in, out, &detail);
+    if (status != 0) {
+        detail.name[sizeof detail.name - 1U] = 0;
+        detail.reason[sizeof detail.reason - 1U] = 0;
+        rm_raise(status, entry->name, &detail);
+    }
+    const size_t wanted = (nlhs > 1) ? (size_t)nlhs : 1U;
+    for (size_t i = 0; i < wanted && i < entry->n_out; i++) {
+        plhs[i] = rm_vresult(&out[i]);
+    }
+}
+
 void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     char name[RM_NAME_LEN] = { 0 };
@@ -234,15 +501,24 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         return;
     }
     if (strcmp(name, "functions") == 0) {
-        mxArray *list = mxCreateCellMatrix((mwSize)RM_TABLE_LEN, 1);
+        mxArray *list = mxCreateCellMatrix((mwSize)(RM_TABLE_LEN + RM_VTABLE_LEN), 1);
         for (size_t i = 0; i < RM_TABLE_LEN; i++) {
             mxSetCell(list, (mwIndex)i, mxCreateString(rm_table[i].name));
+        }
+        for (size_t i = 0; i < RM_VTABLE_LEN; i++) {
+            mxSetCell(list, (mwIndex)(RM_TABLE_LEN + i), mxCreateString(rm_vtable[i].name));
         }
         plhs[0] = list;
         return;
     }
     const rm_entry *entry = rm_find(name);
-    if (entry == NULL) {
+    const rm_ventry *ventry = rm_vfind(name);
+    if (ventry != NULL) {
+        if ((size_t)(nrhs - 1) != ventry->n_args) {
+            mexErrMsgIdAndTxt(RM_ID_INVALID, "%s: wrong number of arguments", name);
+        }
+        rm_vrun(ventry, nlhs, plhs, prhs);
+    } else if (entry == NULL) {
         mexErrMsgIdAndTxt(RM_ID_INVALID, "unknown function %s", name);
     } else if ((size_t)(nrhs - 1) != entry->n_args) {
         mexErrMsgIdAndTxt(RM_ID_INVALID, "%s: wrong number of arguments", name);

@@ -1,0 +1,20 @@
+name: "double_parts"
+module: "double"
+status: implemented
+functions: ["new", "hi", "lo", "is_finite"]
+signatures: |
+  pub fn new(hi: f64, lo: f64) -> Self
+  pub const fn hi(self) -> f64
+  pub const fn lo(self) -> f64
+  pub const fn is_finite(self) -> bool
+summary: "Builds a DoubleDouble from two f64 parts, reads the two parts back, and tells whether both are finite."
+fixture: none
+formula: "new(hi, lo) is the exact two-sum hi + lo (Knuth). hi() is the larger part, lo() is the rest; the number is hi + lo."
+range_note: "Any two f64 values are accepted by new. The range is that of f64. is_finite is true when both parts are finite."
+citations:
+  - {"source": "Knuth, The Art of Computer Programming volume 2 (PROVENANCE.md)", "locator": "missing", "read": "none"}
+  - {"source": "https://en.wikipedia.org/wiki/2Sum", "locator": "missing", "read": "none"}
+validation:
+  - {"route": "P", "what": "the doc example of new builds 1 + 1e-20 and reads both parts back (doc test)", "test": "tests/double.rs::a_result_out_of_range_is_not_finite"}
+  - {"route": "P", "what": "a result out of range is reported by is_finite", "test": "tests/double.rs::a_result_out_of_range_is_not_finite"}
+types: ["DoubleDouble"]
