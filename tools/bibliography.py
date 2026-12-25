@@ -92,7 +92,7 @@ def find_entry(name: str, funcs: dict) -> tuple[str, dict] | None:
     if name in funcs:
         return name, funcs[name]
     if "::" in name:
-        wild = name.split("::")[0] + "::*"
+        wild = name.split("::", maxsplit=1)[0] + "::*"
         if wild in funcs:
             return wild, funcs[wild]
     return None
@@ -103,7 +103,7 @@ def method_sections(root: Path, method: str) -> set[str] | None:
     path = root / method.partition("#")[0]
     if not path.is_file():
         return None
-    return {slug(m.group(1)) for m in re.finditer(r"^#+ (.+)$", path.read_text(), re.M)}
+    return {slug(m.group(1)) for m in re.finditer(r"^#+ (.+)$", path.read_text(), re.MULTILINE)}
 
 
 def section_text(root: Path, method: str) -> str:
@@ -111,7 +111,7 @@ def section_text(root: Path, method: str) -> str:
     path = root / method.partition("#")[0]
     if not path.is_file():
         return ""
-    parts = re.split(r"^(?=#+ )", path.read_text(), flags=re.M)
+    parts = re.split(r"^(?=#+ )", path.read_text(), flags=re.MULTILINE)
     anchor = method.partition("#")[2]
     for part in parts:
         if part.strip() and slug(part.splitlines()[0].lstrip("# ")) == anchor:
@@ -156,7 +156,10 @@ def check_entry(root: Path, key: str, entry: dict, works: dict) -> list[str]:
     method = entry.get("method", "")
     anchors = method_sections(root, method)
     if anchors is None or slug(method.partition("#")[2]) not in anchors:
-        faults.append(f"{key}: the method section is missing; write `method = docs/methods/<module>.md#<heading>` and the section")
+        faults.append(
+            f"{key}: the method section is missing; write "
+            "`method = docs/methods/<module>.md#<heading>` and the section",
+        )
     for ref in entry.get("refs", []):
         faults.extend(check_ref(key, ref, works))
     return faults
@@ -243,12 +246,22 @@ def check_function(root: Path, name: str, reg: dict) -> list[str]:
     if found is None:
         if gap:
             return []
-        return [f"{name}: no entry; add [\"{name}\"] to functions.toml or `{name}<TAB>reason` to missing-citations.txt"]
+        return [
+            (
+                f'{name}: no entry; add ["{name}"] to functions.toml or '
+                f"`{name}<TAB>reason` to missing-citations.txt"
+            ),
+        ]
     done = is_complete(root, name, reg)
     if done and gap:
         return [f"{name}: complete, so remove it from missing-citations.txt"]
     if not done and not gap:
-        return [f"{name}: not complete; write a ref that was read, a derivation, or `{name}<TAB>reason` in missing-citations.txt"]
+        return [
+            (
+                f"{name}: not complete; write a ref that was read, a derivation, "
+                f"or `{name}<TAB>reason` in missing-citations.txt"
+            ),
+        ]
     return []
 
 
@@ -275,7 +288,7 @@ def read_word(ref: dict, works: dict) -> str:
     return word
 
 
-def status_words(name: str, reg: dict, complete: bool) -> str:  # noqa: FBT001
+def status_words(name: str, reg: dict, *, complete: bool) -> str:
     """Return the status text of a function."""
     if complete:
         return "complete"
@@ -295,7 +308,7 @@ def doc_lines(name: str, reg: dict, root: Path) -> list[str]:
         work = reg["works"].get(ref["work"], {})
         loc = ref["locator"] if ref["locator"] != "missing" else "no locator yet"
         out.append(f"- {cite_short(work)}: {ref['role']}, {loc}; {read_word(ref, reg['works'])}.")
-    out.append(f"- Status: {status_words(name, reg, is_complete(root, name, reg))}.")
+    out.append(f"- Status: {status_words(name, reg, complete=is_complete(root, name, reg))}.")
     del key
     return out
 
@@ -317,7 +330,10 @@ def rewrite_rust(path: Path, items: list[tuple[int, str]], reg: dict, root: Path
         marker = f"{indent}/// # References"
         if marker in docs:
             start = docs.index(marker)
-            end = next((i for i in range(start + 1, len(docs)) if docs[i].startswith(f"{indent}/// # ")), len(docs))
+            head = f"{indent}/// # "
+            end = next(
+                (i for i in range(start + 1, len(docs)) if docs[i].startswith(head)), len(docs)
+            )
             if start > 0 and docs[start - 1].strip() == "///":
                 start -= 1
             docs = docs[:start] + docs[end:]
@@ -382,7 +398,7 @@ def sources_line(name: str, reg: dict, root: Path) -> str:
     """Return the Sources line for a function page."""
     found = find_entry(name, reg["funcs"])
     if found is None:
-        return f"**Sources:** no entry yet. Status: {status_words(name, reg, False)}."
+        return f"**Sources:** no entry yet. Status: {status_words(name, reg, complete=False)}."
     entry = found[1]
     parts = []
     if entry.get("kind") == "same-as":
@@ -394,7 +410,7 @@ def sources_line(name: str, reg: dict, root: Path) -> str:
         f"{cite_short(reg['works'].get(r['work'], {}))} ({read_word(r, reg['works'])})"
         for r in entry.get("refs", [])
     )
-    status = status_words(name, reg, is_complete(root, name, reg))
+    status = status_words(name, reg, complete=is_complete(root, name, reg))
     return f"**Sources:** {'; '.join(parts)}. Status: {status}."
 
 
@@ -448,19 +464,19 @@ def outputs(root: Path, reg: dict, public: dict) -> dict[Path, str]:
             by_file.setdefault(path, []).append((index, name))
     for path, items in by_file.items():
         files[path] = rewrite_rust(path, items, reg, root)
-    for path, text in (
-        (root / "docs" / "pages" / "functions.md", rewrite_page(root, reg, public)),
-        (root / "README.md", rewrite_readme(root, reg, public)),
-    ):
-        if text is not None:
-            files[path] = text
+    optional = {
+        root / "docs" / "pages" / "functions.md": rewrite_page(root, reg, public),
+        root / "README.md": rewrite_readme(root, reg, public),
+    }
+    files.update({path: text for path, text in optional.items() if text is not None})
     return files
 
 
 def check_generated(root: Path, reg: dict, public: dict) -> list[str]:
     """Return the faults of generated files that differ from what --write gives."""
     faults = [
-        f"{path.relative_to(root)}: differs from the generator; run `python3 -I tools/bibliography.py --write`"
+        f"{path.relative_to(root)}: differs from the generator; "
+        "run `python3 -I tools/bibliography.py --write`"
         for path, text in outputs(root, reg, public).items()
         if not path.is_file() or path.read_text() != text
     ]

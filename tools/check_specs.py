@@ -16,8 +16,18 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 MODULES = ["double", "fourier", "products", "turn", "unfold"]
 KEYS = [
-    "name", "module", "status", "functions", "signatures", "summary", "fixture",
-    "formula", "range_note", "citations", "validation", "types",
+    "name",
+    "module",
+    "status",
+    "functions",
+    "signatures",
+    "summary",
+    "fixture",
+    "formula",
+    "range_note",
+    "citations",
+    "validation",
+    "types",
 ]
 LIST_KEYS = {"citations", "validation"}
 

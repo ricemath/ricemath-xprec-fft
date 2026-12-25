@@ -45,7 +45,11 @@ fn sample(name: &str) -> PathBuf {
     put(&root, "docs/bibliography/works.toml", WORKS);
     put(&root, "docs/bibliography/functions.toml", FUNCS);
     put(&root, "docs/methods/m.md", METHODS);
-    put(&root, "docs/missing-citations.txt", "beta\tno work was read\n");
+    put(
+        &root,
+        "docs/missing-citations.txt",
+        "beta\tno work was read\n",
+    );
     put(&root, "docs/bibliography/first-gaps.txt", "beta\n");
     let (ok, text) = run(&root, "--write");
     assert!(ok, "{text}");
@@ -71,7 +75,11 @@ fn the_good_sample_passes() {
 #[test]
 fn a_new_public_function_with_no_entry_fails_and_is_named() {
     let root = sample("noentry");
-    put(&root, "src/lib.rs", &format!("{LIB}\n/// New.\npub fn gamma() {{}}\n"));
+    put(
+        &root,
+        "src/lib.rs",
+        &format!("{LIB}\n/// New.\npub fn gamma() {{}}\n"),
+    );
     fails_with(&root, &["gamma", "no entry"]);
 }
 
@@ -100,7 +108,10 @@ fn a_complete_function_in_the_gap_list_fails() {
 #[test]
 fn a_ref_that_was_read_with_a_locator_makes_a_function_complete() {
     let root = sample("readref");
-    let funcs = FUNCS.replace("locator = \"missing\", read = \"none\"", "locator = \"p. 3\", read = \"direct\"");
+    let funcs = FUNCS.replace(
+        "locator = \"missing\", read = \"none\"",
+        "locator = \"p. 3\", read = \"direct\"",
+    );
     put(&root, "docs/bibliography/functions.toml", &funcs);
     fails_with(&root, &["beta", "complete"]);
 }
@@ -116,7 +127,11 @@ fn a_name_that_is_not_in_src_fails() {
 #[test]
 fn a_ref_that_names_no_work_fails() {
     let root = sample("nowork");
-    put(&root, "docs/bibliography/functions.toml", &FUNCS.replace("w1", "w9"));
+    put(
+        &root,
+        "docs/bibliography/functions.toml",
+        &FUNCS.replace("w1", "w9"),
+    );
     fails_with(&root, &["beta", "w9"]);
 }
 
@@ -134,7 +149,11 @@ fn a_via_ref_without_via_and_a_direct_ref_without_locator_fail() {
 #[test]
 fn a_missing_heading_fails() {
     let root = sample("noheading");
-    put(&root, "docs/methods/m.md", "# M\n\n## alpha\n\n**Definition.** x\n");
+    put(
+        &root,
+        "docs/methods/m.md",
+        "# M\n\n## alpha\n\n**Definition.** x\n",
+    );
     fails_with(&root, &["beta", "method section"]);
 }
 
@@ -170,7 +189,11 @@ fn a_spec_citation_may_not_say_more_than_the_register() {
 #[test]
 fn a_same_as_entry_follows_its_plain_function() {
     let root = sample("sameas");
-    put(&root, "src/lib.rs", &format!("{LIB}\n/// Bulk.\npub fn beta_u() {{}}\n"));
+    put(
+        &root,
+        "src/lib.rs",
+        &format!("{LIB}\n/// Bulk.\npub fn beta_u() {{}}\n"),
+    );
     let funcs = format!("{FUNCS}\n[\"beta_u\"]\nkind = \"same-as\"\nof = \"beta\"\n");
     put(&root, "docs/bibliography/functions.toml", &funcs);
     fails_with(&root, &["beta_u", "not complete"]);
