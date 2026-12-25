@@ -10,6 +10,7 @@ import json
 import re
 import sys
 import tomllib
+from itertools import starmap
 from pathlib import Path
 
 DEFAULT_ROOT = Path(__file__).resolve().parent.parent
@@ -17,7 +18,6 @@ RANK = {"none": 0, "via": 1, "direct": 2}
 READ_WORDS = {"none": "not read", "via": "read through another work", "direct": "read"}
 KINDS = {"published", "textbook", "derived", "definition", "algorithm", "constants", "same-as"}
 ROLES = {"formula", "algorithm", "constants", "range", "see-also"}
-WORK_KINDS = {"paper", "book", "standard", "report", "dataset", "web", "code"}
 BIB_TYPES = {"paper": "article", "book": "book", "report": "techreport"}
 BIB_FIELDS = (
     ("container", "journal"),
@@ -282,7 +282,7 @@ def cite_short(work: dict) -> str:
 
 def read_word(ref: dict, works: dict) -> str:
     """Return the plain words of the read state of a ref."""
-    word = READ_WORDS.get(ref.get("read"), "not read")
+    word = READ_WORDS.get(str(ref.get("read")), "not read")
     if ref.get("read") == "via":
         word = f"read through {works.get(ref.get('via'), {}).get('title', '?')}"
     return word
@@ -317,7 +317,7 @@ def rewrite_rust(path: Path, items: list[tuple[int, str]], reg: dict, root: Path
     """Return the text of a Rust file with the `# References` part of each function."""
     lines = path.read_text().splitlines()
     for index, name in sorted(items, reverse=True):
-        indent = re.match(r"\s*", lines[index]).group(0)
+        indent = lines[index][: len(lines[index]) - len(lines[index].lstrip())]
         top = index
         while top > 0 and lines[top - 1].strip().startswith(("#[", "///")):
             top -= 1
@@ -344,7 +344,7 @@ def rewrite_rust(path: Path, items: list[tuple[int, str]], reg: dict, root: Path
 
 def bib_entry(key: str, work: dict) -> str:
     """Return the BibTeX entry of a work."""
-    kind = BIB_TYPES.get(work.get("kind"), "misc")
+    kind = BIB_TYPES.get(str(work.get("kind")), "misc")
     fields = [("author", " and ".join(work.get("authors", []))), ("title", work.get("title", ""))]
     if "year" in work:
         fields.append(("year", str(work["year"])))
@@ -375,13 +375,16 @@ def page_text(reg: dict, public: dict, root: Path) -> str:
     """Return the text of docs/pages/bibliography.md."""
     total, done, nworks, nread = counts(reg, public, root)
     out = ["# Bibliography", "", GENERATED, ""]
-    out.append(f"{total} public functions: {done} complete, {total - done} in the gap list.")
-    out.append(f"{nworks} works are registered; {nread} of them were read.")
-    out.append("")
+    out.extend(
+        (
+            f"{total} public functions: {done} complete, {total - done} in the gap list.",
+            f"{nworks} works are registered; {nread} of them were read.",
+            "",
+        )
+    )
     for key, work in sorted(reg["works"].items()):
         out.extend([f"## {key}", "", f"{cite_short(work)}.", ""])
-        out.append(f"Publication data checked: {work.get('checked', 'no')}.")
-        out.append("")
+        out.extend((f"Publication data checked: {work.get('checked', 'no')}.", ""))
         rows = users(key, reg)
         if not rows:
             out.append("No function uses this work yet.")
@@ -454,7 +457,7 @@ def outputs(root: Path, reg: dict, public: dict) -> dict[Path, str]:
     """Return the text of every generated file."""
     files: dict[Path, str] = {
         root / "docs" / "bibliography" / "works.bib": "\n".join(
-            bib_entry(k, w) for k, w in sorted(reg["works"].items())
+            starmap(bib_entry, sorted(reg["works"].items()))
         ),
         root / "docs" / "pages" / "bibliography.md": page_text(reg, public, root),
     }
@@ -488,7 +491,7 @@ def check_generated(root: Path, reg: dict, public: dict) -> list[str]:
 
 def main() -> int:
     """Run the command line."""
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--write", action="store_true")
     parser.add_argument("--root", type=Path, default=DEFAULT_ROOT)
