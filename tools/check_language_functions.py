@@ -15,7 +15,7 @@ import tempfile
 from pathlib import Path
 
 # Prefixes of the header, removed from a name before the compare (lower case, no "_").
-PREFIXES = ("rmxprecfft", "xprecfft", "ricemathxprecfft")
+PREFIXES = ("rmxprecfft", "xprecfft", "ricemathxprecfft", "dd")
 # Endings that do not change the function: removed from a source name before the compare.
 PLAIN_ENDINGS = ("f32", "with", "batch", "detail")
 # Endings of the form with an uncertainty. Compared apart: "fft_u" needs one of these.
@@ -38,6 +38,11 @@ SRC_EXT = {
     "excel-xll": {".c", ".h", ".cpp"}, "cobol": {".cob", ".cbl", ".cpy", ".md"},
 }
 LANGS = list(SRC_EXT)
+# Words that are a keyword of the language: they are not a function name there.
+KEYWORDS = {
+    "perl": {"sub"}, "ada": {"new"}, "java": {"new"}, "csharp": {"new"},
+    "wasm": {"new"}, "excel": {"new"}, "excel-xll": {"new"}, "cobol": {"new"},
+}
 WORD = re.compile(r"[A-Za-z][A-Za-z0-9_]*")
 HEADER_FN = re.compile(r"\b(rm_xprecfft_[a-z0-9_]+)\s*\(")
 
@@ -103,9 +108,7 @@ def words_of(root, lang):
     seen = set()
     for p in source_files(root, lang):
         text = p.read_text(encoding="utf-8", errors="replace")
-        for w in WORD.findall(text):
-            # also split camel and snake parts that glue to a prefix such as "xprecfft."
-            seen.add(w)
+        seen.update(w for w in WORD.findall(text) if w not in KEYWORDS.get(lang, ()))
     plain, unc = set(), set()
     for w in seen:
         a, b = forms(w)
