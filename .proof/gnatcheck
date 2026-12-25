@@ -1,0 +1,8 @@
+#!/bin/bash
+# Stub gnatcheck for a local check of the gate step only (not the real tool).
+echo "stub gnatcheck run"
+if [ "$STUB" = fail ]; then
+  echo "ada/src/x.adb:12:5: rule ABC: test finding" > "$ADA_BUILD/lib/gnatcheck.out"
+  exit 1
+fi
+exit 0
