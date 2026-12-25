@@ -1,0 +1,143 @@
+# The register of public functions. One table for each function. See README.md in this folder.
+# No work below was read: every ref has read "none", so a function is complete only by
+# definition or by a full derivation in its method section.
+
+# ---- double.rs
+
+["DoubleDouble::new"]
+kind = "algorithm"
+method = "docs/methods/double.md#doubledouble-new"
+refs = [
+  { work = "knuth-taocp2", locator = "missing", read = "none", role = "algorithm" },
+  { work = "wiki-2sum", locator = "missing", read = "none", role = "see-also" },
+]
+note = "The code runs the branch-free two-sum of Knuth. The exactness of the step is not derived here."
+
+["DoubleDouble::*"]
+kind = "definition"
+method = "docs/methods/double.md#doubledouble-hi-and-lo"
+refs = []
+note = "Covers hi and lo: they return a stored field."
+
+["DoubleDouble::is_finite"]
+kind = "definition"
+method = "docs/methods/double.md#doubledouble-is_finite"
+refs = []
+
+# ---- fourier.rs
+
+["fft_scratch_len"]
+kind = "definition"
+method = "docs/methods/fourier.md#fft_scratch_len"
+refs = []
+
+["fft"]
+kind = "algorithm"
+method = "docs/methods/fourier.md#fft"
+refs = [
+  { work = "wiki-fft", locator = "missing", read = "none", role = "algorithm" },
+  { work = "wiki-bluestein", locator = "missing", read = "none", role = "algorithm" },
+  { work = "bluestein1970", locator = "missing", read = "none", role = "algorithm" },
+]
+note = "The transform is a Stockham mixed-radix pass (radix 5, 3 and 2) for lengths with the factors 2, 3 and 5, and Bluestein's method otherwise. The method section tells what the code does. It does not derive the algorithms."
+
+["fft_u"]
+kind = "same-as"
+of = "fft"
+note = "The variances come from the formula in the spec dft.yaml; the method section of fft states it as the code uses it."
+
+["rfft"]
+kind = "derived"
+method = "docs/methods/fourier.md#rfft"
+refs = [
+  { work = "wiki-conjugate", locator = "missing", read = "none", role = "see-also" },
+]
+
+["rfft_u"]
+kind = "same-as"
+of = "rfft"
+
+["irfft"]
+kind = "derived"
+method = "docs/methods/fourier.md#irfft"
+refs = [
+  { work = "wiki-conjugate", locator = "missing", read = "none", role = "see-also" },
+]
+
+# ---- products.rs
+
+["convolve_scratch_len"]
+kind = "definition"
+method = "docs/methods/products.md#convolve_scratch_len"
+refs = []
+
+["czt_scratch_len"]
+kind = "definition"
+method = "docs/methods/products.md#czt_scratch_len"
+refs = []
+
+["convolve"]
+kind = "derived"
+method = "docs/methods/products.md#convolve"
+refs = [
+  { work = "wiki-convolution", locator = "missing", read = "none", role = "see-also" },
+  { work = "wiki-convolution-theorem", locator = "missing", read = "none", role = "see-also" },
+]
+note = "The formula is derived in the method section. The error bound is a claim of the spec that the tests check; it is not derived."
+
+["convolve_u"]
+kind = "same-as"
+of = "convolve"
+note = "The exact variance formula is in the method section of convolve."
+
+["czt"]
+kind = "algorithm"
+method = "docs/methods/products.md#czt"
+refs = [
+  { work = "wiki-czt", locator = "missing", read = "none", role = "algorithm" },
+  { work = "bluestein1970", locator = "missing", read = "none", role = "algorithm" },
+]
+note = "The Bluestein identity is derived in the method section. The code also stores the low part of 2 pi as a constant; no work that was read gives that number, so the function stays incomplete."
+
+["czt_u"]
+kind = "same-as"
+of = "czt"
+
+# ---- turn.rs
+
+["DoubleDouble::sqrt"]
+kind = "derived"
+method = "docs/methods/turn.md#doubledouble-sqrt"
+refs = [
+  { work = "wiki-newton", locator = "missing", read = "none", role = "see-also" },
+]
+note = "The step is derived from Newton's method in the method section. The bound 2^-102 is a claim of the spec that the tests check; it depends on the rounding of the double-double operators and is not derived."
+
+["unit"]
+kind = "algorithm"
+method = "docs/methods/turn.md#unit"
+refs = [
+  { work = "wiki-taylor", locator = "missing", read = "none", role = "algorithm" },
+  { work = "wiki-root-of-unity", locator = "missing", read = "none", role = "see-also" },
+]
+note = "The code stores the low part of pi / 4 as the constant 3.061616997868383e-17. No work that was read gives that number, so the function stays incomplete."
+
+# ---- unfold.rs
+
+["deconvolve_scratch_len"]
+kind = "definition"
+method = "docs/methods/unfold.md#deconvolve_scratch_len"
+refs = []
+
+["deconvolve"]
+kind = "derived"
+method = "docs/methods/unfold.md#deconvolve"
+refs = [
+  { work = "wiki-deconvolution", locator = "missing", read = "none", role = "see-also" },
+  { work = "wiki-condition", locator = "missing", read = "none", role = "see-also" },
+]
+note = "The formula and the returned number are derived in the method section. The error bound is a claim of the spec that the tests check."
+
+["deconvolve_u"]
+kind = "same-as"
+of = "deconvolve"
