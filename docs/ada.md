@@ -931,3 +931,5 @@ The library makes no allocation of its own: you give the `Output` and `Scratch` 
 https://justanyone.com
 
 <!-- user-page -->
+
+See [language coverage](language-coverage.md) for the functions that this language has under another name or has not.

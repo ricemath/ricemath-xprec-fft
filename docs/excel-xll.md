@@ -475,3 +475,5 @@ XPRECFFT.UNIT(1, 0) = #NUM!
 https://justanyone.com
 
 <!-- user-page -->
+
+See [language coverage](language-coverage.md) for the functions that this language has under another name or has not.
