@@ -1,3 +1,0 @@
-Summary of rule violations:
-ada/src/ricemath_xprec_fft-x.adb:12:5: warning: rule Max_Nesting: nesting too deep
-Total: 1 violation
