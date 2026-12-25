@@ -6,10 +6,23 @@ Foreign Function and Memory API. It has no JNI code and no other dependency.
 
 Languages: [Rust](../docs/pages/functions.md) | [C](../capi/) | [JavaScript](../wasm/js/README.md) | [Python](../python/README.md) | [R](../r/README.md) | [Fortran](../fortran/README.md) | Java
 
-The jar holds the C library for each platform. You need no other install.
 It needs Java 22 or later. Start Java with `--enable-native-access=ALL-UNNAMED`.
 
-## Maven
+## Install
+
+### From the source
+
+These steps work today. Run them in a checkout of this repository.
+
+1. Build the C library: `cargo build --release -p ricemath-xprec-fft-capi`
+2. Compile the classes: `javac --release 22 -d build/classes $(find java/src/main/java -name '*.java')`
+3. Make the jar: `jar --create --file ricemath-xprec-fft.jar -C build/classes .`
+4. Start Java with the jar on the class path and the system property that names the C library:
+   `java --enable-native-access=ALL-UNNAMED -Dricemath.xprec-fft.lib=$PWD/target/release/libricemath_xprec_fft_capi.so -cp ricemath-xprec-fft.jar:. Basic`
+
+### From Maven Central
+
+When the package is on Maven Central, this command installs it:
 
 ```xml
 <dependency>
@@ -19,11 +32,13 @@ It needs Java 22 or later. Start Java with `--enable-native-access=ALL-UNNAMED`.
 </dependency>
 ```
 
-## Gradle
+With Gradle:
 
 ```groovy
 implementation 'com.ricemath:ricemath-xprec-fft:0.1.0'
 ```
+
+The released jar holds the C library for each platform. With it, you need no other install.
 
 ## Platforms
 

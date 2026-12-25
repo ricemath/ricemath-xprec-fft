@@ -9,13 +9,28 @@ Languages: [Rust](../docs/pages/functions.md) | [C](../capi/) | [JavaScript](../
 
 ## Install
 
+### From the source
+
+These steps work today. Run them in a checkout of this repository.
+
+1. Build the C library: `cargo build --release -p ricemath-xprec-fft-capi`
+2. Build the assembly: `dotnet build csharp/src/RiceMath.XprecFft.csproj`
+3. In your project, add a reference to it:
+   `dotnet add reference csharp/src/RiceMath.XprecFft.csproj`
+4. Set the environment variable `RICEMATH_XPREC_FFT_LIB` to the C library that step 1 made, for example
+   `export RICEMATH_XPREC_FFT_LIB=$PWD/target/release/libricemath_xprec_fft_capi.so`.
+
+### From NuGet
+
+When the package is on NuGet, this command installs it:
+
 ```
 dotnet add package RiceMath.XprecFft
 ```
 
 The NuGet package `RiceMath.XprecFft` holds the assembly, its XML documentation and the
 C library for each platform in `runtimes/<rid>/native/`. It has no package dependency.
-You do not install a C library.
+With the package, you do not install a C library.
 
 Platforms in the package (all are built by `.github/workflows/nuget.yml`):
 
