@@ -227,8 +227,8 @@ fn core(
 /// # References
 ///
 /// - Method: `docs/methods/unfold.md`, section `deconvolve`.
-/// - Deconvolution (https://en.wikipedia.org/wiki/Deconvolution): see-also, no locator yet; not read.
-/// - Condition number (https://en.wikipedia.org/wiki/Condition_number): see-also, no locator yet; not read.
+/// - Deconvolution (<https://en.wikipedia.org/wiki/Deconvolution>): see-also, no locator yet; not read.
+/// - Condition number (<https://en.wikipedia.org/wiki/Condition_number>): see-also, no locator yet; not read.
 /// - Status: complete.
 pub fn deconvolve(
     y: &[DoubleDouble],

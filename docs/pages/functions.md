@@ -99,7 +99,7 @@ Deconvolution gives a second example. The list `h = [3, 1, 0, 1]` smears the lis
 **How it fits:** Every function of the crate reads and writes `DoubleDouble` values. [`ComplexDouble`](#complexdouble) pairs two of them. [`sqrt`](#sqrt) and [`unit`](#unit) add the square root and the roots of unity.
 
 ### new
-**Sources:** method in [docs/methods/double.md](../../docs/methods/double.md#doubledouble-new); Knuth, The Art of Computer Programming, volume 2 (not read); 2Sum (https://en.wikipedia.org/wiki/2Sum) (not read). Status: in the gap list: only work named is unread (Knuth, 2Sum); no full derivation of the exactness.
+**Sources:** method in [docs/methods/double.md](../methods/double.md#doubledouble-new); Knuth, The Art of Computer Programming, volume 2 (not read); 2Sum (<https://en.wikipedia.org/wiki/2Sum>) (not read). Status: in the gap list: only work named is unread (Knuth, 2Sum); no full derivation of the exactness.
 
 **In plain words:** Builds a `DoubleDouble` from two `f64` numbers `hi` and `lo`. Use it when you have the two parts of a number from another source. (This is the method `DoubleDouble::new`.)
 
@@ -116,7 +116,7 @@ Deconvolution gives a second example. The list `h = [3, 1, 0, 1]` smears the lis
 **How it fits:** [`hi`](#hi) and [`lo`](#lo) read the parts back. [`DoubleDouble`](#doubledouble) describes the type.
 
 ### hi
-**Sources:** method in [docs/methods/double.md](../../docs/methods/double.md#doubledouble-hi-and-lo). Status: complete.
+**Sources:** method in [docs/methods/double.md](../methods/double.md#doubledouble-hi-and-lo). Status: complete.
 
 **In plain words:** Gives the large part of a `DoubleDouble`: the `f64` nearest to the number. Use it to print a number or to compare it with an `f64` result.
 
@@ -133,7 +133,7 @@ Deconvolution gives a second example. The list `h = [3, 1, 0, 1]` smears the lis
 **How it fits:** [`lo`](#lo) is the other part. [`new`](#new) builds the number from two parts.
 
 ### lo
-**Sources:** method in [docs/methods/double.md](../../docs/methods/double.md#doubledouble-hi-and-lo). Status: complete.
+**Sources:** method in [docs/methods/double.md](../methods/double.md#doubledouble-hi-and-lo). Status: complete.
 
 **In plain words:** Gives the small part of a `DoubleDouble`. Use it when you need the digits that an `f64` cannot hold.
 
@@ -150,7 +150,7 @@ Deconvolution gives a second example. The list `h = [3, 1, 0, 1]` smears the lis
 **How it fits:** [`hi`](#hi) is the large part. [`DoubleDouble`](#doubledouble) describes the type.
 
 ### is_finite
-**Sources:** method in [docs/methods/double.md](../../docs/methods/double.md#doubledouble-is_finite). Status: complete.
+**Sources:** method in [docs/methods/double.md](../methods/double.md#doubledouble-is_finite). Status: complete.
 
 **In plain words:** Tells whether a `DoubleDouble` is an ordinary number. Use it to find an overflow in a result.
 
@@ -167,7 +167,7 @@ Deconvolution gives a second example. The list `h = [3, 1, 0, 1]` smears the lis
 **How it fits:** All the functions that read samples check them with this test. See [`fft`](#fft) and [`convolve`](#convolve).
 
 ### sqrt
-**Sources:** method in [docs/methods/turn.md](../../docs/methods/turn.md#doubledouble-sqrt); Newton's method (https://en.wikipedia.org/wiki/Newton%27s_method) (not read). Status: complete.
+**Sources:** method in [docs/methods/turn.md](../methods/turn.md#doubledouble-sqrt); Newton's method (<https://en.wikipedia.org/wiki/Newton%27s_method>) (not read). Status: complete.
 
 **In plain words:** The square root of a `DoubleDouble`, with about 32 digits. (This is the method `DoubleDouble::sqrt`.)
 
@@ -184,7 +184,7 @@ Deconvolution gives a second example. The list `h = [3, 1, 0, 1]` smears the lis
 **How it fits:** It is the only function in this group that is not an operator. It uses [`DoubleDouble`](#doubledouble) arithmetic. The transforms do not call it.
 
 ### unit
-**Sources:** method in [docs/methods/turn.md](../../docs/methods/turn.md#unit); Taylor series (https://en.wikipedia.org/wiki/Taylor_series) (not read); Root of unity (https://en.wikipedia.org/wiki/Root_of_unity) (not read). Status: in the gap list: the low part of pi / 4 is a stored number that no read work gives.
+**Sources:** method in [docs/methods/turn.md](../methods/turn.md#unit); Taylor series (<https://en.wikipedia.org/wiki/Taylor_series>) (not read); Root of unity (<https://en.wikipedia.org/wiki/Root_of_unity>) (not read). Status: in the gap list: the low part of pi / 4 is a stored number that no read work gives.
 
 **In plain words:** Gives the point on the unit circle at the angle `2 pi k / n`: its cosine and its sine. Use it to get exact-looking [roots of unity](https://en.wikipedia.org/wiki/Root_of_unity) with 32 digits.
 
@@ -219,7 +219,7 @@ Deconvolution gives a second example. The list `h = [3, 1, 0, 1]` smears the lis
 ## Fourier transforms
 
 ### fft_scratch_len
-**Sources:** method in [docs/methods/fourier.md](../../docs/methods/fourier.md#fft_scratch_len). Status: complete.
+**Sources:** method in [docs/methods/fourier.md](../methods/fourier.md#fft_scratch_len). Status: complete.
 
 **In plain words:** Tells how long the `scratch` buffer must be for a transform of `n` samples. Call it before [`fft`](#fft), [`rfft`](#rfft), [`irfft`](#irfft), [`fft_u`](#fft_u) or [`rfft_u`](#rfft_u).
 
@@ -252,7 +252,7 @@ Deconvolution gives a second example. The list `h = [3, 1, 0, 1]` smears the lis
 **How it fits:** [`fft`](#fft) and [`fft_u`](#fft_u) take it as an argument.
 
 ### fft
-**Sources:** method in [docs/methods/fourier.md](../../docs/methods/fourier.md#fft); Fast Fourier transform (https://en.wikipedia.org/wiki/Fast_Fourier_transform) (not read); Bluestein's FFT algorithm (https://en.wikipedia.org/wiki/Bluestein%27s_FFT_algorithm) (not read); Bluestein, 1970, title not recorded: PROVENANCE.md names only the author and the year (not read). Status: in the gap list: no work was read; the algorithms (Stockham, Bluestein) are not derived.
+**Sources:** method in [docs/methods/fourier.md](../methods/fourier.md#fft); Fast Fourier transform (<https://en.wikipedia.org/wiki/Fast_Fourier_transform>) (not read); Bluestein's FFT algorithm (<https://en.wikipedia.org/wiki/Bluestein%27s_FFT_algorithm>) (not read); Bluestein, 1970, title not recorded: PROVENANCE.md names only the author and the year (not read). Status: in the gap list: no work was read; the algorithms (Stockham, Bluestein) are not derived.
 
 **In plain words:** Turns a list of complex samples into the list of its frequencies, or back. Use it when you need the [spectrum](https://en.wikipedia.org/wiki/Frequency_spectrum) of a signal with 32 digits.
 
@@ -271,7 +271,7 @@ Deconvolution gives a second example. The list `h = [3, 1, 0, 1]` smears the lis
 ![fft uses Stockham steps when n has only the factors 2, 3 and 5, and Bluestein's method otherwise.](../images/fft-method.svg)
 
 ### rfft
-**Sources:** method in [docs/methods/fourier.md](../../docs/methods/fourier.md#rfft); Complex conjugate (https://en.wikipedia.org/wiki/Complex_conjugate) (not read). Status: complete.
+**Sources:** method in [docs/methods/fourier.md](../methods/fourier.md#rfft); Complex conjugate (<https://en.wikipedia.org/wiki/Complex_conjugate>) (not read). Status: complete.
 
 **In plain words:** The Fourier transform of real samples. It returns only the first half of the spectrum, because the second half repeats it. Use it when your samples are real numbers.
 
@@ -288,7 +288,7 @@ Deconvolution gives a second example. The list `h = [3, 1, 0, 1]` smears the lis
 **How it fits:** [`irfft`](#irfft) is its inverse. [`rfft_u`](#rfft_u) adds variances. For complex samples use [`fft`](#fft).
 
 ### irfft
-**Sources:** method in [docs/methods/fourier.md](../../docs/methods/fourier.md#irfft); Complex conjugate (https://en.wikipedia.org/wiki/Complex_conjugate) (not read). Status: complete.
+**Sources:** method in [docs/methods/fourier.md](../methods/fourier.md#irfft); Complex conjugate (<https://en.wikipedia.org/wiki/Complex_conjugate>) (not read). Status: complete.
 
 **In plain words:** Goes back from the half spectrum of [`rfft`](#rfft) to the real samples.
 
@@ -357,7 +357,7 @@ Deconvolution gives a second example. The list `h = [3, 1, 0, 1]` smears the lis
 ## Convolution and chirp z-transform
 
 ### convolve_scratch_len
-**Sources:** method in [docs/methods/products.md](../../docs/methods/products.md#convolve_scratch_len). Status: complete.
+**Sources:** method in [docs/methods/products.md](../methods/products.md#convolve_scratch_len). Status: complete.
 
 **In plain words:** Tells how long the `scratch` buffer must be for [`convolve`](#convolve) or [`convolve_u`](#convolve_u).
 
@@ -374,7 +374,7 @@ Deconvolution gives a second example. The list `h = [3, 1, 0, 1]` smears the lis
 **How it fits:** Call it before [`convolve`](#convolve) or [`convolve_u`](#convolve_u). [`fft_scratch_len`](#fft_scratch_len) is the matching function for the transforms.
 
 ### convolve
-**Sources:** method in [docs/methods/products.md](../../docs/methods/products.md#convolve); Convolution (https://en.wikipedia.org/wiki/Convolution) (not read); Convolution theorem (https://en.wikipedia.org/wiki/Convolution_theorem) (not read). Status: complete.
+**Sources:** method in [docs/methods/products.md](../methods/products.md#convolve); Convolution (<https://en.wikipedia.org/wiki/Convolution>) (not read); Convolution theorem (<https://en.wikipedia.org/wiki/Convolution_theorem>) (not read). Status: complete.
 
 **In plain words:** Mixes two lists so that each output is a sum of products. Use it to apply a filter to a signal, to multiply two long numbers or polynomials, or to smear a histogram.
 
@@ -410,7 +410,7 @@ Deconvolution gives a second example. The list `h = [3, 1, 0, 1]` smears the lis
 **How it fits:** Use [`convolve`](#convolve) when you do not need variances. [`deconvolve_u`](#deconvolve_u) is the same idea for deconvolution.
 
 ### czt_scratch_len
-**Sources:** method in [docs/methods/products.md](../../docs/methods/products.md#czt_scratch_len). Status: complete.
+**Sources:** method in [docs/methods/products.md](../methods/products.md#czt_scratch_len). Status: complete.
 
 **In plain words:** Tells how long the `scratch` buffer must be for [`czt`](#czt) or [`czt_u`](#czt_u).
 
@@ -427,7 +427,7 @@ Deconvolution gives a second example. The list `h = [3, 1, 0, 1]` smears the lis
 **How it fits:** Call it before [`czt`](#czt) or [`czt_u`](#czt_u). It matches [`convolve_scratch_len`](#convolve_scratch_len).
 
 ### czt
-**Sources:** method in [docs/methods/products.md](../../docs/methods/products.md#czt); Chirp Z-transform (https://en.wikipedia.org/wiki/Chirp_Z-transform) (not read); Bluestein, 1970, title not recorded: PROVENANCE.md names only the author and the year (not read). Status: in the gap list: the low part of 2 pi is a stored number that no read work gives.
+**Sources:** method in [docs/methods/products.md](../methods/products.md#czt); Chirp Z-transform (<https://en.wikipedia.org/wiki/Chirp_Z-transform>) (not read); Bluestein, 1970, title not recorded: PROVENANCE.md names only the author and the year (not read). Status: in the gap list: the low part of 2 pi is a stored number that no read work gives.
 
 **In plain words:** Computes the spectrum of a list at frequencies that you choose: any start and any spacing. Use it to zoom in on a narrow band, or to find a spectral peak with a fine grid.
 
@@ -463,7 +463,7 @@ Deconvolution gives a second example. The list `h = [3, 1, 0, 1]` smears the lis
 ## Deconvolution
 
 ### deconvolve_scratch_len
-**Sources:** method in [docs/methods/unfold.md](../../docs/methods/unfold.md#deconvolve_scratch_len). Status: complete.
+**Sources:** method in [docs/methods/unfold.md](../methods/unfold.md#deconvolve_scratch_len). Status: complete.
 
 **In plain words:** Tells how long the `scratch` buffer must be for [`deconvolve`](#deconvolve) or [`deconvolve_u`](#deconvolve_u).
 
@@ -480,7 +480,7 @@ Deconvolution gives a second example. The list `h = [3, 1, 0, 1]` smears the lis
 **How it fits:** Call it before [`deconvolve`](#deconvolve) or [`deconvolve_u`](#deconvolve_u). [`fft_scratch_len`](#fft_scratch_len) is its building block.
 
 ### deconvolve
-**Sources:** method in [docs/methods/unfold.md](../../docs/methods/unfold.md#deconvolve); Deconvolution (https://en.wikipedia.org/wiki/Deconvolution) (not read); Condition number (https://en.wikipedia.org/wiki/Condition_number) (not read). Status: complete.
+**Sources:** method in [docs/methods/unfold.md](../methods/unfold.md#deconvolve); Deconvolution (<https://en.wikipedia.org/wiki/Deconvolution>) (not read); Condition number (<https://en.wikipedia.org/wiki/Condition_number>) (not read). Status: complete.
 
 **In plain words:** Undoes a smearing that a known filter caused. You give the smeared list `y` and the filter `h`, and you get the original list back. It also tells you how much the noise in your data will grow.
 

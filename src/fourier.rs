@@ -384,8 +384,8 @@ fn scale_all(out: &mut [ComplexDouble], n: usize) {
 /// # References
 ///
 /// - Method: `docs/methods/fourier.md`, section `fft`.
-/// - Fast Fourier transform (https://en.wikipedia.org/wiki/Fast_Fourier_transform): algorithm, no locator yet; not read.
-/// - Bluestein's FFT algorithm (https://en.wikipedia.org/wiki/Bluestein%27s_FFT_algorithm): algorithm, no locator yet; not read.
+/// - Fast Fourier transform (<https://en.wikipedia.org/wiki/Fast_Fourier_transform>): algorithm, no locator yet; not read.
+/// - Bluestein's FFT algorithm (<https://en.wikipedia.org/wiki/Bluestein%27s_FFT_algorithm>): algorithm, no locator yet; not read.
 /// - Bluestein, 1970, title not recorded: PROVENANCE.md names only the author and the year: algorithm, no locator yet; not read.
 /// - Status: in the gap list: no work was read; the algorithms (Stockham, Bluestein) are not derived.
 pub fn fft(
@@ -452,7 +452,7 @@ fn real_spectrum(x: &[DoubleDouble], out: &mut [ComplexDouble], scratch: &mut [C
 /// # References
 ///
 /// - Method: `docs/methods/fourier.md`, section `rfft`.
-/// - Complex conjugate (https://en.wikipedia.org/wiki/Complex_conjugate): see-also, no locator yet; not read.
+/// - Complex conjugate (<https://en.wikipedia.org/wiki/Complex_conjugate>): see-also, no locator yet; not read.
 /// - Status: complete.
 pub fn rfft(
     x: &[DoubleDouble],
@@ -497,7 +497,7 @@ pub fn rfft(
 /// # References
 ///
 /// - Method: `docs/methods/fourier.md`, section `irfft`.
-/// - Complex conjugate (https://en.wikipedia.org/wiki/Complex_conjugate): see-also, no locator yet; not read.
+/// - Complex conjugate (<https://en.wikipedia.org/wiki/Complex_conjugate>): see-also, no locator yet; not read.
 /// - Status: complete.
 pub fn irfft(
     x: &[ComplexDouble],

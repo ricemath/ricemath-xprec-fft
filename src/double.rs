@@ -78,7 +78,7 @@ impl DoubleDouble {
     ///
     /// - Method: `docs/methods/double.md`, section `doubledouble-new`.
     /// - Knuth, The Art of Computer Programming, volume 2: algorithm, no locator yet; not read.
-    /// - 2Sum (https://en.wikipedia.org/wiki/2Sum): see-also, no locator yet; not read.
+    /// - 2Sum (<https://en.wikipedia.org/wiki/2Sum>): see-also, no locator yet; not read.
     /// - Status: in the gap list: only work named is unread (Knuth, 2Sum); no full derivation of the exactness.
     #[must_use]
     pub fn new(hi: f64, lo: f64) -> Self {

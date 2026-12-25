@@ -40,7 +40,7 @@ Publication data checked: no.
 
 ## wiki-2sum
 
-2Sum (https://en.wikipedia.org/wiki/2Sum).
+2Sum (<https://en.wikipedia.org/wiki/2Sum>).
 
 Publication data checked: no.
 
@@ -48,7 +48,7 @@ Publication data checked: no.
 
 ## wiki-bluestein
 
-Bluestein's FFT algorithm (https://en.wikipedia.org/wiki/Bluestein%27s_FFT_algorithm).
+Bluestein's FFT algorithm (<https://en.wikipedia.org/wiki/Bluestein%27s_FFT_algorithm>).
 
 Publication data checked: no.
 
@@ -56,7 +56,7 @@ Publication data checked: no.
 
 ## wiki-condition
 
-Condition number (https://en.wikipedia.org/wiki/Condition_number).
+Condition number (<https://en.wikipedia.org/wiki/Condition_number>).
 
 Publication data checked: no.
 
@@ -64,7 +64,7 @@ Publication data checked: no.
 
 ## wiki-conjugate
 
-Complex conjugate (https://en.wikipedia.org/wiki/Complex_conjugate).
+Complex conjugate (<https://en.wikipedia.org/wiki/Complex_conjugate>).
 
 Publication data checked: no.
 
@@ -73,7 +73,7 @@ Publication data checked: no.
 
 ## wiki-convolution
 
-Convolution (https://en.wikipedia.org/wiki/Convolution).
+Convolution (<https://en.wikipedia.org/wiki/Convolution>).
 
 Publication data checked: no.
 
@@ -81,7 +81,7 @@ Publication data checked: no.
 
 ## wiki-convolution-theorem
 
-Convolution theorem (https://en.wikipedia.org/wiki/Convolution_theorem).
+Convolution theorem (<https://en.wikipedia.org/wiki/Convolution_theorem>).
 
 Publication data checked: no.
 
@@ -89,7 +89,7 @@ Publication data checked: no.
 
 ## wiki-czt
 
-Chirp Z-transform (https://en.wikipedia.org/wiki/Chirp_Z-transform).
+Chirp Z-transform (<https://en.wikipedia.org/wiki/Chirp_Z-transform>).
 
 Publication data checked: no.
 
@@ -97,7 +97,7 @@ Publication data checked: no.
 
 ## wiki-deconvolution
 
-Deconvolution (https://en.wikipedia.org/wiki/Deconvolution).
+Deconvolution (<https://en.wikipedia.org/wiki/Deconvolution>).
 
 Publication data checked: no.
 
@@ -105,7 +105,7 @@ Publication data checked: no.
 
 ## wiki-fft
 
-Fast Fourier transform (https://en.wikipedia.org/wiki/Fast_Fourier_transform).
+Fast Fourier transform (<https://en.wikipedia.org/wiki/Fast_Fourier_transform>).
 
 Publication data checked: no.
 
@@ -113,7 +113,7 @@ Publication data checked: no.
 
 ## wiki-newton
 
-Newton's method (https://en.wikipedia.org/wiki/Newton%27s_method).
+Newton's method (<https://en.wikipedia.org/wiki/Newton%27s_method>).
 
 Publication data checked: no.
 
@@ -121,7 +121,7 @@ Publication data checked: no.
 
 ## wiki-propagation
 
-Propagation of uncertainty (https://en.wikipedia.org/wiki/Propagation_of_uncertainty).
+Propagation of uncertainty (<https://en.wikipedia.org/wiki/Propagation_of_uncertainty>).
 
 Publication data checked: no.
 
@@ -129,7 +129,7 @@ No function uses this work yet.
 
 ## wiki-root-of-unity
 
-Root of unity (https://en.wikipedia.org/wiki/Root_of_unity).
+Root of unity (<https://en.wikipedia.org/wiki/Root_of_unity>).
 
 Publication data checked: no.
 
@@ -137,7 +137,7 @@ Publication data checked: no.
 
 ## wiki-taylor
 
-Taylor series (https://en.wikipedia.org/wiki/Taylor_series).
+Taylor series (<https://en.wikipedia.org/wiki/Taylor_series>).
 
 Publication data checked: no.
 

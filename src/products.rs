@@ -317,8 +317,8 @@ fn conv_core(
 /// # References
 ///
 /// - Method: `docs/methods/products.md`, section `convolve`.
-/// - Convolution (https://en.wikipedia.org/wiki/Convolution): see-also, no locator yet; not read.
-/// - Convolution theorem (https://en.wikipedia.org/wiki/Convolution_theorem): see-also, no locator yet; not read.
+/// - Convolution (<https://en.wikipedia.org/wiki/Convolution>): see-also, no locator yet; not read.
+/// - Convolution theorem (<https://en.wikipedia.org/wiki/Convolution_theorem>): see-also, no locator yet; not read.
 /// - Status: complete.
 pub fn convolve(
     a: &[DoubleDouble],
@@ -568,7 +568,7 @@ fn check_complex(x: &[ComplexDouble]) -> Result<(), Error> {
 /// # References
 ///
 /// - Method: `docs/methods/products.md`, section `czt`.
-/// - Chirp Z-transform (https://en.wikipedia.org/wiki/Chirp_Z-transform): algorithm, no locator yet; not read.
+/// - Chirp Z-transform (<https://en.wikipedia.org/wiki/Chirp_Z-transform>): algorithm, no locator yet; not read.
 /// - Bluestein, 1970, title not recorded: PROVENANCE.md names only the author and the year: algorithm, no locator yet; not read.
 /// - Status: in the gap list: the low part of 2 pi is a stored number that no read work gives.
 pub fn czt(
