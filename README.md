@@ -15,6 +15,10 @@ The [Fortran module](fortran/README.md) calls the C library and accepts optional
 
 See [the function pages](docs/pages/functions.md) for plain-word guides, drawings and details of each function.
 
+<!-- bibliography:start -->
+<!-- bibliography:end -->
+
+
 ## Status
 
 Started. Nothing is published. `PLAN.md` lists the functions that follow.
