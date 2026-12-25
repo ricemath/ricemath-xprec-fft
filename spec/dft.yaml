@@ -25,7 +25,7 @@ range_note: "Lengths with only the factors 2, 3 and 5 run a Stockham transform; 
 citations:
   - {"source": "https://en.wikipedia.org/wiki/Fast_Fourier_transform", "locator": "missing", "read": "none"}
   - {"source": "https://en.wikipedia.org/wiki/Bluestein%27s_FFT_algorithm", "locator": "missing", "read": "none"}
-  - {"source": "Bluestein 1970 (PROVENANCE.md)", "locator": "missing", "read": "none"}
+  - {"source": "Bluestein 1970 (PROVENANCE.md)", "locator": "missing", "read": "none", "work": "bluestein1970"}
   - {"source": "https://en.wikipedia.org/wiki/Propagation_of_uncertainty", "locator": "missing", "read": "none"}
 validation:
   - {"route": "O", "what": "the 24 fixture rows of dft replay within the scale of the row", "test": "tests/fourier.rs::dft_and_rfft_replay_the_fixtures"}

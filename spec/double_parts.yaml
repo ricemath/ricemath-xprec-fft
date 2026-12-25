@@ -12,7 +12,7 @@ fixture: none
 formula: "new(hi, lo) is the exact two-sum hi + lo (Knuth). hi() is the larger part, lo() is the rest; the number is hi + lo."
 range_note: "Any two f64 values are accepted by new. The range is that of f64. is_finite is true when both parts are finite."
 citations:
-  - {"source": "Knuth, The Art of Computer Programming volume 2 (PROVENANCE.md)", "locator": "missing", "read": "none"}
+  - {"source": "Knuth, The Art of Computer Programming volume 2 (PROVENANCE.md)", "locator": "missing", "read": "none", "work": "knuth-taocp2"}
   - {"source": "https://en.wikipedia.org/wiki/2Sum", "locator": "missing", "read": "none"}
 validation:
   - {"route": "P", "what": "the doc example of new builds 1 + 1e-20 and reads both parts back (doc test)", "test": "tests/double.rs::a_result_out_of_range_is_not_finite"}

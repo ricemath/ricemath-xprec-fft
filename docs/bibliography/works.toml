@@ -1,0 +1,125 @@
+# The register of works. One table for each work. See README.md in this folder.
+# `checked` tells where the publication data were checked. It does not tell that the work was read.
+
+[joldes2017]
+kind = "paper"
+authors = ["Joldes, M.", "Muller, J. M.", "Popescu, V."]
+title = "Tight and Rigorous Error Bounds for Basic Building Blocks of Double-Word Arithmetic"
+year = 2017
+container = "ACM Transactions on Mathematical Software"
+volume = "44"
+issue = "2"
+pages = "1-27"
+doi = "10.1145/3121432"
+checked = "Crossref register, 2026-12-25"
+
+[dekker1971]
+kind = "paper"
+authors = ["Dekker"]
+title = "title not recorded: PROVENANCE.md names only the author and the year"
+year = 1971
+checked = "no"
+
+[knuth-taocp2]
+kind = "book"
+authors = ["Knuth"]
+title = "The Art of Computer Programming, volume 2"
+checked = "no"
+
+[bluestein1970]
+kind = "paper"
+authors = ["Bluestein"]
+title = "title not recorded: PROVENANCE.md names only the author and the year"
+year = 1970
+checked = "no"
+
+[wiki-2sum]
+kind = "web"
+authors = []
+title = "2Sum"
+url = "https://en.wikipedia.org/wiki/2Sum"
+checked = "no"
+
+[wiki-fft]
+kind = "web"
+authors = []
+title = "Fast Fourier transform"
+url = "https://en.wikipedia.org/wiki/Fast_Fourier_transform"
+checked = "no"
+
+[wiki-bluestein]
+kind = "web"
+authors = []
+title = "Bluestein's FFT algorithm"
+url = "https://en.wikipedia.org/wiki/Bluestein%27s_FFT_algorithm"
+checked = "no"
+
+[wiki-propagation]
+kind = "web"
+authors = []
+title = "Propagation of uncertainty"
+url = "https://en.wikipedia.org/wiki/Propagation_of_uncertainty"
+checked = "no"
+
+[wiki-conjugate]
+kind = "web"
+authors = []
+title = "Complex conjugate"
+url = "https://en.wikipedia.org/wiki/Complex_conjugate"
+checked = "no"
+
+[wiki-convolution]
+kind = "web"
+authors = []
+title = "Convolution"
+url = "https://en.wikipedia.org/wiki/Convolution"
+checked = "no"
+
+[wiki-convolution-theorem]
+kind = "web"
+authors = []
+title = "Convolution theorem"
+url = "https://en.wikipedia.org/wiki/Convolution_theorem"
+checked = "no"
+
+[wiki-czt]
+kind = "web"
+authors = []
+title = "Chirp Z-transform"
+url = "https://en.wikipedia.org/wiki/Chirp_Z-transform"
+checked = "no"
+
+[wiki-deconvolution]
+kind = "web"
+authors = []
+title = "Deconvolution"
+url = "https://en.wikipedia.org/wiki/Deconvolution"
+checked = "no"
+
+[wiki-condition]
+kind = "web"
+authors = []
+title = "Condition number"
+url = "https://en.wikipedia.org/wiki/Condition_number"
+checked = "no"
+
+[wiki-newton]
+kind = "web"
+authors = []
+title = "Newton's method"
+url = "https://en.wikipedia.org/wiki/Newton%27s_method"
+checked = "no"
+
+[wiki-root-of-unity]
+kind = "web"
+authors = []
+title = "Root of unity"
+url = "https://en.wikipedia.org/wiki/Root_of_unity"
+checked = "no"
+
+[wiki-taylor]
+kind = "web"
+authors = []
+title = "Taylor series"
+url = "https://en.wikipedia.org/wiki/Taylor_series"
+checked = "no"
