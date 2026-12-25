@@ -164,6 +164,34 @@ assert output == "3.  10.   8.", repr(output)
 assert "```text\n" + output + "\n```" in page, "Fortran output differs from the page"
 print("Fortran page example PASS")
 FORTRAN_PAGE
+step "COBOL package: fixtures, uncertainty and errors"
+command -v cobc >/dev/null 2>&1 || { echo "ERROR: cobc (GnuCOBOL 3 or later) is required"; exit 1; }
+cobc --version | head -n 1 | grep -Eq 'GnuCOBOL\) ([3-9]|[1-9][0-9])\.' || { echo "ERROR: cobc must be GnuCOBOL 3 or later"; exit 1; }
+mkdir -p target/cobol
+cargo run --offline --locked $J -q -p ricemath-xprec-fft-wasm --example reference > target/fortran-reference.txt
+(
+  COB_CC=/usr/bin/gcc; export COB_CC
+  C_LINK="-L$PWD/target/release -lricemath_xprec_fft_capi -Q -Wl,--no-as-needed -Q -Wl,-rpath,$PWD/target/release"
+  cc -O1 -Icapi/include cobol/test/gen_cases.c -o target/cobol/gen_cases -L"$PWD/target/release" -lricemath_xprec_fft_capi -lm -Wl,-rpath,"$PWD/target/release"
+  target/cobol/gen_cases tests/fixtures/values.tsv target/fortran-reference.txt > target/cobol/cases.txt
+  for t in test_fixtures test_api; do
+    cobc -x -free -fstatic-call -Wall -I cobol/copy -o target/cobol/$t cobol/test/$t.cob cobol/test/hexlist.cob $C_LINK
+  done
+  cobc -x -free -fstatic-call -Wall -I cobol/copy -o target/cobol/basic cobol/example/basic.cob $C_LINK
+  target/cobol/test_fixtures target/cobol/cases.txt
+  target/cobol/test_api
+  target/cobol/basic > target/cobol-example.txt
+)
+python3 -I - <<'COBOL_PAGE'
+from pathlib import Path
+page = Path("cobol/README.md").read_text()
+example = Path("cobol/example/basic.cob").read_text()
+assert "```cobol\n" + example + "```" in page, "COBOL example differs from the page"
+output = Path("target/cobol-example.txt").read_text().strip()
+assert output == "3.0 10.0 8.0", repr(output)
+assert "```text\n" + output + "\n```" in page, "COBOL output differs from the page"
+print("COBOL page example PASS")
+COBOL_PAGE
 step "Python lint v1"
 if have ruff; then ruff check --config tools/lint/ruff-baseline.toml $(find tools tests -name '*.py' | sort); fi
 step "shell lint v1"
