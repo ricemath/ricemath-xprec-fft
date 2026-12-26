@@ -13,19 +13,20 @@ import importlib.util
 import random
 import sys
 from pathlib import Path
-from typing import Any
+from types import ModuleType
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "tests" / "sverif" / "generated" / "fresh_points.tsv"
 FIXTURES = ROOT / "tests" / "fixtures" / "values.tsv"
 
 
-def load_oracle() -> Any:
+def load_oracle() -> ModuleType:
     """Import the oracle module without changing it."""
     path = ROOT / "tools" / "oracle" / "gen_fixtures.py"
     spec = importlib.util.spec_from_file_location("gen_fixtures", path)
     if spec is None or spec.loader is None:
-        raise SystemExit("cannot load tools/oracle/gen_fixtures.py")
+        message = "cannot load tools/oracle/gen_fixtures.py"
+        raise SystemExit(message)
     module = importlib.util.module_from_spec(spec)
     sys.modules["gen_fixtures"] = module
     spec.loader.exec_module(module)
