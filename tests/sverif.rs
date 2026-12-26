@@ -7,8 +7,8 @@ mod common;
 
 use ricemath_xprec_fft::{
     ComplexDouble, ComplexVariance, Direction, DoubleDouble, Error, convolve, convolve_scratch_len,
-    czt, czt_scratch_len, deconvolve, deconvolve_scratch_len, fft, fft_scratch_len, fft_u, irfft,
-    rfft, unit,
+    convolve_u, czt, czt_scratch_len, czt_u, deconvolve, deconvolve_scratch_len, deconvolve_u, fft,
+    fft_scratch_len, fft_u, irfft, rfft, rfft_u, unit,
 };
 
 #[cfg(test)]
@@ -454,5 +454,206 @@ fn fresh_points_are_not_fixture_rows() {
                 p.args
             );
         }
+    }
+}
+
+#[cfg(test)]
+fn is_std_dev(r: &Result<(), Error>) -> bool {
+    matches!(r, Err(Error::InvalidInput { name, .. }) if name.starts_with("std_dev"))
+}
+
+#[test]
+fn overflow_calls_of_fft_and_convolve_never_give_ok_with_nan() {
+    let big = DoubleDouble::from(1e308);
+    let x = [ComplexDouble { re: big, im: big }; 4];
+    let mut out = [ZERO; 4];
+    let mut sc = vec![ZERO; fft_scratch_len(4).unwrap()];
+    match fft(&x, Direction::Forward, &mut out, &mut sc) {
+            "Ok with a non-finite result: {out:?}"
+            out.iter().all(|c| c.re.is_finite() && c.im.is_finite()),
+            "Ok with a non-finite result"
+        ),
+        Err(e) => assert!(matches!(e, Error::Overflow { .. }), "{e:?}"),
+    }
+    let a = [big; 4];
+    let mut o = [DoubleDouble::ZERO; 7];
+    let mut sc = vec![ZERO; convolve_scratch_len(4, 4).unwrap()];
+    match convolve(&a, &a, &mut o, &mut sc) {
+        Ok(()) => assert!(
+            o.iter().all(|v| v.is_finite()),
+            "Ok with a non-finite result"
+        ),
+        Err(e) => assert!(matches!(e, Error::Overflow { .. }), "{e:?}"),
+    }
+}
+
+#[test]
+fn every_u_function_rejects_bad_std_dev() {
+    let x = [ZERO; 4];
+    let xr = [DoubleDouble::ONE; 4];
+    let zv = ComplexVariance {
+        re: 0.0,
+        im: 0.0,
+        cov: 0.0,
+    };
+    for bad in [-1.0, f64::NAN, f64::INFINITY] {
+        let sd2 = [[bad, 0.0]; 4];
+        let sd1 = [bad; 4];
+        let good1 = [0.5; 4];
+        let mut out = [ZERO; 4];
+        let mut var = [zv; 4];
+        let mut sc = vec![ZERO; 128];
+        let r = fft_u(&x, Direction::Forward, &sd2, &mut out, &mut var, &mut sc);
+        assert!(is_std_dev(&r), "fft_u {bad}: {r:?}");
+        let mut out3 = [ZERO; 3];
+        let mut var3 = [zv; 3];
+        let r = rfft_u(&xr, &sd2, &mut out3, &mut var3, &mut sc);
+        assert!(is_std_dev(&r), "rfft_u {bad}: {r:?}");
+        let r = czt_u(&x, 0.0, 0.25, &sd2, &mut out, &mut var, &mut sc);
+        assert!(is_std_dev(&r), "czt_u {bad}: {r:?}");
+        let mut o = [DoubleDouble::ZERO; 7];
+        let mut v = [0.0; 7];
+        let r = convolve_u(&xr, &xr, &sd1, &good1, &mut o, &mut v, &mut sc);
+        assert!(is_std_dev(&r), "convolve_u a {bad}: {r:?}");
+        let r = convolve_u(&xr, &xr, &good1, &sd1, &mut o, &mut v, &mut sc);
+        assert!(is_std_dev(&r), "convolve_u b {bad}: {r:?}");
+        let mut o4 = [DoubleDouble::ZERO; 4];
+        let mut v4 = [0.0; 4];
+        let h = [
+            DoubleDouble::ONE,
+            DoubleDouble::ZERO,
+            DoubleDouble::ZERO,
+            DoubleDouble::ZERO,
+        ];
+        let r = deconvolve_u(&xr, &h, &sd1, &mut o4, &mut v4, &mut sc).map(|_| ());
+        assert!(is_std_dev(&r), "deconvolve_u {bad}: {r:?}");
+    }
+}
+
+#[test]
+fn error_calls_leave_out_unchanged() {
+    let mark = DoubleDouble::from(5.0);
+    let cmark = ComplexDouble { re: mark, im: mark };
+    let x = [ZERO; 4];
+    let xr = [DoubleDouble::ONE; 4];
+    let mut sc = vec![ZERO; 128];
+    // fft: wrong output length, non-finite input
+    let mut out = [cmark; 3];
+    assert!(fft(&x, Direction::Forward, &mut out, &mut sc).is_err());
+    assert!(out.iter().all(|c| *c == cmark));
+    let mut bad = x;
+    bad[1].re = nan();
+    let mut out = [cmark; 4];
+    assert!(fft(&bad, Direction::Forward, &mut out, &mut sc).is_err());
+    assert!(out.iter().all(|c| *c == cmark));
+    // rfft: wrong length
+    let mut out = [cmark; 4];
+    assert!(rfft(&xr, &mut out, &mut sc).is_err());
+    assert!(out.iter().all(|c| *c == cmark));
+    // convolve: wrong length, non-finite input
+    let mut o = [mark; 3];
+    assert!(convolve(&xr, &xr, &mut o, &mut sc).is_err());
+    assert!(o.iter().all(|v| *v == mark));
+    let mut o = [mark; 7];
+    assert!(convolve(&[nan(); 4], &xr, &mut o, &mut sc).is_err());
+    assert!(o.iter().all(|v| *v == mark));
+    // czt: non-finite start
+    let mut out = [cmark; 4];
+    assert!(czt(&x, f64::NAN, 0.25, &mut out, &mut sc).is_err());
+    assert!(out.iter().all(|c| *c == cmark));
+    // deconvolve: zero spectrum, wrong length
+    let mut o = [mark; 4];
+    assert!(deconvolve(&xr, &[DoubleDouble::ZERO; 4], &mut o, &mut sc).is_err());
+    assert!(o.iter().all(|v| *v == mark));
+    assert!(deconvolve(&xr, &[DoubleDouble::ONE; 3], &mut o, &mut sc).is_err());
+    assert!(o.iter().all(|v| *v == mark));
+    // fft_u: bad std_dev
+    let mut out = [cmark; 4];
+    let mut var = [ComplexVariance {
+        re: 9.0,
+        im: 9.0,
+        cov: 9.0,
+    }; 4];
+    let r = fft_u(
+        &x,
+        Direction::Forward,
+        &[[-1.0, 0.0]; 4],
+        &mut out,
+        &mut var,
+        &mut sc,
+    );
+    assert!(r.is_err());
+    assert!(out.iter().all(|c| *c == cmark));
+    assert!(
+        var.iter()
+            .all(|v| v.re == 9.0 && v.im == 9.0 && v.cov == 9.0)
+    );
+}
+
+#[cfg(test)]
+fn lcg(s: &mut u64) -> u64 {
+    *s = s
+        .wrapping_mul(6_364_136_223_846_793_005)
+        .wrapping_add(1_442_695_040_888_963_407);
+    *s >> 11
+}
+
+#[cfg(test)]
+fn small(v: DoubleDouble) -> f64 {
+    (v.hi() + v.lo()).abs()
+}
+
+#[test]
+fn unit_circle_property_for_2000_random_pairs() {
+    let mut s = 0x1234_5678_9abc_def0_u64;
+    for _ in 0..2000 {
+        let n = lcg(&mut s) % 1_000_000 + 1;
+        let k = lcg(&mut s) % (2 * n);
+        let u = unit(k, n).unwrap();
+        let r = u.re * u.re + u.im * u.im - DoubleDouble::ONE;
+        assert!(small(r) < eps(100), "unit({k},{n}): {}", small(r));
+    }
+}
+
+#[test]
+fn unit_symmetry_closure_and_root_sum() {
+    let mut s = 0x0fed_cba9_8765_4321_u64;
+    for _ in 0..500 {
+        let n = (lcg(&mut s) % 1_000_000 + 1) * 2;
+        let k = lcg(&mut s) % n;
+        let u = unit(k, n).unwrap();
+        let c = unit(n - k, n).unwrap();
+        assert!(
+            small(u.re - c.re) < eps(102) && small(u.im + c.im) < eps(102),
+            "conj {k} {n}"
+        );
+        let h = unit(k + n / 2, n).unwrap();
+        assert!(
+            small(u.re + h.re) < eps(102) && small(u.im + h.im) < eps(102),
+            "half {k} {n}"
+        );
+        let a = lcg(&mut s) % n;
+        let b = lcg(&mut s) % n;
+        let (ua, ub, uab) = (
+            unit(a, n).unwrap(),
+            unit(b, n).unwrap(),
+            unit(a + b, n).unwrap(),
+        );
+        let re = ua.re * ub.re - ua.im * ub.im;
+        let im = ua.re * ub.im + ua.im * ub.re;
+        assert!(
+            small(re - uab.re) < eps(100) && small(im - uab.im) < eps(100),
+            "closure {a} {b} {n}"
+        );
+    }
+    for n in [2_u64, 3, 4, 5, 6, 7, 8, 12, 17, 64, 100, 257] {
+        let (mut re, mut im) = (DoubleDouble::ZERO, DoubleDouble::ZERO);
+        for k in 0..n {
+            let u = unit(k, n).unwrap();
+            re = re + u.re;
+            im = im + u.im;
+        }
+        let bound = (n as f64) * eps(102);
+        assert!(small(re) < bound && small(im) < bound, "sum n={n}");
     }
 }
