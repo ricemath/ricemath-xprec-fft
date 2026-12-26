@@ -49,6 +49,11 @@ An `f64` gives `0` here. The double-double keeps the tiny part.
 
 See [the function pages](docs/pages/functions.md) for each function, with plain-word guides and drawings.
 
+- type `DoubleDouble` with `+`, `-`, `*` and `/`
+- `fft`, `rfft`, `irfft`, `fft_u`, `rfft_u`, `fft_scratch_len`, `Direction`: Fourier transforms of any length, with variances of the outputs
+- `convolve`, `convolve_u`, `convolve_scratch_len`, `czt`, `czt_u`, `czt_scratch_len`: convolution and chirp z-transform, with variances of the outputs
+- `deconvolve`, `deconvolve_u`, `deconvolve_scratch_len`: circular deconvolution, with variances of the outputs
+
 ## Release notes
 
 Version 0.1.0 is the first version. It has the type `DoubleDouble`, the Fourier transforms (`fft`, `rfft`, `irfft`), convolution, the chirp z-transform and deconvolution, each with variances of the outputs. It has ports for C, WebAssembly, Python, Go, R, Java, Fortran, COBOL, C#, Perl, Ada, MATLAB, Octave and Excel. See [CHANGELOG.md](CHANGELOG.md) for the full list.
