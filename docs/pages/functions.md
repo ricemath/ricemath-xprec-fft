@@ -1,5 +1,7 @@
 # ricemath-xprec-fft
 
+**Languages:** [Rust](https://github.com/ricemath/ricemath-xprec-fft/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-xprec-fft/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-xprec-fft/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-xprec-fft/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-xprec-fft/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-xprec-fft/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-xprec-fft/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-xprec-fft/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-xprec-fft/blob/main/docs/ada.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-xprec-fft/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran](https://github.com/ricemath/ricemath-xprec-fft/blob/main/fortran/README.md) | [COBOL](https://github.com/ricemath/ricemath-xprec-fft/blob/main/cobol/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-xprec-fft/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-xprec-fft/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-xprec-fft/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-xprec-fft/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-xprec-fft/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-xprec-fft/blob/main/docs/pages/under-construction.md#vb)
+
 ## In plain words
 
 This library computes [Fourier transforms](https://en.wikipedia.org/wiki/Fourier_transform), [convolutions](https://en.wikipedia.org/wiki/Convolution) and [deconvolutions](https://en.wikipedia.org/wiki/Deconvolution) with about 32 decimal digits, twice as many as an ordinary `f64` gives. Use it when `f64` loses all the digits of your answer.
@@ -531,7 +533,6 @@ Deconvolution gives a second example. The list `h = [3, 1, 0, 1]` smears the lis
 
 **How it fits:** Every function in [Fourier transforms](#fft), [convolution](#convolve), [CZT](#czt) and [deconvolution](#deconvolve) returns it. The case `Write` is not used by these functions.
 
-<!-- user-page -->
 
 ## Coverage by language
 
@@ -543,3 +544,10 @@ checks this in the gate. Today the exceptions are these:
 - Java names `new` as `create`.
 - Perl has the list transforms only. It has no scalar arithmetic, no `is_finite` and no polar uncertainty.
 - Excel and the XLL have no double-double value, because a cell holds one `f64`. They have no polar uncertainty.
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-xprec-fft/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-xprec-fft/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->
