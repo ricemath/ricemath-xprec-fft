@@ -197,6 +197,9 @@ assert output == "3.0 10.0 8.0", repr(output)
 assert "```text\n" + output + "\n```" in page, "COBOL output differs from the page"
 print("COBOL page example PASS")
 COBOL_PAGE
+step "user pages: form of each page"
+python3 -I tools/check_pages.py
+
 step "Python lint v1"
 if have ruff; then ruff check --config tools/lint/ruff-baseline.toml $(find tools tests -name '*.py' | sort); fi
 step "shell lint v1"
