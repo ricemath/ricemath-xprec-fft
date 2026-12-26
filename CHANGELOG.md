@@ -8,6 +8,7 @@
 - `fft`: the table of roots of unity is faster. It runs one eighth of the series for lengths that are a multiple of 8. The results have the same bits.
 
 - `gate` and the platform tests run `cargo test` on the unpacked crate package; tests that read the repository (the workflow and bibliography tests) are left out of the package and still run in the gate.
+- `platform-tests.yml`: the Alpine job turns star expansion on before it looks for the `.crate` file and before the cd into the unpacked folder, so the `.crate` search works. The emulated job registers the QEMU emulators with binfmt before the tests, and for s390x and powerpc64le it fails when the binfmt version is missing or below 8. A test in `tests/platform_tests_workflow.rs` checks both.
 - The wheel and test workflows call `platform-wheels.yml` and `platform-tests.yml` of this repository. No workflow calls another repository.
 
 - Prebuilt C library archives for Linux, macOS and Windows, built by `.github/workflows/c-release.yml`.
