@@ -57,10 +57,22 @@ jobs:
         with:
           toolchain: 1.100.1
       - run: cargo fetch --locked
-      - name: Test host workspace
+      - name: Test the unpacked package of the core crate
         run: |
           read -r -a extra <<< "$EXTRA_ARGS"
-          cargo test --release --locked -j 2 --workspace --exclude "$WASM_PACKAGE" "${extra[@]}"
+          cargo package --no-verify --allow-dirty --locked
+          crates=(target/package/"$CRATE_NAME"-*.crate)
+          if [ "${#crates[@]}" -ne 1 ] || [ ! -f "${crates[0]}" ]; then echo "expected exactly one .crate file"; exit 1; fi
+          pkg_dir="$RUNNER_TEMP/unpacked"
+          if [ "$RUNNER_OS" = Windows ]; then pkg_dir="$(cygpath -u "$pkg_dir")"; fi
+          mkdir -p "$pkg_dir"
+          tar -xzf "${crates[0]}" -C "$pkg_dir"
+          (cd "$pkg_dir"/"$CRATE_NAME"-* && CARGO_TARGET_DIR="$GITHUB_WORKSPACE/target/package-test" cargo test --release "${extra[@]}")
+      - name: Test the other crates of the workspace
+        run: |
+          read -r -a extra <<< "$EXTRA_ARGS"
+          cargo test --release --locked -j 2 --workspace --exclude "$CRATE_NAME" --exclude "$WASM_PACKAGE" --lib "${extra[@]}"
+          cargo test --release --locked -j 2 -p "$C_LIBRARY_PACKAGE" --test boundary --test polar --test scalars --test parity --test parity_products --test parity_unfold "${extra[@]}"
       - name: Build C library
         run: cargo build --release --locked -j 2 -p "$C_LIBRARY_PACKAGE"
       - name: C smoke on Linux and macOS
@@ -111,10 +123,18 @@ jobs:
             rust:1.100.1-alpine sh -eu -c '
               apk add --no-cache build-base
               cargo fetch --locked
+              cargo package --no-verify --allow-dirty --locked
+              package_dir="${CARGO_TARGET_DIR:-target}/package"
+              set -- "$package_dir"/"$CRATE_NAME"-*.crate
+              if [ "$#" -ne 1 ] || [ ! -f "$1" ]; then echo "expected exactly one .crate file"; exit 1; fi
+              mkdir -p /tmp/unpacked
+              tar -xzf "$1" -C /tmp/unpacked
               # Split optional flags into arguments without evaluating shell code or globs.
               set -f
               set -- $EXTRA_ARGS
-              cargo test --release --locked -j 2 --workspace --exclude "$WASM_PACKAGE" "$@"
+              (cd /tmp/unpacked/"$CRATE_NAME"-* && CARGO_TARGET_DIR=/work/target/package-test cargo test --release "$@")
+              cargo test --release --locked -j 2 --workspace --exclude "$CRATE_NAME" --exclude "$WASM_PACKAGE" --lib "$@"
+              cargo test --release --locked -j 2 -p "$C_LIBRARY_PACKAGE" --test boundary --test polar --test scalars --test parity --test parity_products --test parity_unfold "$@"
               cargo build --release --locked -j 2 -p "$C_LIBRARY_PACKAGE"
               library="target/release/lib$(printf "%s" "$C_LIBRARY_PACKAGE" | tr - _).a"
               cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/smoke.c "$library" -ldl -lpthread -lm -o target/capi-smoke
@@ -137,10 +157,18 @@ jobs:
         with:
           tool: cross
       - run: cargo fetch --locked
-      - name: Test root package under cross and QEMU
+      - name: Test the unpacked package under cross and QEMU
         shell: bash
         env:
           TARGET: ${{ matrix.target }}
+          CROSS_CONFIG_FILE: .github/cross.toml
         run: |
           read -r -a extra <<< "$EXTRA_ARGS"
-          cross test --release --locked -j 2 -p "$CRATE_NAME" --target "$TARGET" "${extra[@]}"
+          cargo package --no-verify --allow-dirty --locked
+          crates=(target/package/"$CRATE_NAME"-*.crate)
+          if [ "${#crates[@]}" -ne 1 ] || [ ! -f "${crates[0]}" ]; then echo "expected exactly one .crate file"; exit 1; fi
+          pkg_dir="$RUNNER_TEMP/unpacked"
+          mkdir -p "$pkg_dir"
+          tar -xzf "${crates[0]}" -C "$pkg_dir"
+          export CROSS_CONFIG="$GITHUB_WORKSPACE/$CROSS_CONFIG_FILE"
+          (cd "$pkg_dir"/"$CRATE_NAME"-* && CARGO_TARGET_DIR="$GITHUB_WORKSPACE/target/package-test" cross test --release --target "$TARGET" "${extra[@]}")
