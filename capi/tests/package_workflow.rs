@@ -11,7 +11,9 @@ fn job<'a>(text: &'a str, name: &str) -> &'a str {
                 .skip(1)
                 .position(|l| l.starts_with("  ") && !l.starts_with("   ") && l.ends_with(':'))
         })
-        .map_or(rest.len(), |n| rest.lines().take(n + 1).map(|l| l.len() + 1).sum());
+        .map_or(rest.len(), |n| {
+            rest.lines().take(n + 1).map(|l| l.len() + 1).sum()
+        });
     &rest[..end]
 }
 
@@ -26,7 +28,10 @@ fn each_job_tests_the_unpacked_package() {
     let text = workflow();
     for name in ["native", "musl", "emulated"] {
         let body = job(&text, name);
-        assert!(body.contains("cargo package --no-verify --allow-dirty --locked"), "{name}");
+        assert!(
+            body.contains("cargo package --no-verify --allow-dirty --locked"),
+            "{name}"
+        );
         assert!(body.contains("tar -xzf"), "{name}");
         assert!(body.contains("unpacked"), "{name}");
         assert!(body.contains("package-test"), "{name}");
@@ -60,6 +65,12 @@ fn emulated_job_has_a_cross_config_with_the_native_runner_for_two_targets() {
     assert!(body.contains("CROSS_CONFIG"));
     for target in ["s390x-unknown-linux-gnu", "powerpc64le-unknown-linux-gnu"] {
         let at = cross.find(&format!("[target.{target}]")).unwrap();
-        assert!(cross[at..].lines().nth(1).unwrap().contains("runner = \"native\""));
+        assert!(
+            cross[at..]
+                .lines()
+                .nth(1)
+                .unwrap()
+                .contains("runner = \"native\"")
+        );
     }
 }
