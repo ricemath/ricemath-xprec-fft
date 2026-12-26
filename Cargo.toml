@@ -9,7 +9,7 @@ readme = "README.md"
 keywords = ["fft", "double-double", "high-precision", "deconvolution", "no-std"]
 categories = ["mathematics", "science", "no-std"]
 repository = "https://github.com/ricemath/ricemath-xprec-fft"
-include = ["/src/**", "/tests/**", "!/tests/c_release_workflow.rs", "!/tests/first_release_files.rs", "!/tests/maven_workflow.rs", "!/tests/nuget_workflow.rs", "!/tests/pypi_publish_workflow.rs", "!/tests/workflow_uses.rs", "!/tests/bibliography/**", "/examples/**", "/README.md", "/LICENSE-MIT", "/LICENSE-APACHE", "/NOTICE", "/PROVENANCE.md", "/CHANGELOG.md", "/CITATION.cff", "/Cargo.toml"]
+include = ["/src/**", "/tests/**", "!/tests/c_release_workflow.rs", "!/tests/first_release_files.rs", "!/tests/maven_workflow.rs", "!/tests/nuget_workflow.rs", "!/tests/pypi_publish_workflow.rs", "!/tests/workflow_uses.rs", "!/tests/platform_tests_workflow.rs","!/tests/bibliography/**", "/examples/**", "/README.md", "/LICENSE-MIT", "/LICENSE-APACHE", "/NOTICE", "/PROVENANCE.md", "/CHANGELOG.md", "/CITATION.cff", "/Cargo.toml"]
 
 [lib]
 name = "ricemath_xprec_fft"

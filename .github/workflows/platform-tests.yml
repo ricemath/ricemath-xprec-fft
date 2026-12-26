@@ -125,13 +125,16 @@ jobs:
               cargo fetch --locked
               cargo package --no-verify --allow-dirty --locked
               package_dir="${CARGO_TARGET_DIR:-target}/package"
+              # Star expansion must be on for the .crate search and for the cd into the unpacked folder.
+              set +f
               set -- "$package_dir"/"$CRATE_NAME"-*.crate
-              if [ "$#" -ne 1 ] || [ ! -f "$1" ]; then echo "expected exactly one .crate file"; exit 1; fi
+              if [ "$#" -ne 1 ] || [ ! -f "$1" ]; then echo "expected exactly one .crate file in $package_dir for $CRATE_NAME, found $# match(es)"; exit 1; fi
               mkdir -p /tmp/unpacked
               tar -xzf "$1" -C /tmp/unpacked
               # Split optional flags into arguments without evaluating shell code or globs.
               set -f
               set -- $EXTRA_ARGS
+              set +f
               (cd /tmp/unpacked/"$CRATE_NAME"-* && CARGO_TARGET_DIR=/work/target/package-test cargo test --release "$@")
               cargo test --release --locked -j 2 --workspace --exclude "$CRATE_NAME" --exclude "$WASM_PACKAGE" --lib "$@"
               cargo test --release --locked -j 2 -p "$C_LIBRARY_PACKAGE" --test boundary --test polar --test scalars --test parity --test parity_products --test parity_unfold "$@"
@@ -157,6 +160,19 @@ jobs:
         with:
           tool: cross
       - run: cargo fetch --locked
+      - name: Register QEMU emulators with binfmt
+        run: docker run --privileged --rm tonistiigi/binfmt --install all
+      - name: Check the binfmt version for s390x and powerpc64le
+        if: matrix.target == 's390x-unknown-linux-gnu' || matrix.target == 'powerpc64le-unknown-linux-gnu'
+        shell: bash
+        run: |
+          output="$(docker run --rm --privileged tonistiigi/binfmt --version 2>&1 || true)"
+          version="$(printf '%s\n' "$output" | grep -Eo 'v?[0-9]+\.[0-9]+(\.[0-9]+)?' | head -n 1 || true)"
+          if [ -z "$version" ]; then echo "no binfmt version found in the output: $output"; exit 1; fi
+          major="${version#v}"
+          major="${major%%.*}"
+          if [ "$major" -lt 8 ]; then echo "binfmt version $version is older than 8"; exit 1; fi
+          echo "binfmt version $version"
       - name: Test the unpacked package under cross and QEMU
         shell: bash
         env:
