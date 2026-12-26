@@ -13,16 +13,19 @@ import importlib.util
 import random
 import sys
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "tests" / "sverif" / "generated" / "fresh_points.tsv"
 FIXTURES = ROOT / "tests" / "fixtures" / "values.tsv"
 
 
-def load_oracle() -> object:
+def load_oracle() -> Any:
     """Import the oracle module without changing it."""
     path = ROOT / "tools" / "oracle" / "gen_fixtures.py"
     spec = importlib.util.spec_from_file_location("gen_fixtures", path)
+    if spec is None or spec.loader is None:
+        raise SystemExit("cannot load tools/oracle/gen_fixtures.py")
     module = importlib.util.module_from_spec(spec)
     sys.modules["gen_fixtures"] = module
     spec.loader.exec_module(module)
@@ -46,8 +49,12 @@ def arithmetic() -> None:
     pairs += [(G.split(x), G.split(y)) for x, y in zip(a, b, strict=True)]
     big = rnd(1, 903, mp.mpf(10) ** 200)[0]
     small = rnd(1, 904, mp.mpf(10) ** -200)[0]
-    pairs.append((G.split(big), G.split(rnd(1, 905)[0])))
-    pairs.append((G.split(small), G.split(rnd(1, 906)[0])))
+    pairs.extend(
+        (
+            (G.split(big), G.split(rnd(1, 905)[0])),
+            (G.split(small), G.split(rnd(1, 906)[0])),
+        )
+    )
     x = rnd(1, 907)[0]
     pairs.append((G.split(x), G.split(x + mp.mpf(2) ** -100)))
     for a, b in pairs:
@@ -58,7 +65,7 @@ def arithmetic() -> None:
 
 def roots() -> None:
     """Points of sqrt and of unit, near the edges of the reduction."""
-    for v in [*rnd(3, 911), mp.mpf(2), mp.mpf(10) ** -200, mp.mpf(10) ** 200]:
+    for v in (*rnd(3, 911), mp.mpf(2), mp.mpf(10) ** -200, mp.mpf(10) ** 200):
         w = abs(v)
         G.row("sqrt", [G.split(w)], G.split(mp.sqrt(G.exact(G.split(w)))), scale="1.0")
     for k, n in (
