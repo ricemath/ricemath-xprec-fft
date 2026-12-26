@@ -155,6 +155,6 @@ Base: b759fa3ba6a8ad859391694c9ed646274211ea02. Grade: **B**.
 
 ## Gate
 
-GATE_LINE
+`tools/gate.sh` exits 0 and its last line is `GATE GREEN`. Note: the package step of the gate fails when TMPDIR is inside the repository (cargo sees a nested workspace), so the gate ran with a TMPDIR outside the checkout and a run-local XDG_CACHE_HOME.
 
 SVERIF: B 2026-12-26 b759fa3ba6a8ad859391694c9ed646274211ea02
