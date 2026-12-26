@@ -8,7 +8,7 @@ Columns: function, args, error, value, scale, upstream (as the fixtures, plus th
 """
 
 import argparse
-import datetime
+import datetime as dt
 import importlib.util
 import random
 import sys
@@ -19,7 +19,7 @@ OUT = ROOT / "tests" / "sverif" / "generated" / "fresh_points.tsv"
 FIXTURES = ROOT / "tests" / "fixtures" / "values.tsv"
 
 
-def load_oracle():
+def load_oracle() -> object:
     """Import the oracle module without changing it."""
     path = ROOT / "tools" / "oracle" / "gen_fixtures.py"
     spec = importlib.util.spec_from_file_location("gen_fixtures", path)
@@ -33,12 +33,12 @@ G = load_oracle()
 mp = G.mp
 
 
-def rnd(count, seed, scale=1):
+def rnd(count: int, seed: int, scale: float = 1) -> list:
     """Random double-double numbers of the size `scale`."""
     return [v * mp.mpf(scale) for v in G.randoms(count, seed)]
 
 
-def arithmetic():
+def arithmetic() -> None:
     """Points of add, sub, mul, div: main range, large, small, cancellation."""
     pairs = []
     a = rnd(3, 901)
@@ -56,64 +56,102 @@ def arithmetic():
             G.row(name, [[*a, *b]], G.split(v), scale=repr(abs(float(v))))
 
 
-def roots():
+def roots() -> None:
     """Points of sqrt and of unit, near the edges of the reduction."""
-    for v in rnd(3, 911) + [mp.mpf(2), mp.mpf(10) ** -200, mp.mpf(10) ** 200]:
+    for v in [*rnd(3, 911), mp.mpf(2), mp.mpf(10) ** -200, mp.mpf(10) ** 200]:
         w = abs(v)
         G.row("sqrt", [G.split(w)], G.split(mp.sqrt(G.exact(G.split(w)))), scale="1.0")
     for k, n in (
-        (5, 7), (11, 12), (12, 96), (13, 96), (11, 96), (333, 1000), (1, 2**33 + 1),
-        (2**33, 2**34 + 1), (3, 2**64 - 1), (2**64 - 1, 2**64 - 3), (2**64 - 1, 7), (10, 6),
+        (5, 7),
+        (11, 12),
+        (12, 96),
+        (13, 96),
+        (11, 96),
+        (333, 1000),
+        (1, 2**33 + 1),
+        (2**33, 2**34 + 1),
+        (3, 2**64 - 1),
+        (2**64 - 1, 2**64 - 3),
+        (2**64 - 1, 7),
+        (10, 6),
     ):
         turn = 2 * mp.mpf(k) / n
-        G.row("unit", [k, n], G.split(mp.cospi(turn)) + G.split(mp.sinpi(turn)), scale="1.0")
+        G.row(
+            "unit",
+            [k, n],
+            G.split(mp.cospi(turn)) + G.split(mp.sinpi(turn)),
+            scale="1.0",
+        )
 
 
-def transforms():
+def transforms() -> None:
     """Points of dft and rfft at lengths that are not in the fixtures."""
     for n in (6, 9, 10, 13, 64):
         flat = rnd(2 * n, 920 + n)
-        x = [mp.mpc(G.exact(G.split(a)), G.exact(G.split(b))) for a, b in zip(flat[::2], flat[1::2], strict=True)]
+        x = [
+            mp.mpc(G.exact(G.split(a)), G.exact(G.split(b)))
+            for a, b in zip(flat[::2], flat[1::2], strict=True)
+        ]
         size = repr(float(mp.fsum(abs(v) for v in x)))
         for sign in (-1, 1):
             G.row("dft", [sign, G.parts(x)], G.parts(G.dft(x, sign)), scale=size)
         real = [v.real for v in x]
         half = G.dft([mp.mpc(v) for v in real], -1)[: n // 2 + 1]
-        G.row("rfft", [[p for v in real for p in G.split(v)]], G.parts(half), scale=size)
+        G.row(
+            "rfft", [[p for v in real for p in G.split(v)]], G.parts(half), scale=size
+        )
 
 
-def products():
+def products() -> None:
     """Points of convolve and czt."""
     for n, m in ((2, 2), (7, 3), (9, 24), (33, 5)):
         a = [G.exact(G.split(v)) for v in rnd(n, 940 + n)]
         b = [G.exact(G.split(v)) for v in rnd(m, 960 + m)]
-        out = [mp.fsum(a[i] * b[k - i] for i in range(n) if 0 <= k - i < m) for k in range(n + m - 1)]
+        out = [
+            mp.fsum(a[i] * b[k - i] for i in range(n) if 0 <= k - i < m)
+            for k in range(n + m - 1)
+        ]
         lists = [[p for v in x for p in G.split(v)] for x in (a, b)]
         size = repr(float(mp.fsum(abs(v) for v in a) * mp.fsum(abs(v) for v in b)))
         G.row("convolve", lists, [p for v in out for p in G.split(v)], scale=size)
-    for n, start, step, count in ((6, 0.0, 0.1015625, 4), (9, 0.5, -0.0625, 5), (13, -0.375, 0.2109375, 3)):
+    for n, start, step, count in (
+        (6, 0.0, 0.1015625, 4),
+        (9, 0.5, -0.0625, 5),
+        (13, -0.375, 0.2109375, 3),
+    ):
         x = [mp.mpc(G.exact(G.split(v))) for v in rnd(n, 980 + n)]
         out = [
-            mp.fsum(v * mp.expjpi(-2 * j * (mp.mpf(start) + k * mp.mpf(step))) for j, v in enumerate(x))
+            mp.fsum(
+                v * mp.expjpi(-2 * j * (mp.mpf(start) + k * mp.mpf(step)))
+                for j, v in enumerate(x)
+            )
             for k in range(count)
         ]
         size = repr(float(mp.fsum(abs(v) for v in x)))
         G.row("czt", [start, step, count, G.parts(x)], G.parts(out), scale=size)
 
 
-def unfolding():
+def unfolding() -> None:
     """Points of deconvolve: a wide Gaussian kernel."""
     for n, width in ((8, 1.2), (24, 2.0), (48, 2.7)):
-        h = [mp.exp(-(mp.mpf(min(i, n - i)) ** 2) / (2 * mp.mpf(width) ** 2)) for i in range(n)]
+        h = [
+            mp.exp(-(mp.mpf(min(i, n - i)) ** 2) / (2 * mp.mpf(width) ** 2))
+            for i in range(n)
+        ]
         h = [G.exact(G.split(v)) for v in h]
         x = [mp.mpf(2 + (i in (1, 5)) * 3) for i in range(n)]
         y = [mp.fsum(h[(k - i) % n] * x[i] for i in range(n)) for k in range(n)]
         lists = [[p for v in q for p in G.split(v)] for q in (y, h)]
         gains = [abs(v) for v in G.dft([mp.mpc(v) for v in h], -1)]
-        G.row("deconvolve", lists, [float(v) for v in x], scale=repr(float(max(gains) / min(gains))))
+        G.row(
+            "deconvolve",
+            lists,
+            [float(v) for v in x],
+            scale=repr(float(max(gains) / min(gains))),
+        )
 
 
-def main():
+def main() -> None:
     """Make the points, check them against the fixtures, write the file."""
     parser = argparse.ArgumentParser()
     parser.add_argument("--upstream-src", default=None)
@@ -121,14 +159,22 @@ def main():
     random.seed(0)
     for group in (arithmetic, roots, transforms, products, unfolding):
         group()
-    known = {tuple(line.split("\t")[:2]) for line in FIXTURES.read_text().splitlines()[2:]}
+    known = {
+        tuple(line.split("\t")[:2]) for line in FIXTURES.read_text().splitlines()[2:]
+    }
     rows = [r for r in G.ROWS if tuple(r.split("\t")[:2]) not in known]
     if len(rows) != len(G.ROWS):
-        raise SystemExit("a fresh point equals a fixture row")
-    upstream = "none" if opts.upstream_src is None else "none (no upstream function map)"
-    today = datetime.date.today().isoformat()
-    head = f"# generator: tools/sverif/fresh_points.py {today} mpmath {mp.__version__} upstream {upstream}"
-    lines = [head, "function\targs\terror\tvalue\tscale\tupstream"] + [r + "\t-" for r in rows]
+        message = "a fresh point equals a fixture row"
+        raise SystemExit(message)
+    upstream = (
+        "none" if opts.upstream_src is None else "none (no upstream function map)"
+    )
+    today = dt.datetime.now(tz=dt.UTC).date().isoformat()
+    tool = "tools/sverif/fresh_points.py"
+    head = f"# generator: {tool} {today} mpmath {mp.__version__} upstream {upstream}"
+    lines = [head, "function\targs\terror\tvalue\tscale\tupstream"] + [
+        r + "\t-" for r in rows
+    ]
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
