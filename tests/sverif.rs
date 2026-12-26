@@ -92,7 +92,11 @@ fn fresh_points_of_the_four_operations() {
             let v = common::list::<f64>(p.args[0]);
             let e = common::list::<f64>(p.value);
             let r = op(DoubleDouble::new(v[0], v[1]), DoubleDouble::new(v[2], v[3]));
-            assert!(gap(r, e[0], e[1]) <= p.scale * eps(102), "{name} {:?}", p.args);
+            assert!(
+                gap(r, e[0], e[1]) <= p.scale * eps(102),
+                "{name} {:?}",
+                p.args
+            );
         }
     }
 }
@@ -118,15 +122,29 @@ fn fresh_points_of_sqrt_and_unit() {
 #[test]
 fn fresh_points_of_dft_and_rfft() {
     for p in points("dft") {
-        let dir = if p.args[0] == "-1" { Direction::Forward } else { Direction::Inverse };
+        let dir = if p.args[0] == "-1" {
+            Direction::Forward
+        } else {
+            Direction::Inverse
+        };
         let x = cx(&common::list::<f64>(p.args[1]));
         let e = cx(&common::list::<f64>(p.value));
         let n = x.len();
         let mut out = vec![ZERO; n];
-        fft(&x, dir, &mut out, &mut vec![ZERO; fft_scratch_len(n).unwrap()]).unwrap();
+        fft(
+            &x,
+            dir,
+            &mut out,
+            &mut vec![ZERO; fft_scratch_len(n).unwrap()],
+        )
+        .unwrap();
         let f = DoubleDouble::from(as_f64(n));
         for (k, (y, w)) in out.iter().zip(&e).enumerate() {
-            let (re, im) = if dir == Direction::Inverse { (y.re * f, y.im * f) } else { (y.re, y.im) };
+            let (re, im) = if dir == Direction::Inverse {
+                (y.re * f, y.im * f)
+            } else {
+                (y.re, y.im)
+            };
             let lim = p.scale * eps(100);
             assert!(gap(re, w.re.hi(), w.re.lo()) <= lim, "dft n {n} k {k}");
             assert!(gap(im, w.im.hi(), w.im.lo()) <= lim, "dft n {n} k {k}");
@@ -136,7 +154,12 @@ fn fresh_points_of_dft_and_rfft() {
         let x = dd(&common::list::<f64>(p.args[0]));
         let e = cx(&common::list::<f64>(p.value));
         let mut out = vec![ZERO; x.len() / 2 + 1];
-        rfft(&x, &mut out, &mut vec![ZERO; fft_scratch_len(x.len()).unwrap()]).unwrap();
+        rfft(
+            &x,
+            &mut out,
+            &mut vec![ZERO; fft_scratch_len(x.len()).unwrap()],
+        )
+        .unwrap();
         for (y, w) in out.iter().zip(&e) {
             let lim = p.scale * eps(100);
             assert!(gap(y.re, w.re.hi(), w.re.lo()) <= lim, "rfft n {}", x.len());
@@ -155,7 +178,12 @@ fn fresh_points_of_convolve_czt_and_deconvolve() {
         let mut sc = vec![ZERO; convolve_scratch_len(a.len(), b.len()).unwrap()];
         convolve(&a, &b, &mut out, &mut sc).unwrap();
         for (y, w) in out.iter().zip(&e) {
-            assert!(gap(*y, w.hi(), w.lo()) <= p.scale * eps(100), "convolve {} {}", a.len(), b.len());
+            assert!(
+                gap(*y, w.hi(), w.lo()) <= p.scale * eps(100),
+                "convolve {} {}",
+                a.len(),
+                b.len()
+            );
         }
     }
     for p in points("czt") {
@@ -168,8 +196,16 @@ fn fresh_points_of_convolve_czt_and_deconvolve() {
         let mut sc = vec![ZERO; czt_scratch_len(x.len(), count).unwrap()];
         czt(&x, start, step, &mut out, &mut sc).unwrap();
         for (y, w) in out.iter().zip(&e) {
-            assert!(gap(y.re, w.re.hi(), w.re.lo()) <= p.scale * eps(95), "czt n {}", x.len());
-            assert!(gap(y.im, w.im.hi(), w.im.lo()) <= p.scale * eps(95), "czt n {}", x.len());
+            assert!(
+                gap(y.re, w.re.hi(), w.re.lo()) <= p.scale * eps(95),
+                "czt n {}",
+                x.len()
+            );
+            assert!(
+                gap(y.im, w.im.hi(), w.im.lo()) <= p.scale * eps(95),
+                "czt n {}",
+                x.len()
+            );
         }
     }
     for p in points("deconvolve") {
@@ -188,17 +224,38 @@ fn fresh_points_of_convolve_czt_and_deconvolve() {
 
 #[test]
 fn unit_edges_and_errors() {
-    assert!(matches!(unit(1, 0), Err(Error::InvalidInput { name: "n", .. })));
-    for (k, n) in [(u64::MAX, 7), (7, 7), (0, 5), (3, u64::MAX), (u64::MAX, u64::MAX)] {
+    assert!(matches!(
+        unit(1, 0),
+        Err(Error::InvalidInput { name: "n", .. })
+    ));
+    for (k, n) in [
+        (u64::MAX, 7),
+        (7, 7),
+        (0, 5),
+        (3, u64::MAX),
+        (u64::MAX, u64::MAX),
+    ] {
         let u = unit(k, n).unwrap();
         assert!(u.re.is_finite() && u.im.is_finite());
     }
     let a = unit(u64::MAX, 1_000_003).unwrap();
     let b = unit(u64::MAX % 1_000_003, 1_000_003).unwrap();
-    assert_eq!((a.re.hi(), a.re.lo(), a.im.hi(), a.im.lo()), (b.re.hi(), b.re.lo(), b.im.hi(), b.im.lo()));
-    for (k, n, re, im) in [(0, 4, 1.0, 0.0), (1, 4, 0.0, 1.0), (2, 4, -1.0, 0.0), (3, 4, 0.0, -1.0)] {
+    assert_eq!(
+        (a.re.hi(), a.re.lo(), a.im.hi(), a.im.lo()),
+        (b.re.hi(), b.re.lo(), b.im.hi(), b.im.lo())
+    );
+    for (k, n, re, im) in [
+        (0, 4, 1.0, 0.0),
+        (1, 4, 0.0, 1.0),
+        (2, 4, -1.0, 0.0),
+        (3, 4, 0.0, -1.0),
+    ] {
         let u = unit(k, n).unwrap();
-        assert_eq!((u.re.hi(), u.re.lo(), u.im.hi(), u.im.lo()), (re, 0.0, im, 0.0), "unit {k} {n}");
+        assert_eq!(
+            (u.re.hi(), u.re.lo(), u.im.hi(), u.im.lo()),
+            (re, 0.0, im, 0.0),
+            "unit {k} {n}"
+        );
     }
 }
 
@@ -234,7 +291,13 @@ fn empty_and_wrong_length_inputs_leave_out_unchanged() {
     assert!(matches!(r, Err(Error::Length { name: "out", .. })));
     let mut o = [ZERO; 3];
     let r = fft(&x, Direction::Forward, &mut o, &mut []);
-    assert!(matches!(r, Err(Error::Length { name: "scratch", .. })));
+    assert!(matches!(
+        r,
+        Err(Error::Length {
+            name: "scratch",
+            ..
+        })
+    ));
     let mut nothing = [DoubleDouble::ZERO; 0];
     assert!(convolve(&[], &[DoubleDouble::ONE], &mut nothing, &mut []).is_err());
     assert!(deconvolve(&[], &[], &mut nothing, &mut []).is_err());
@@ -251,9 +314,15 @@ fn non_finite_inputs_are_rejected() {
         let ok = [ZERO; 3];
         let mut o = [ZERO; 2];
         let r = czt(&ok, bad, 0.5, &mut o, &mut [ZERO; 64]);
-        assert!(matches!(r, Err(Error::InvalidInput { .. })), "czt start {bad}");
+        assert!(
+            matches!(r, Err(Error::InvalidInput { .. })),
+            "czt start {bad}"
+        );
         let r = czt(&ok, 0.5, bad, &mut o, &mut [ZERO; 64]);
-        assert!(matches!(r, Err(Error::InvalidInput { .. })), "czt step {bad}");
+        assert!(
+            matches!(r, Err(Error::InvalidInput { .. })),
+            "czt step {bad}"
+        );
     }
     let mut o = [ZERO; 2];
     assert!(czt(&[ZERO; 3], -0.5, 5e-324, &mut o, &mut [ZERO; 64]).is_ok());
@@ -262,7 +331,10 @@ fn non_finite_inputs_are_rejected() {
 
 #[test]
 fn scratch_lengths_report_overflow_and_zero() {
-    assert!(matches!(fft_scratch_len(usize::MAX), Err(Error::Overflow { .. })));
+    assert!(matches!(
+        fft_scratch_len(usize::MAX),
+        Err(Error::Overflow { .. })
+    ));
     assert!(convolve_scratch_len(usize::MAX, 2).is_err());
     assert!(czt_scratch_len(usize::MAX, usize::MAX).is_err());
     assert!(deconvolve_scratch_len(usize::MAX).is_err());
@@ -273,9 +345,15 @@ fn deconvolve_errors() {
     let y = [DoubleDouble::ONE; 2];
     let mut out = [DoubleDouble::ZERO; 2];
     let mut sc = vec![ZERO; deconvolve_scratch_len(2).unwrap()];
-    for h in [[DoubleDouble::ZERO; 2], [DoubleDouble::ONE, -DoubleDouble::ONE]] {
+    for h in [
+        [DoubleDouble::ZERO; 2],
+        [DoubleDouble::ONE, -DoubleDouble::ONE],
+    ] {
         let r = deconvolve(&y, &h, &mut out, &mut sc);
-        assert!(matches!(r, Err(Error::InvalidInput { name: "h", .. })), "{h:?}");
+        assert!(
+            matches!(r, Err(Error::InvalidInput { name: "h", .. })),
+            "{h:?}"
+        );
     }
     let r = deconvolve(&y, &[DoubleDouble::ONE; 3], &mut out, &mut sc);
     assert!(matches!(r, Err(Error::Length { .. })));
@@ -293,9 +371,18 @@ fn real_transform_edges() {
         assert_eq!(out.len(), n / 2 + 1);
     }
     let x = [
-        ComplexDouble { re: DoubleDouble::from(1.0), im: DoubleDouble::from(9.0) },
-        ComplexDouble { re: DoubleDouble::from(2.0), im: DoubleDouble::from(0.5) },
-        ComplexDouble { re: DoubleDouble::from(3.0), im: DoubleDouble::from(7.0) },
+        ComplexDouble {
+            re: DoubleDouble::from(1.0),
+            im: DoubleDouble::from(9.0),
+        },
+        ComplexDouble {
+            re: DoubleDouble::from(2.0),
+            im: DoubleDouble::from(0.5),
+        },
+        ComplexDouble {
+            re: DoubleDouble::from(3.0),
+            im: DoubleDouble::from(7.0),
+        },
     ];
     let mut y = x;
     y[0].im = DoubleDouble::from(-4.0);
@@ -313,14 +400,28 @@ fn real_transform_edges() {
 fn variances_reject_bad_std_dev_and_are_never_negative() {
     let x = [ZERO; 4];
     let mut out = [ZERO; 4];
-    let mut var = [ComplexVariance { re: 0.0, im: 0.0, cov: 0.0 }; 4];
+    let mut var = [ComplexVariance {
+        re: 0.0,
+        im: 0.0,
+        cov: 0.0,
+    }; 4];
     let mut sc = [ZERO; 64];
     for bad in [-1.0, f64::NAN, f64::INFINITY] {
         let sd = [[bad, 0.0]; 4];
         let r = fft_u(&x, Direction::Forward, &sd, &mut out, &mut var, &mut sc);
-        assert!(matches!(r, Err(Error::InvalidInput { .. })), "std_dev {bad}");
+        assert!(
+            matches!(r, Err(Error::InvalidInput { .. })),
+            "std_dev {bad}"
+        );
     }
-    let r = fft_u(&x, Direction::Forward, &[[0.0; 2]; 3], &mut out, &mut var, &mut sc);
+    let r = fft_u(
+        &x,
+        Direction::Forward,
+        &[[0.0; 2]; 3],
+        &mut out,
+        &mut var,
+        &mut sc,
+    );
     assert!(matches!(r, Err(Error::Length { .. })));
     let sd = [[0.25, 0.5]; 4];
     fft_u(&x, Direction::Forward, &sd, &mut out, &mut var, &mut sc).unwrap();
@@ -332,10 +433,26 @@ fn variances_reject_bad_std_dev_and_are_never_negative() {
 
 #[test]
 fn fresh_points_are_not_fixture_rows() {
-    for name in ["add", "sub", "mul", "div", "sqrt", "unit", "dft", "rfft", "convolve", "czt", "deconvolve"] {
+    for name in [
+        "add",
+        "sub",
+        "mul",
+        "div",
+        "sqrt",
+        "unit",
+        "dft",
+        "rfft",
+        "convolve",
+        "czt",
+        "deconvolve",
+    ] {
         let fixed = common::rows(name);
         for p in points(name) {
-            assert!(fixed.iter().all(|r| r.args != p.args), "{name} {:?}", p.args);
+            assert!(
+                fixed.iter().all(|r| r.args != p.args),
+                "{name} {:?}",
+                p.args
+            );
         }
     }
 }
