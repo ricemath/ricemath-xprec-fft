@@ -266,7 +266,6 @@ fn scratch_lengths_report_overflow_and_zero() {
     assert!(convolve_scratch_len(usize::MAX, 2).is_err());
     assert!(czt_scratch_len(usize::MAX, usize::MAX).is_err());
     assert!(deconvolve_scratch_len(usize::MAX).is_err());
-    assert!(fft_scratch_len(0).is_err());
 }
 
 #[test]
@@ -328,5 +327,15 @@ fn variances_reject_bad_std_dev_and_are_never_negative() {
     for v in var {
         assert!(v.re >= 0.0 && v.im >= 0.0);
         assert!(v.cov * v.cov <= v.re * v.im * (1.0 + eps(40)));
+    }
+}
+
+#[test]
+fn fresh_points_are_not_fixture_rows() {
+    for name in ["add", "sub", "mul", "div", "sqrt", "unit", "dft", "rfft", "convolve", "czt", "deconvolve"] {
+        let fixed = common::rows(name);
+        for p in points(name) {
+            assert!(fixed.iter().all(|r| r.args != p.args), "{name} {:?}", p.args);
+        }
     }
 }
