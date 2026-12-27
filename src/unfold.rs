@@ -105,6 +105,8 @@ fn cdiv(a: ComplexDouble, b: ComplexDouble) -> ComplexDouble {
 /// Tells how long the `scratch` buffer must be for [`deconvolve`] or [`deconvolve_u`], for `n`
 /// samples.
 ///
+/// The crate has no `f32` form and computes in [`DoubleDouble`].
+///
 /// # How it fits
 ///
 /// Call it before [`deconvolve`] or [`deconvolve_u`]. [`fft_scratch_len`] is its building block.
@@ -189,6 +191,8 @@ fn core(
 /// `h`, and you get the original list in `out`. It also returns how much the noise in the data
 /// will grow.
 ///
+/// The crate has no `f32` form and computes in [`DoubleDouble`].
+///
 /// It finds `x` with `x[i]` such that `y[k] = sum over i of h[(k - i) mod n] * x[i]`. The three
 /// slices have the same length `n`, and `scratch` has at least `deconvolve_scratch_len(n)` items.
 /// The function returns the largest over the smallest spectral size of `h`. The error of `out` is
@@ -250,6 +254,8 @@ pub fn deconvolve(
 
 /// The same as [`deconvolve`], and it also gives the uncertainty of each output. Use it when the
 /// smeared data are measurements.
+///
+/// The crate has no `f32` form and computes in [`DoubleDouble`].
 ///
 /// `std_dev` has one standard uncertainty for each sample of `y`, or one for all samples. Each
 /// value is finite and not negative. The errors of the samples are independent, and `h` has no

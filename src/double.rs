@@ -61,6 +61,8 @@ impl DoubleDouble {
     /// Builds the number `hi + lo` from any two `f64` values. Use it when you have the two parts
     /// from another source.
     ///
+    /// The crate has no `f32` form and computes in [`DoubleDouble`].
+    ///
     /// # How it fits
     ///
     /// [`DoubleDouble::hi`] and [`DoubleDouble::lo`] read the parts back. The sum is exact: it is
@@ -88,6 +90,8 @@ impl DoubleDouble {
     /// The part with the larger size: the `f64` nearest to the number. Use it to print a number or
     /// to compare it with an `f64`.
     ///
+    /// The crate has no `f32` form and computes in [`DoubleDouble`].
+    ///
     /// # How it fits
     ///
     /// [`DoubleDouble::lo`] is the other part. [`DoubleDouble::new`] builds a number from two parts.
@@ -103,6 +107,8 @@ impl DoubleDouble {
 
     /// The rest: the digits that the `f64` [`DoubleDouble::hi`] cannot hold.
     ///
+    /// The crate has no `f32` form and computes in [`DoubleDouble`].
+    ///
     /// # How it fits
     ///
     /// The number is `hi + lo`. [`DoubleDouble::new`] builds a number from two parts.
@@ -117,6 +123,8 @@ impl DoubleDouble {
     }
 
     /// True when both parts are finite. Use it to find an overflow in a result.
+    ///
+    /// The crate has no `f32` form and computes in [`DoubleDouble`].
     ///
     /// # How it fits
     ///

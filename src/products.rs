@@ -112,6 +112,8 @@ fn core_scratch(len: usize, function: &'static str) -> Result<usize, Error> {
 /// Tells how long the `scratch` buffer must be for [`convolve`] or [`convolve_u`], for lists of
 /// `n` and `m` samples.
 ///
+/// The crate has no `f32` form and computes in [`DoubleDouble`].
+///
 /// # How it fits
 ///
 /// Call it before [`convolve`] or [`convolve_u`]. [`fft_scratch_len`] is the same idea for the
@@ -147,6 +149,8 @@ pub fn convolve_scratch_len(n: usize, m: usize) -> Result<usize, Error> {
 
 /// Tells how long the `scratch` buffer must be for [`czt`] or [`czt_u`], for `n` samples and
 /// `count` outputs.
+///
+/// The crate has no `f32` form and computes in [`DoubleDouble`].
 ///
 /// # How it fits
 ///
@@ -285,6 +289,8 @@ fn conv_core(
 /// [convolution](https://en.wikipedia.org/wiki/Convolution) of `a` and `b` into `out`. Use it to
 /// apply a filter to a signal or to multiply two polynomials.
 ///
+/// The crate has no `f32` form and computes in [`DoubleDouble`].
+///
 /// `out` has `a.len() + b.len() - 1` items and `scratch` has at least
 /// `convolve_scratch_len(a.len(), b.len())` items. The error is below `2^-100` of the product of
 /// the sums of the sizes of `a` and `b`.
@@ -341,6 +347,8 @@ pub fn convolve(
 }
 
 /// The same as [`convolve`], and it also gives the uncertainty of each output.
+///
+/// The crate has no `f32` form and computes in [`DoubleDouble`].
 ///
 /// `std_dev_a` and `std_dev_b` hold one standard uncertainty for each sample, or one for all
 /// samples. Each value is finite and not negative. The errors of the samples are independent.
@@ -536,6 +544,8 @@ fn check_complex(x: &[ComplexDouble]) -> Result<(), Error> {
 /// [chirp Z-transform](https://en.wikipedia.org/wiki/Chirp_Z-transform):
 /// `out[k] = sum_j x[j] e^(-2 pi i j (start + k step))`.
 ///
+/// The crate has no `f32` form and computes in [`DoubleDouble`].
+///
 /// `start` and `step` are in cycles per sample. `out` has the number of outputs wanted, one.
 /// `scratch` has at least `czt_scratch_len(x.len(), out.len())` items. With `start` 0 and `step`
 /// equal to `1 / n`, the result is the forward Fourier transform. The error is about `2^-95` of
@@ -589,6 +599,8 @@ pub fn czt(
 }
 
 /// The same as [`czt`], and it also gives the uncertainty of each output.
+///
+/// The crate has no `f32` form and computes in [`DoubleDouble`].
 ///
 /// `std_dev` has one item `[re, im]` for each sample, or one item for all. Each value is finite
 /// and not negative. The errors of the samples are independent. `variance` has the length of

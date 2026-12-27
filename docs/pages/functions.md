@@ -6,6 +6,8 @@
 
 This library computes [Fourier transforms](https://en.wikipedia.org/wiki/Fourier_transform), [convolutions](https://en.wikipedia.org/wiki/Convolution) and [deconvolutions](https://en.wikipedia.org/wiki/Deconvolution) with about 32 decimal digits, twice as many as an ordinary `f64` gives. Use it when `f64` loses all the digits of your answer.
 
+The crate has no `f32` form and computes in `DoubleDouble`.
+
 **What you can do with it:**
 
 - Add, subtract, multiply, divide and take the square root of numbers with about 32 digits ([`DoubleDouble`](#doubledouble), [`sqrt`](#sqrt)).

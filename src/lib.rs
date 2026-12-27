@@ -1,5 +1,7 @@
 //! Fourier transform, convolution, chirp z-transform and deconvolution with about 32 decimal digits, in pairs of f64 numbers, for work where f64 loses all digits. With uncertainties. `no_std`, no allocation, bit-identical on every platform through libm.
 //!
+//! The crate has no `f32` form and computes in [`DoubleDouble`].
+//!
 //! The seed has type `DoubleDouble` with `+`, `-`, `*` and `/`. `PLAN.md` lists the functions that follow.
 //!
 //! # How it fits
