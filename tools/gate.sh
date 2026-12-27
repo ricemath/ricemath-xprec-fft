@@ -60,6 +60,8 @@ if have node && have tsc && rustup target list --installed 2>/dev/null | grep -q
   WASM=target/wasm32-unknown-unknown/release/ricemath_xprec_fft_wasm.wasm
   cp "$WASM" wasm/js/xprec_fft.wasm
   cp LICENSE-MIT LICENSE-APACHE NOTICE wasm/js/
+  for f in LICENSE-MIT LICENSE-APACHE NOTICE; do cmp "$f" "wasm/js/$f"; done
+  grep -q 'NOTICE' .github/workflows/c-release.yml
   tsc -p wasm/js/tsconfig.json
   tsc -p wasm/js/tsconfig.types.json
   CARGO_VERSION=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)
