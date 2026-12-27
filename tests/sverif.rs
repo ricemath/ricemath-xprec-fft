@@ -830,8 +830,9 @@ fn check_fft_round_trips(lengths: impl Iterator<Item = usize>) {
     for n in lengths {
         let x = samples(n);
         let out = transform(&transform(&x, Direction::Forward), Direction::Inverse);
+        let tolerance = signal_size(&x) * eps(95);
         for (a, b) in x.iter().zip(out) {
-            close_complex(*a, b, signal_size(&x) * eps(95));
+            close_complex(*a, b, tolerance);
         }
     }
     assert!(started.elapsed().as_secs_f64() < 5.0);
@@ -1522,6 +1523,63 @@ fn round_trip_error_growth_measurement() {
 #[cfg(test)]
 fn signal_size(x: &[ComplexDouble]) -> f64 {
     x.iter().map(|z| z.re.hi().hypot(z.im.hi())).sum()
+}
+
+#[test]
+fn document_audit_records_each_command_and_output() {
+    let Some(report) = document_audit_report() else {
+        return;
+    };
+    for group in [6, 7] {
+        for number in 1..=9 {
+            let heading = format!("### D{group}.{number}\n");
+            let section = report
+                .split_once(&heading)
+                .unwrap_or_else(|| panic!("missing audit section {heading}"))
+                .1
+                .split("\n### ")
+                .next()
+                .unwrap();
+            assert!(section.contains("Command: `"), "{heading}: no command");
+            assert!(section.contains("Output: "), "{heading}: no output");
+        }
+    }
+}
+
+#[test]
+fn document_audit_outcomes_have_findings_or_skip_reasons() {
+    let Some(report) = document_audit_report() else {
+        return;
+    };
+    for group in [6, 7] {
+        for number in 1..=9 {
+            let prefix = format!("| D{group}.{number} | ");
+            let row = report
+                .lines()
+                .find_map(|line| line.strip_prefix(&prefix))
+                .unwrap();
+            let (result, evidence) = row.split_once(" | ").unwrap();
+            assert_ne!(evidence.trim_matches([' ', '|']), "");
+            match result {
+                "yes" => assert!(evidence.contains(&format!("D{group}.{number}"))),
+                "no" => assert!(evidence.contains("Finding F")),
+                "SKIPPED" => assert!(evidence.contains("Reason:")),
+                _ => panic!("invalid audit result: {result}"),
+            }
+        }
+    }
+}
+
+// The published crate omits repository audit documents.
+#[cfg(test)]
+fn document_audit_report() -> Option<String> {
+    // Cargo runs tests at the package root. A cached binary can retain an old
+    // compile-time manifest path after a temporary extraction is removed.
+    let root = std::env::current_dir().unwrap();
+    if root.join("Cargo.toml.orig").is_file() {
+        return None;
+    }
+    Some(std::fs::read_to_string(root.join("docs/sverif/report.md")).unwrap())
 }
 
 /// C probe for D5.3 to D5.5: error codes, null pointers and the detail struct.
