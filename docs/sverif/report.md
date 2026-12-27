@@ -138,7 +138,7 @@ Base: b759fa3ba6a8ad859391694c9ed646274211ea02. Recheck 1 base: 2975863a162006e4
 | D7.6 | yes | all 40 validation references found; D7.6 command audit below. |
 | D7.7 | no | Finding F16; D7.7 command audit below. |
 | D7.8 | no | Finding F17; D7.8 command audit below. |
-| D7.9 | SKIPPED | Reason: final gate run pending; D7.9 command audit below. |
+| D7.9 | yes | D7.9 command audit below; exit 0, last line GATE GREEN. The Ada assertion caveat remains. |
 
 ## Findings
 
@@ -470,6 +470,20 @@ Output: the file says “Prints the Rust results as hexadecimal bit patterns”.
 
 Command: `tools/gate.sh` with writable temporary cache, runtime and temporary directories. C# build-server reuse and shared compilation are disabled.
 
-Output: pending the final gate run.
+Output: exit 0; last line `GATE GREEN`.
 
-Result: SKIPPED until the gate finishes. The final status will replace this text.
+The Ada AUnit output also reports:
+
+```text
+FAIL Docs : Every function
+    operators section
+    at test_docs.adb:134
+Total Tests Run:   18
+Successful Tests:  17
+Failed Assertions: 1
+Unexpected Errors: 0
+```
+
+Result: yes for the literal gate requirement. This is not a claim that every test passed. The prior Ada documentation caveat was reproduced. The XLL harness printed Wine socket-path diagnostics but finished with `198 checks, 0 failures`. The optional Python build-frontend test was skipped because the frontend is absent. No gate control was changed.
+
+Audit validation: `cargo test --offline --test sverif` passed all 42 tests, with 0 failed and 0 ignored. The gate ran these tests in the checkout and in no_std mode. Each new report check completes in less than one second. The extracted-package run passed 89 tests; its two report checks return early because the package omits the repository audit document. Fixture hashes still match. Findings F9 through F17 and the partial D6.8 skip remain visible. The report grade remains B.
