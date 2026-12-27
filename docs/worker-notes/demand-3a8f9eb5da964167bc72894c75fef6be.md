@@ -1,2 +1,3 @@
 - Plan: fix gate failure (python/LICENSE-MIT missing) by copying NOTICE/LICENSE files into python/ at the copy points; add third_party_notices.py if absent; keep gate green.
 - 2026-12-27T06:08:28Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: docs/worker-notes/demand-3a8f9eb5da964167bc72894c75fef6be.md, tools/gate.sh.
+- gate fix: cp root LICENSE/NOTICE into python/ before cmp (was missing). notices --check passes. running gate.
