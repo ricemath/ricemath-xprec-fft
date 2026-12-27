@@ -25,6 +25,11 @@ permissions:
   contents: read
 
 env:
+  # Every job below runs all tests of the C package (every file of capi/tests/*.rs) with
+  # `cargo test -p "$C_LIBRARY_PACKAGE"` and no --test filter, so a new test file runs by itself.
+  # A test file that a system cannot run is listed in a comment line of this form:
+  #   # capi-test-exception: <file name under capi/tests> | <reason>
+  # The check in tests/capi_test_jobs.rs fails when a test file is in no job and in no such line.
   # Apply LF checkout rules before checkout, without writing repository settings.
   # The attributes file is optional in callers; LF checkout still applies without it.
   GIT_CONFIG_COUNT: '3'
