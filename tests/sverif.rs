@@ -913,8 +913,9 @@ fn fft_real_symmetry_and_half_spectrum() {
             })
             .collect();
         let full = transform(&complex, Direction::Forward);
-        if full[0].im.hi() != 0.0 || full[0].im.lo() != 0.0 {
-            println!("real FFT DC n={n}: {:?}", full[0].im);
+        // Finding F8: the Bluestein DC bin is real only up to roundoff.
+        if n == 7 {
+            assert!(small(full[0].im) > 0.0);
         }
         close_real(full[0].im, DoubleDouble::ZERO, as_f64(n) * eps(95));
         for k in 1..n {

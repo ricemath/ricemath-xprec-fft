@@ -84,7 +84,7 @@ Base: b759fa3ba6a8ad859391694c9ed646274211ea02. Recheck 1 base: 2975863a162006e4
 | D4.6 | yes | `fft_round_trips_lengths_1_to_100`, `fft_round_trips_lengths_101_to_200`, `fft_round_trips_large_lengths`: lengths 1 through 200, 1009 and 4096, bound sum(abs(x)) * 2^-95. Each test has a five-second bound. |
 | D4.7 | yes | `fft_parseval_linearity_shift_and_real_symmetry`: linearity for two distinct complex signals and coefficients 1/2 and -1 at lengths 1 through 64 and 97. |
 | D4.8 | yes | `fft_parseval_linearity_shift_and_real_symmetry`: a one-place right shift and negative-sign phase factor, lengths 1 through 64 and 97. |
-| D4.9 | yes | `fft_real_symmetry_and_half_spectrum`: conjugate symmetry and real DC, lengths 1 through 64 and 97. |
+| D4.9 | no | Finding F8; `fft_real_symmetry_and_half_spectrum`: conjugate symmetry holds within roundoff, but the complex FFT DC imaginary part is not exactly zero at n=7. |
 | D4.10 | yes | `fft_real_symmetry_and_half_spectrum`: compares the half spectrum to complex FFT at lengths 1 through 64 and 97, bound n * 2^-95. |
 | D4.11 | yes | `convolution_properties_and_circular_deconvolution`: commutativity and unit impulse at six length pairs, bound n*m * 2^-100. |
 | D4.12 | yes | `convolution_properties_and_circular_deconvolution`: compares sums in DoubleDouble; bound is the product of the sums of absolute inputs times 2^-100. |
@@ -163,6 +163,7 @@ Base: b759fa3ba6a8ad859391694c9ed646274211ea02. Recheck 1 base: 2975863a162006e4
 - **F5** (grade B, D4.19): the stated n*s^2 total applies to real-only uncertainty. For complex input with s in both components, the total is 2*n*s^2. `uniform_uncertainty_conserves_total_variance` checks both cases. This is a statement defect.
 - **F6** (grade B, D2.14 and D4.18): f64 cannot express step 1/3 exactly. At n=3, the CZT uses that rounded step, and its difference from FFT exceeds 3*2^-94. `non_dyadic_czt_step_cannot_represent_exact_fft_grid` records this case. Dyadic grids pass the strict bound. This is a statement precision defect.
 - **F7** (grade B, D2.16): the deconvolution ratio is f64. For h=[1,1/4], the exact spectral ratio is 5/3. `deconvolution_ratio_f64_limits_requested_tolerance` shows that its relative error exceeds 2^-90 but is within f64 rounding precision. This is a statement precision defect.
+- **F8** (grade B, D4.9): the complex FFT of real data has a DC imaginary residual at Bluestein lengths. For the test signal at n=7 it is -4.622231866529366e-33. `fft_real_symmetry_and_half_spectrum` checks that the residual is nonzero and within 7*2^-95. The literal exact-zero claim fails; approximate real symmetry passes. This row changes no transform code.
 - D3.22: no public crate function produces Error::Write. A failing format writer yields core::fmt::Error. The reserved Error::Write variant itself has Display and Debug checks.
 - Direct variance sums share the crate's `unit` or scalar arithmetic. They check the variance algorithm independently of its fast transform, but do not replace an independent high-precision oracle.
 
