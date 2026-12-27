@@ -1511,7 +1511,9 @@ fn signal_size(x: &[ComplexDouble]) -> f64 {
 
 #[test]
 fn document_audit_records_each_command_and_output() {
-    let report = include_str!("../docs/sverif/report.md");
+    let Some(report) = document_audit_report() else {
+        return;
+    };
     for group in [6, 7] {
         for number in 1..=9 {
             let heading = format!("### D{group}.{number}\n");
@@ -1530,7 +1532,9 @@ fn document_audit_records_each_command_and_output() {
 
 #[test]
 fn document_audit_outcomes_have_findings_or_skip_reasons() {
-    let report = include_str!("../docs/sverif/report.md");
+    let Some(report) = document_audit_report() else {
+        return;
+    };
     for group in [6, 7] {
         for number in 1..=9 {
             let prefix = format!("| D{group}.{number} | ");
@@ -1548,4 +1552,14 @@ fn document_audit_outcomes_have_findings_or_skip_reasons() {
             }
         }
     }
+}
+
+// The published crate omits repository audit documents.
+#[cfg(test)]
+fn document_audit_report() -> Option<String> {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    if root.join("Cargo.toml.orig").is_file() {
+        return None;
+    }
+    Some(std::fs::read_to_string(root.join("docs/sverif/report.md")).unwrap())
 }

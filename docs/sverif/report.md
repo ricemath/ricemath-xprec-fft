@@ -236,6 +236,7 @@ Audit base: 3815fc75def741b699d37e061d55d45765d1910e.
 Commands run offline from the repository root. Outputs are excerpts unless stated otherwise.
 A passing test does not close a documentation or coverage defect.
 No ignored test was enabled. No fixture was changed.
+The two report checks read the repository document at runtime. They return early in the extracted crate package, which omits docs/. They run in full in the checkout tests.
 Earlier rechecks are historical. This section replaces their D6/D7 outcomes.
 F2 is closed for the audits completed here. D6.8 remains partly SKIPPED.
 
