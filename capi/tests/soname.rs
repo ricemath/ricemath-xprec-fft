@@ -1,13 +1,14 @@
 //! On Linux the shared library has the SONAME lib<name>.so, and a program linked with its full path needs only the short name.
+#![cfg(target_os = "linux")]
 
-#[cfg(all(test, target_os = "linux"))]
+#[cfg(test)]
 use std::path::PathBuf;
-#[cfg(all(test, target_os = "linux"))]
+#[cfg(test)]
 use std::process::Command;
 
 // Asks cargo where it puts the cdylib: `cargo test` does not build it, and the
 // target folder can be set outside the package.
-#[cfg(all(test, target_os = "linux"))]
+#[cfg(test)]
 fn shared_library() -> PathBuf {
     let out = Command::new(env!("CARGO"))
         .args([
@@ -32,7 +33,7 @@ fn shared_library() -> PathBuf {
     PathBuf::from(&line[start..end])
 }
 
-#[cfg(all(test, target_os = "linux"))]
+#[cfg(test)]
 fn readelf_dynamic(path: &std::path::Path) -> String {
     let out = Command::new("readelf")
         .arg("-d")
@@ -44,7 +45,7 @@ fn readelf_dynamic(path: &std::path::Path) -> String {
 }
 
 #[test]
-#[cfg(target_os = "linux")]
+
 fn soname_is_the_short_name() {
     let lib = shared_library();
     assert!(lib.exists(), "missing {}", lib.display());
@@ -56,7 +57,7 @@ fn soname_is_the_short_name() {
 }
 
 #[test]
-#[cfg(target_os = "linux")]
+
 fn program_linked_by_full_path_needs_short_name() {
     let lib = shared_library();
     let dir = std::env::temp_dir().join(format!("soname-test-{}", std::process::id()));
