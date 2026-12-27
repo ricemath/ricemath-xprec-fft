@@ -8,6 +8,7 @@ cd "$root"
 
 cargo build --locked --release --target wasm32-unknown-unknown -p ricemath-xprec-fft-wasm
 cp target/wasm32-unknown-unknown/release/ricemath_xprec_fft_wasm.wasm wasm/js/xprec_fft.wasm
+cp LICENSE-MIT LICENSE-APACHE NOTICE wasm/js/
 
 # The package version must equal the version of Cargo.toml.
 cargo_version="$(grep -m1 '^version = ' Cargo.toml | cut -d'"' -f2)"

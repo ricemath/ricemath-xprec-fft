@@ -99,7 +99,7 @@ jobs:
       - name: Licence files for the wheel and replay results
         shell: bash
         run: |
-          cp LICENSE-MIT LICENSE-APACHE python/
+          cp LICENSE-MIT LICENSE-APACHE NOTICE python/
           cargo run --release --locked -j 2 -p "$REPLAY_PACKAGE" --example "$REPLAY_EXAMPLE" > fixture_results.tsv
       - name: Build the wheel
         uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
@@ -148,7 +148,7 @@ jobs:
       - name: Licence files and replay results
         shell: bash
         run: |
-          cp LICENSE-MIT LICENSE-APACHE python/
+          cp LICENSE-MIT LICENSE-APACHE NOTICE python/
           cargo run --release --locked -j 2 -p "$REPLAY_PACKAGE" --example "$REPLAY_EXAMPLE" > fixture_results.tsv
       - name: Build the wheel
         uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
@@ -199,7 +199,7 @@ jobs:
       - name: Licence files and replay results (native machine)
         shell: bash
         run: |
-          cp LICENSE-MIT LICENSE-APACHE python/
+          cp LICENSE-MIT LICENSE-APACHE NOTICE python/
           cargo run --release --locked -j 2 -p "$REPLAY_PACKAGE" --example "$REPLAY_EXAMPLE" > fixture_results.tsv
       - name: Cross build the wheel
         uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
@@ -292,7 +292,7 @@ jobs:
       - name: Build the wheel and set the platform tag
         shell: bash
         run: |
-          cp LICENSE-MIT LICENSE-APACHE python/ 2>/dev/null || true
+          cp LICENSE-MIT LICENSE-APACHE NOTICE python/ 2>/dev/null || true
           python -m pip install build wheel
           python -m build --wheel --outdir raw-wheels python
           mkdir -p wheelhouse
