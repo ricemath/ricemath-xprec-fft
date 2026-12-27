@@ -75,7 +75,7 @@ Base: b759fa3ba6a8ad859391694c9ed646274211ea02. Recheck 1 base: 2975863a162006e4
 | D3.25 | yes | real_transform_edges |
 | D3.26 | yes | real_transform_edges |
 | D3.27 | yes | error_calls_leave_out_unchanged |
-| D3.28 | yes | `listed_edge_inputs_do_not_panic_in_debug`: reruns the unit, scalar, transform, scratch, uncertainty and formatting edge probes in the debug test build. This checks the listed probes; it is not a proof for all inputs. The ignored F4 probe stays ignored. |
+| D3.28 | yes | `listed_edge_inputs_do_not_panic_in_debug`: reruns the unit, scalar, transform, scratch, uncertainty and formatting edge probes in the debug test build. This checks the listed probes; it is not a proof for all inputs. The F4 probe was enabled by the FFT overflow fix below. |
 | D4.1 | yes | unit_circle_property_for_2000_random_pairs |
 | D4.2 | yes | unit_symmetry_closure_and_root_sum |
 | D4.3 | yes | unit_symmetry_closure_and_root_sum |
@@ -155,8 +155,9 @@ Base: b759fa3ba6a8ad859391694c9ed646274211ea02. Recheck 1 base: 2975863a162006e4
 - `cargo test --offline --test sverif`: 18 passed, 0 failed, 1 ignored (F4).
 - `python3 -I -c 'import mpmath'` works (mpmath 1.3.0); no fresh oracle run was needed for the closed findings.
 
-<<<<<<< HEAD
 ## Recheck 2 (crate-only checks)
+
+These results precede the FFT overflow fix below.
 
 - `cargo test --offline --test sverif`: 39 passed, 0 failed, 1 ignored (F4). No ignored test was enabled.
 - The gate rerun passed this suite in 4.23 seconds (39 passed, 1 ignored), and in 4.42 seconds in no_std mode.
@@ -182,15 +183,20 @@ Round-trip error growth, from `round_trip_error_growth_measurement`:
 | 4096 | 5.219270149289409e-32 |
 
 These are residuals for the deterministic complex signal in `samples`. They are measurements, not a growth pass limit. They do not measure forward error against an oracle.
-=======
+
 ## FFT overflow fix (finding F4)
+
+The following counts describe the fix before it was combined with Recheck 2.
 
 - **F4** closed (D3.16). `fft` computes into its existing scratch buffer. It checks that both parts of each result are finite after inverse scaling. A non-finite result gives `Error::Overflow` named `fft`. An error leaves `out` unchanged.
 - `fft_overflow_never_gives_ok_with_nan` is enabled. It checks inputs at 1e308 in both parts. It covers both directions and lengths 1, 2, 3, 4, 5, 7, 8, 9, 10 and 11. On overflow, it also checks that `out` is unchanged.
 - `cargo test --offline --test sverif`: 19 passed, 0 failed, 0 ignored.
 - `cargo test --offline`: all enabled Rust tests and doc tests passed.
 - `tools/gate.sh`: exit 0; last line `GATE GREEN`. The run used a writable temporary cache and runtime directory. C# shared compilation and build-server reuse were disabled. The gate also printed one Ada documentation assertion failure: `Docs : Every function`, `operators section`, at `ada/tests/test_docs.adb:134`. It did not fail the gate.
->>>>>>> origin/dev-001
+
+## Combined recheck
+
+- `cargo test --offline --test sverif`: 40 passed, 0 failed, 0 ignored. This run includes the Recheck 2 tests and the enabled F4 test.
 
 ## Tools that were missing
 
