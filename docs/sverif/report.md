@@ -237,6 +237,8 @@ Commands run offline from the repository root. Outputs are excerpts unless state
 A passing test does not close a documentation or coverage defect.
 No ignored test was enabled. No fixture was changed.
 The two report checks read the repository document at runtime. They return early in the extracted crate package, which omits docs/. They run in full in the checkout tests.
+They use the runtime package root. The compile-time manifest path can refer to
+an old temporary extraction when the package test reuses a cached binary.
 Earlier rechecks are historical. This section replaces their D6/D7 outcomes.
 F2 is closed for the audits completed here. D6.8 remains partly SKIPPED.
 

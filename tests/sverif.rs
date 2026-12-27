@@ -1557,7 +1557,9 @@ fn document_audit_outcomes_have_findings_or_skip_reasons() {
 // The published crate omits repository audit documents.
 #[cfg(test)]
 fn document_audit_report() -> Option<String> {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    // Cargo runs tests at the package root. A cached binary can retain an old
+    // compile-time manifest path after a temporary extraction is removed.
+    let root = std::env::current_dir().unwrap();
     if root.join("Cargo.toml.orig").is_file() {
         return None;
     }
