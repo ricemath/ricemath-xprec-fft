@@ -1577,7 +1577,13 @@ fn c_probe_codes_null_pointers_and_detail() {
     let root = env!("CARGO_MANIFEST_DIR");
     let target = format!("{root}/target/sverif-c-probe");
     let build = Command::new(env!("CARGO"))
-        .args(["build", "--offline", "--release", "-p", "ricemath-xprec-fft-capi"])
+        .args([
+            "build",
+            "--offline",
+            "--release",
+            "-p",
+            "ricemath-xprec-fft-capi",
+        ])
         .args(["--target-dir", &target])
         .current_dir(root)
         .status()
@@ -1628,7 +1634,13 @@ fn node_probe_wasm_error_kinds() {
     let root = env!("CARGO_MANIFEST_DIR");
     let target = format!("{root}/target/sverif-wasm-probe");
     let build = Command::new(env!("CARGO"))
-        .args(["build", "--offline", "--release", "--target", "wasm32-unknown-unknown"])
+        .args([
+            "build",
+            "--offline",
+            "--release",
+            "--target",
+            "wasm32-unknown-unknown",
+        ])
         .args(["-p", "ricemath-xprec-fft-wasm", "--target-dir", &target])
         .current_dir(root)
         .status()
@@ -1639,13 +1651,22 @@ fn node_probe_wasm_error_kinds() {
     let started = std::time::Instant::now();
     let run = Command::new("node")
         .arg(&script)
-        .arg(format!("{target}/wasm32-unknown-unknown/release/ricemath_xprec_fft_wasm.wasm"))
+        .arg(format!(
+            "{target}/wasm32-unknown-unknown/release/ricemath_xprec_fft_wasm.wasm"
+        ))
         .arg(format!("file://{root}/wasm/js/index.js"))
         .output()
         .expect("node runs");
     let text = String::from_utf8_lossy(&run.stdout);
-    assert!(run.status.success(), "{text} {}", String::from_utf8_lossy(&run.stderr));
-    assert!(text.contains("\"invalid_input\":\"invalid_input\""), "{text}");
+    assert!(
+        run.status.success(),
+        "{text} {}",
+        String::from_utf8_lossy(&run.stderr)
+    );
+    assert!(
+        text.contains("\"invalid_input\":\"invalid_input\""),
+        "{text}"
+    );
     assert!(text.contains("\"overflow\":\"overflow\""), "{text}");
     assert!(text.contains("\"empty_fft\":\"invalid_input\""), "{text}");
     assert!(text.contains("\"nan_fft\":\"invalid_input\""), "{text}");
