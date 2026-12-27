@@ -5,13 +5,25 @@
 Fourier transforms, convolution, chirp transforms and circular deconvolution
 with about 32 decimal digits. The package calls the C library with `ctypes`.
 It needs Python 3.10 or later. It has no Python runtime or build dependency.
-The wheel contains the C library. Nothing is published.
+The wheel contains the C library.
 
 ## Install
 
-From this checkout, build and install a local wheel:
+Install the release from PyPI:
 
 ```sh
+pip install pyrmathxprecfft
+```
+
+The release on PyPI can have fewer functions than this page.
+
+### Build from the source
+
+From a fresh clone of this checkout, build and install a local wheel.
+The first command copies the licence files from the root into `python/`, because git does not hold them there:
+
+```sh
+cp LICENSE-MIT LICENSE-APACHE NOTICE python/
 python3 -m pip wheel --no-deps --no-build-isolation --no-index ./python -w ./target/wheels
 python3 -m pip install --no-deps --no-index --find-links ./target/wheels pyrmathxprecfft
 ```
