@@ -1,3 +1,4 @@
 - Plan: make every job in .github/workflows/release-ci.yml run all capi/tests via cargo test -p LIB_CAPI_PACKAGE, list exceptions with reasons, add a check in tests/ that every capi/tests/*.rs is in a job or the exception list.
 - Files examined: AGENTS.md, PLAN.md, release-ci.yml, capi/tests/, tools/gate.sh
 - Found branch commit 2952c52 already has workflow change + tests/capi_test_jobs.rs. Next: run focused tests in new target dir, python yaml check, then gate.
+- Focused tests pass (4+3). Running gate now.
