@@ -68,6 +68,7 @@ if have node && have tsc && rustup target list --installed 2>/dev/null | grep -q
   grep -q "\"version\": \"$CARGO_VERSION\"" wasm/js/package.json
   cargo run --offline --locked $J -q -p ricemath-xprec-fft-wasm --example reference > target/wasm-reference.txt
   node wasm/js/test/replay.mjs "$WASM" target/wasm-reference.txt .
+  node wasm/js/test/npm_page.mjs .
 fi
 step "third-party notices: NOTICE holds the licence texts of the compiled crates"
 python3 -I tools/third_party_notices.py --check

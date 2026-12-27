@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The npm page example runs as written after `npm install @ricemath/xprec-fft`: it imports the package by name and finds its WebAssembly file inside the package. The gate runs each Node example of the page (`wasm/js/test/npm_page.mjs`).
 - `NOTICE` has the licence text of each crate that a compiled package contains (`tools/third_party_notices.py`, checked by the gate). The wheel, the npm package and the C archive carry `NOTICE`, `LICENSE-MIT` and `LICENSE-APACHE`; the Go and Fortran folders have the same `NOTICE`.
 - `platform-tests.yml`: every platform job runs all tests of the C package (`cargo test -p` with no `--test` filter), so a new file of `capi/tests/` runs on each platform. The emulated job runs the C package tests under cross and QEMU. `tests/capi_test_jobs.rs` fails when a test file is in neither a job nor the exception list, and the exception list is a comment line of the workflow.
 

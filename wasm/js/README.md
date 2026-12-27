@@ -32,7 +32,7 @@ When it is published, `npm install @ricemath/xprec-fft` gives the same files.
 import { readFileSync } from 'node:fs';
 import { init } from '@ricemath/xprec-fft';
 
-const api = await init(readFileSync('xprec_fft.wasm'));
+const api = await init(readFileSync(new URL(import.meta.resolve('@ricemath/xprec-fft/xprec_fft.wasm'))));
 const x = [1, 0, 0, 0, 2, 0, 0, 0, 3, 0, 0, 0, 4, 0, 0, 0]; // 1, 2, 3, 4
 const r = api.fft(x, -1, { stdDev: [0.5, 0.5] });
 console.log(Array.from(r.value.slice(0, 4)).join(' '));
