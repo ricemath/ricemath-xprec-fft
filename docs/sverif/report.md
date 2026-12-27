@@ -197,6 +197,7 @@ The following counts describe the fix before it was combined with Recheck 2.
 ## Combined recheck
 
 - `cargo test --offline --test sverif`: 40 passed, 0 failed, 0 ignored. This run includes the Recheck 2 tests and the enabled F4 test.
+- `tools/gate.sh`: exit 0; last line `GATE GREEN`. The Ada documentation caveat below remains: 17 successful tests and one failed assertion at `test_docs.adb:134` (`operators section`).
 
 ## Tools that were missing
 
