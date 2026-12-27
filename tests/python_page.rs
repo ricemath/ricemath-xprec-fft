@@ -1,4 +1,4 @@
-//! The Python page: it gives the PyPI install line first, has no "not published" sentence,
+//! The Python page: it gives the `PyPI` install line first, has no unpublished-package sentence,
 //! and copies the licence file before the source build needs it.
 
 use std::fs;
@@ -29,7 +29,9 @@ fn page_faults(text: &str) -> Vec<String> {
         match (copy, wheel) {
             (Some(c), Some(w)) if c < w => {}
             _ => {
-                out.push("source build does not copy LICENSE-MIT before the wheel step".to_string())
+                out.push(
+                    "source build does not copy LICENSE-MIT before the wheel step".to_string(),
+                );
             }
         }
     } else {
