@@ -1575,6 +1575,10 @@ int main(void) {
 fn c_probe_codes_null_pointers_and_detail() {
     use std::process::Command;
     let root = env!("CARGO_MANIFEST_DIR");
+    if !std::path::Path::new(&format!("{root}/capi/Cargo.toml")).exists() {
+        // The packaged crate does not hold the bindings, so there is nothing to probe.
+        return;
+    }
     let target = format!("{root}/target/sverif-c-probe");
     let build = Command::new(env!("CARGO"))
         .args([
@@ -1632,6 +1636,10 @@ console.log(JSON.stringify(found));
 fn node_probe_wasm_error_kinds() {
     use std::process::Command;
     let root = env!("CARGO_MANIFEST_DIR");
+    if !std::path::Path::new(&format!("{root}/wasm/js/index.js")).exists() {
+        // The packaged crate does not hold the bindings, so there is nothing to probe.
+        return;
+    }
     let target = format!("{root}/target/sverif-wasm-probe");
     let build = Command::new(env!("CARGO"))
         .args([
