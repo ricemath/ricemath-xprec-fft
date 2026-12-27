@@ -216,4 +216,16 @@ Gate caveat: Ada AUnit reported 17 successful tests and one failed assertion. Th
 `tools/gate.sh` exits 0 and its last line is `GATE GREEN`. Note: the package step of the gate fails when TMPDIR is inside the repository (cargo sees a nested workspace), so the gate ran with a TMPDIR outside the checkout and a run-local XDG_CACHE_HOME.
 
 
-SVERIF: B 2026-12-26 2975863a162006e44a5d8addd753c17b44aa0b69
+
+## Recheck 3
+
+- `cargo test --offline --test sverif`: 40 passed, 0 failed, 0 ignored. No test carries `#[ignore]`, so no ignored test is turned on in this row.
+- **F4** closed (D3.16): `fft_overflow_never_gives_ok_with_nan` is enabled and passes (fix row XPRECFFT-SVERIF-FIX-R2-1-FFT-OVERFLOW-NAN).
+- **F2** (crate-only part) stays closed. The SKIPPED statements are still SKIPPED: each needs a C, Node, Go, Python or document audit that this crate-only row does not have. `python3 -I -c 'import mpmath'` works (mpmath 1.3.0), and mpmath 1.4.1 is in the sverif venv, so the oracle is not the missing tool. The missing part is the binding or audit probe.
+- **F3** stays closed. **F1** stays closed.
+- **F5**, **F6**, **F7**, **F8** stay open (grade B). Their tests pass and record the defect of the statement. The code is not changed in this row.
+- Grade: the lowest grade of the open findings is B.
+
+`tools/gate.sh` was run with a TMPDIR outside the checkout; see the gate result in the final answer of the row.
+
+SVERIF: B 2026-12-26 a970270f4b298d19ffb6615eb3e93abacbbb8f7d
