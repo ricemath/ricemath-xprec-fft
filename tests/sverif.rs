@@ -777,7 +777,7 @@ fn multiplication_underflow_has_measurable_integer_error() {
     let result = DoubleDouble::from(operand(a)) * DoubleDouble::from(operand(b));
     let exact = i128::from(a) * i128::from(b);
     let actual = dyadic_integer(result.hi(), 1104) + dyadic_integer(result.lo(), 1104);
-    assert!(actual != exact);
+    assert_ne!(actual, exact);
     assert!((actual - exact).abs() <= (1_i128 << 30));
     println!(
         "exact integer error {} / {} near 1e-300",
@@ -895,6 +895,15 @@ fn fft_parseval_linearity_shift_and_real_symmetry() {
                 as_f64(n) * eps(95),
             );
         }
+    }
+    assert!(started.elapsed().as_secs_f64() < 5.0);
+}
+
+#[test]
+fn fft_real_symmetry_and_half_spectrum() {
+    let started = std::time::Instant::now();
+    for n in (1..=64).chain([97]) {
+        let x = samples(n);
         let real: Vec<_> = x.iter().map(|z| z.re).collect();
         let complex: Vec<_> = real
             .iter()
@@ -1280,7 +1289,7 @@ fn uniform_uncertainty_conserves_total_variance() {
 fn error_variants_and_failing_format_writer() {
     use core::fmt::Write;
     struct Reject;
-    impl core::fmt::Write for Reject {
+    impl Write for Reject {
         fn write_str(&mut self, _: &str) -> core::fmt::Result {
             Err(core::fmt::Error)
         }
@@ -1295,4 +1304,167 @@ fn error_variants_and_failing_format_writer() {
         assert!(write!(Reject, "{e}").is_err());
         assert!(write!(Reject, "{e:?}").is_err());
     }
+}
+
+#[test]
+fn czt_variances_match_direct_dyadic_frequency_sums() {
+    for n in 1..=20 {
+        let x = samples(n);
+        let sd: Vec<_> = (0..n)
+            .map(|j| [as_f64(j + 1) / 32.0, as_f64(n - j) / 64.0])
+            .collect();
+        let mut out = vec![ZERO; 9];
+        let mut variance = vec![zero_variance(); 9];
+        czt_u(
+            &x,
+            0.125,
+            -0.0625,
+            &sd,
+            &mut out,
+            &mut variance,
+            &mut vec![ZERO; czt_scratch_len(n, 9).unwrap()],
+        )
+        .unwrap();
+        for (k, v) in variance.iter().enumerate() {
+            // start+k*step = (2-k)/16; the forward sign is negative.
+            let mut expected = zero_variance();
+            for (j, s) in sd.iter().enumerate() {
+                let index = (j * ((k + 14) % 16)) % 16;
+                let u = unit(u64::try_from(index).unwrap(), 16).unwrap();
+                let c = u.re.hi();
+                let t = u.im.hi();
+                expected.re += c * c * s[0] * s[0] + t * t * s[1] * s[1];
+                expected.im += t * t * s[0] * s[0] + c * c * s[1] * s[1];
+                expected.cov += c * t * (s[0] * s[0] - s[1] * s[1]);
+            }
+            close_variance(*v, expected);
+        }
+    }
+}
+
+#[test]
+fn convolution_and_deconvolution_variances_match_direct_sums() {
+    for n in 1..=20 {
+        let a: Vec<_> = samples(n).iter().map(|z| z.re).collect();
+        let b = [
+            DoubleDouble::from(0.5),
+            DoubleDouble::from(-0.25),
+            DoubleDouble::ONE,
+        ];
+        let sa: Vec<_> = (0..n).map(|j| as_f64(j + 1) / 32.0).collect();
+        let sb = [0.125, 0.25, 0.0625];
+        let mut out = vec![DoubleDouble::ZERO; n + 2];
+        let mut variance = vec![0.0; n + 2];
+        convolve_u(
+            &a,
+            &b,
+            &sa,
+            &sb,
+            &mut out,
+            &mut variance,
+            &mut vec![ZERO; convolve_scratch_len(n, 3).unwrap()],
+        )
+        .unwrap();
+        let mut expected = vec![0.0; n + 2];
+        for (j, a) in a.iter().enumerate() {
+            for (k, b) in b.iter().enumerate() {
+                expected[j + k] += sa[j] * sa[j] * b.hi() * b.hi()
+                    + a.hi() * a.hi() * sb[k] * sb[k]
+                    + sa[j] * sa[j] * sb[k] * sb[k];
+            }
+        }
+        for (a, b) in variance.iter().zip(expected) {
+            assert!((a - b).abs() <= b.abs().max(1.0) * f64::EPSILON * 8.0);
+        }
+        // h=2 delta gives an exact circular inverse kernel delta/2.
+        let mut h = vec![DoubleDouble::ZERO; n];
+        h[0] = DoubleDouble::from(2.0);
+        out.resize(n, DoubleDouble::ZERO);
+        variance.resize(n, 0.0);
+        deconvolve_u(
+            &a,
+            &h,
+            &sa,
+            &mut out,
+            &mut variance,
+            &mut vec![ZERO; deconvolve_scratch_len(n).unwrap()],
+        )
+        .unwrap();
+        for (v, s) in variance.iter().zip(sa) {
+            assert!((v - s * s / 4.0).abs() <= f64::EPSILON * 8.0);
+        }
+    }
+    // A nontrivial circular kernel: inverse of [2,1] is [2/3,-1/3].
+    let mut out = [DoubleDouble::ZERO; 2];
+    let mut variance = [0.0; 2];
+    let y = [DoubleDouble::ONE; 2];
+    let h = [DoubleDouble::from(2.0), DoubleDouble::ONE];
+    let factor = deconvolve_u(
+        &y,
+        &h,
+        &[0.25, 0.5],
+        &mut out,
+        &mut variance,
+        &mut vec![ZERO; deconvolve_scratch_len(2).unwrap()],
+    )
+    .unwrap();
+    assert_eq!(factor.to_bits(), 3.0_f64.to_bits());
+    for (v, e) in variance.iter().zip([
+        (4.0 / 16.0 + 1.0 / 4.0) / 9.0,
+        (1.0 / 16.0 + 4.0 / 4.0) / 9.0,
+    ]) {
+        assert!((v - e).abs() <= f64::EPSILON);
+    }
+}
+
+#[test]
+fn listed_edge_inputs_do_not_panic_in_debug() {
+    // Each called test asserts outcomes; a panic also fails this debug probe.
+    unit_edges_and_errors();
+    sqrt_and_operator_edges();
+    empty_and_wrong_length_inputs_leave_out_unchanged();
+    non_finite_inputs_are_rejected();
+    scratch_lengths_report_overflow_and_zero();
+    real_transform_edges();
+    deconvolve_errors();
+    every_u_function_rejects_bad_std_dev();
+    czt_zero_count_and_zero_step();
+    error_variants_and_failing_format_writer();
+}
+
+#[test]
+fn non_dyadic_czt_step_cannot_represent_exact_fft_grid() {
+    let x = samples(3);
+    let expected = transform(&x, Direction::Forward);
+    let mut out = [ZERO; 3];
+    czt(
+        &x,
+        0.0,
+        1.0 / 3.0,
+        &mut out,
+        &mut vec![ZERO; czt_scratch_len(3, 3).unwrap()],
+    )
+    .unwrap();
+    let error = small(out[1].re - expected[1].re) + small(out[1].im - expected[1].im);
+    assert!(error > 3.0 * eps(94));
+    assert!(error < 1e-14);
+}
+
+#[test]
+fn deconvolution_ratio_f64_limits_requested_tolerance() {
+    let y = [DoubleDouble::ONE; 2];
+    let h = [DoubleDouble::ONE, DoubleDouble::from(0.25)];
+    let mut out = [DoubleDouble::ZERO; 2];
+    let ratio = deconvolve(
+        &y,
+        &h,
+        &mut out,
+        &mut vec![ZERO; deconvolve_scratch_len(2).unwrap()],
+    )
+    .unwrap();
+    // The two spectral magnitudes are exactly 5/4 and 3/4.
+    let residual =
+        small(DoubleDouble::from(ratio) * DoubleDouble::from(3.0) - DoubleDouble::from(5.0));
+    assert!(residual > 5.0 * eps(90));
+    assert!(residual <= 5.0 * f64::EPSILON);
 }
