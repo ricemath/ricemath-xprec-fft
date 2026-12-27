@@ -238,3 +238,5 @@ SVERIF: B 2026-12-26 a970270f4b298d19ffb6615eb3e93abacbbb8f7d
 - **F8** is closed. D4.9 now allows roundoff in conjugate symmetry and the DC imaginary part, with the tested n*2^-95 bound.
 - The tests and library code are unchanged. Earlier rechecks above retain their results before these corrections.
 - `cargo test --offline --test sverif`: 40 passed, 0 failed, 0 ignored.
+- `TMPDIR=/tmp XDG_CACHE_HOME=/tmp/xprecfft-statement-cache tools/gate.sh`: exit 0; last line `GATE GREEN`.
+- Gate caveat: Ada AUnit again reported 17 successful tests and one failed assertion in `Docs : Every function`, message `operators section`, at `test_docs.adb:134`. This is the same caveat recorded above. The gate still exited 0.
