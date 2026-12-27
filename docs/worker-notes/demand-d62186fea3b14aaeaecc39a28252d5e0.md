@@ -1,0 +1,2 @@
+- start: plan = add capi/build.rs SONAME/install_name, capi/tests SONAME test (readelf), workflow checks, CHANGELOG line. Read repo first.
+- branch already had build.rs, soname test (passes), workflow checks, docs, changelog. Fixed relocated step: x86_64-apple-darwin now runs with -arch x86_64 (was skipped). gate running.
