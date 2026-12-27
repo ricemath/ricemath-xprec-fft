@@ -112,25 +112,39 @@ fn every_capi_test_file_runs_in_each_job_or_is_excepted() -> TestResult {
 fn each_exception_names_a_real_file_and_gives_a_reason() -> TestResult {
     let files = capi_test_files()?;
     for (name, reason) in exceptions(WORKFLOW) {
-        assert!(files.contains(&name), "exception for a missing file: {name}");
+        assert!(
+            files.contains(&name),
+            "exception for a missing file: {name}"
+        );
         assert!(!reason.is_empty(), "exception without a reason: {name}");
     }
     Ok(())
 }
 
+// The workflow as it was before: the native job named each test file, and no emulated C test ran.
+fn old_workflow() -> Result<String, Box<dyn Error>> {
+    if !WORKFLOW.contains(FULL_NATIVE_LINE) {
+        return Err("the full run is missing".into());
+    }
+    let old = WORKFLOW.replace(FULL_NATIVE_LINE, OLD_NATIVE_LINE);
+    if old == WORKFLOW {
+        return Err("the old line was not put back".into());
+    }
+    Ok(old)
+}
+
 #[test]
-fn a_new_file_in_neither_place_is_reported() {
+fn a_new_file_in_neither_place_is_reported() -> TestResult {
+    // On the old workflow a file that no job names is in neither place.
     let files = vec!["new_capi_test.rs".to_string()];
-    assert_eq!(uncovered(WORKFLOW, &files), files);
+    assert_eq!(uncovered(&old_workflow()?, &files), files);
+    Ok(())
 }
 
 #[test]
 fn the_old_native_filter_leaves_coverage_and_package_workflow_out() -> TestResult {
     let files = capi_test_files()?;
-    assert!(WORKFLOW.contains(FULL_NATIVE_LINE), "the full run is missing");
-    let old = WORKFLOW.replace(FULL_NATIVE_LINE, OLD_NATIVE_LINE);
-    assert_ne!(old, WORKFLOW, "the old line was not put back");
-    let missing = uncovered(&old, &files);
+    let missing = uncovered(&old_workflow()?, &files);
     assert!(missing.contains(&"coverage.rs".to_string()), "{missing:?}");
     assert!(
         missing.contains(&"package_workflow.rs".to_string()),

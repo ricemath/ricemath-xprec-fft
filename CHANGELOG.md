@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `platform-tests.yml`: every platform job runs all tests of the C package (`cargo test -p` with no `--test` filter), so a new file of `capi/tests/` runs on each platform. The emulated job runs the C package tests under cross and QEMU. `tests/capi_test_jobs.rs` fails when a test file is in neither a job nor the exception list, and the exception list is a comment line of the workflow.
+
 ## 0.1.0 - 2026-12-24
 
 - User pages: each page has the language line and the footer; `tools/check_pages.py` checks them in the gate. README.md has Install, Quick start, Functions and Release notes. `docs/pages/under-construction.md` lists the languages with no package yet.
