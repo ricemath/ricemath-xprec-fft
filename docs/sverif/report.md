@@ -81,7 +81,7 @@ Base: b759fa3ba6a8ad859391694c9ed646274211ea02. Recheck 1 base: 2975863a162006e4
 | D4.3 | yes | unit_symmetry_closure_and_root_sum |
 | D4.4 | yes | unit_symmetry_closure_and_root_sum |
 | D4.5 | yes | `fft_parseval_linearity_shift_and_real_symmetry`: Parseval at lengths 1 through 64 and 97 with relative 2^-93, accumulated in DoubleDouble. |
-| D4.6 | yes | `fft_round_trips_lengths_1_to_100`, `fft_round_trips_lengths_101_to_200`, `fft_round_trips_large_lengths`: lengths 1 through 200, 1009 and 4096, bound sum(abs(x)) * 2^-95. Each test has a five-second bound. |
+| D4.6 | yes | `fft_round_trips_lengths_1_to_100`, `fft_round_trips_lengths_101_to_125`, `_126_to_150`, `_151_to_175`, `_176_to_200`, `fft_round_trips_large_lengths`: lengths 1 through 200, 1009 and 4096, bound sum(abs(x)) * 2^-95. Each test has a five-second bound. |
 | D4.7 | yes | `fft_parseval_linearity_shift_and_real_symmetry`: linearity for two distinct complex signals and coefficients 1/2 and -1 at lengths 1 through 64 and 97. |
 | D4.8 | yes | `fft_parseval_linearity_shift_and_real_symmetry`: a one-place right shift and negative-sign phase factor, lengths 1 through 64 and 97. |
 | D4.9 | no | Finding F8; `fft_real_symmetry_and_half_spectrum`: conjugate symmetry holds within roundoff, but the complex FFT DC imaginary part is not exactly zero at n=7. |
