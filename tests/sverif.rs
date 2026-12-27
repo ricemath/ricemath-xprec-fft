@@ -801,7 +801,7 @@ fn real_round_trips_and_czt_fft_identity() {
         }
     }
     // Powers of two make 1/n exact as an f64 input to czt.
-    for n in (1..=20).map(|j| if j <= 10 { 1 << (j % 7) } else { 1 << (j % 8) }) {
+    for n in [1, 2, 4, 8, 16, 32, 64, 128] {
         let x = samples(n);
         let expected = transform(&x, Direction::Forward);
         let mut out = vec![ZERO; n];
@@ -1467,4 +1467,19 @@ fn deconvolution_ratio_f64_limits_requested_tolerance() {
         small(DoubleDouble::from(ratio) * DoubleDouble::from(3.0) - DoubleDouble::from(5.0));
     assert!(residual > 5.0 * eps(90));
     assert!(residual <= 5.0 * f64::EPSILON);
+}
+
+#[test]
+fn round_trip_error_growth_measurement() {
+    for n in [1, 8, 64, 128, 512, 1009, 4096] {
+        let x = samples(n);
+        let out = transform(&transform(&x, Direction::Forward), Direction::Inverse);
+        let error = x
+            .iter()
+            .zip(out)
+            .map(|(a, b)| small(a.re - b.re).max(small(a.im - b.im)))
+            .fold(0.0, f64::max);
+        assert!(error.is_finite());
+        println!("round trip n={n}: maximum absolute component error={error:e}");
+    }
 }
