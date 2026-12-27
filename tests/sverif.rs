@@ -728,6 +728,9 @@ fn normalized(a: DoubleDouble) {
 // Decode an exact dyadic value in units of 2^-scale. Inputs fit in i128.
 #[cfg(test)]
 fn dyadic_integer(x: f64, scale: i32) -> i128 {
+    if x == 0.0 {
+        return 0;
+    }
     let bits = x.to_bits();
     let exponent = i32::try_from((bits >> 52) & 0x7ff).unwrap();
     let mantissa = i128::from(bits & ((1_u64 << 52) - 1));
@@ -766,16 +769,21 @@ fn new_preserves_exact_dyadic_sum_and_normalizes() {
 
 #[test]
 fn multiplication_underflow_has_measurable_integer_error() {
-    // Exact products are a*b*2^-1050, near 1e-300. Count error in units of 2^-1074.
-    let a = (1_u32 << 26) + 1;
-    let b = (1_u32 << 26) + 3;
-    let result =
-        DoubleDouble::from(f64::from(a) * eps(525)) * DoubleDouble::from(f64::from(b) * eps(525));
-    let exact = i128::from(a) * i128::from(b) * (1_i128 << 24);
-    let actual = dyadic_integer(result.hi(), 1074) + dyadic_integer(result.lo(), 1074);
-    // The exact product needs 53+ bits; subnormal residuals cannot retain all of them.
+    // Integer operands give an exact product in units of 2^-1104, near 1e-300.
+    let a = (1_u64 << 52) + 1_234_567;
+    let b = (1_u64 << 52) + 7_654_321;
+    let operand =
+        |v: u64| (eps(-52) + f64::from(u32::try_from(v - (1_u64 << 52)).unwrap())) * eps(552);
+    let result = DoubleDouble::from(operand(a)) * DoubleDouble::from(operand(b));
+    let exact = i128::from(a) * i128::from(b);
+    let actual = dyadic_integer(result.hi(), 1104) + dyadic_integer(result.lo(), 1104);
     assert!(actual != exact);
-    assert!((actual - exact).abs() <= (1_i128 << 24));
+    assert!((actual - exact).abs() <= (1_i128 << 30));
+    println!(
+        "exact integer error {} / {} near 1e-300",
+        (actual - exact).abs(),
+        exact
+    );
 }
 
 #[test]
@@ -806,10 +814,10 @@ fn real_round_trips_and_czt_fft_identity() {
     assert!(started.elapsed().as_secs_f64() < 5.0);
 }
 
-#[test]
-fn fft_round_trip_full_length_range() {
+#[cfg(test)]
+fn check_fft_round_trips(lengths: impl Iterator<Item = usize>) {
     let started = std::time::Instant::now();
-    for n in (1..=200).chain([1009, 4096]) {
+    for n in lengths {
         let x = samples(n);
         let out = transform(&transform(&x, Direction::Forward), Direction::Inverse);
         for (a, b) in x.iter().zip(out) {
@@ -817,6 +825,21 @@ fn fft_round_trip_full_length_range() {
         }
     }
     assert!(started.elapsed().as_secs_f64() < 5.0);
+}
+
+#[test]
+fn fft_round_trips_lengths_1_to_100() {
+    check_fft_round_trips(1..=100);
+}
+
+#[test]
+fn fft_round_trips_lengths_101_to_200() {
+    check_fft_round_trips(101..=200);
+}
+
+#[test]
+fn fft_round_trips_large_lengths() {
+    check_fft_round_trips([1009, 4096].into_iter());
 }
 
 #[test]
@@ -1036,5 +1059,240 @@ fn arithmetic_properties_and_sorted_square_roots() {
         assert!(root.hi() >= previous.hi());
         close_real(root * root, x, small(x) * eps(101));
         previous = root;
+    }
+}
+
+#[cfg(test)]
+fn zero_variance() -> ComplexVariance {
+    ComplexVariance {
+        re: 0.0,
+        im: 0.0,
+        cov: 0.0,
+    }
+}
+
+#[test]
+fn all_uncertain_values_match_bits_and_zero_variances() {
+    let started = std::time::Instant::now();
+    for n in 1..=30 {
+        let x = samples(n);
+        let real: Vec<_> = x.iter().map(|z| z.re).collect();
+        let mut out = vec![ZERO; n];
+        let mut variance = vec![zero_variance(); n];
+        let mut scratch = vec![ZERO; fft_scratch_len(n).unwrap()];
+        for direction in [Direction::Forward, Direction::Inverse] {
+            fft_u(
+                &x,
+                direction,
+                &[[0.0; 2]],
+                &mut out,
+                &mut variance,
+                &mut scratch,
+            )
+            .unwrap();
+            check_uncertain_complex(&out, &transform(&x, direction), &variance);
+        }
+        let mut half = vec![ZERO; n / 2 + 1];
+        let mut half_expected = half.clone();
+        let mut half_var = vec![zero_variance(); half.len()];
+        rfft_u(&real, &[[0.0; 2]], &mut half, &mut half_var, &mut scratch).unwrap();
+        rfft(&real, &mut half_expected, &mut scratch).unwrap();
+        check_uncertain_complex(&half, &half_expected, &half_var);
+        let mut scratch = vec![ZERO; czt_scratch_len(n, n).unwrap()];
+        czt_u(
+            &x,
+            0.125,
+            -0.03125,
+            &[[0.0; 2]],
+            &mut out,
+            &mut variance,
+            &mut scratch,
+        )
+        .unwrap();
+        let mut expected = vec![ZERO; n];
+        czt(&x, 0.125, -0.03125, &mut expected, &mut scratch).unwrap();
+        check_uncertain_complex(&out, &expected, &variance);
+        check_uncertain_real(&real);
+    }
+    assert!(started.elapsed().as_secs_f64() < 5.0);
+}
+
+#[cfg(test)]
+fn check_uncertain_complex(
+    out: &[ComplexDouble],
+    expected: &[ComplexDouble],
+    variance: &[ComplexVariance],
+) {
+    for ((a, b), v) in out.iter().zip(expected).zip(variance) {
+        same_bits(a.re, b.re);
+        same_bits(a.im, b.im);
+        assert!(v.re == 0.0 && v.im == 0.0 && v.cov == 0.0);
+    }
+}
+
+#[cfg(test)]
+fn check_uncertain_real(real: &[DoubleDouble]) {
+    let n = real.len();
+    let b = [DoubleDouble::ONE, DoubleDouble::from(-0.25)];
+    let expected = product(real, &b);
+    let mut out = vec![DoubleDouble::ZERO; expected.len()];
+    let mut variance = vec![0.0; out.len()];
+    convolve_u(
+        real,
+        &b,
+        &[0.0],
+        &[0.0],
+        &mut out,
+        &mut variance,
+        &mut vec![ZERO; convolve_scratch_len(n, 2).unwrap()],
+    )
+    .unwrap();
+    for (a, b) in out.iter().zip(expected) {
+        same_bits(*a, b);
+    }
+    assert!(variance.iter().all(|v| *v == 0.0));
+    let mut h = vec![DoubleDouble::ZERO; n];
+    h[0] = DoubleDouble::from(2.0);
+    let mut expected = vec![DoubleDouble::ZERO; n];
+    let mut scratch = vec![ZERO; deconvolve_scratch_len(n).unwrap()];
+    let factor = deconvolve(real, &h, &mut expected, &mut scratch).unwrap();
+    out.resize(n, DoubleDouble::ZERO);
+    variance.resize(n, 0.0);
+    let uncertain = deconvolve_u(real, &h, &[0.0], &mut out, &mut variance, &mut scratch).unwrap();
+    assert_eq!(factor.to_bits(), uncertain.to_bits());
+    for (a, b) in out.iter().zip(expected) {
+        same_bits(*a, b);
+    }
+    assert!(variance.iter().all(|v| *v == 0.0));
+}
+
+// Direct sums use the published map in spec/dft.yaml; no FFT builds the expectation.
+#[cfg(test)]
+fn direct_variance(
+    n: usize,
+    k: usize,
+    sd: &[[f64; 2]],
+    inverse: bool,
+    real: bool,
+) -> ComplexVariance {
+    let mut re = DoubleDouble::ZERO;
+    let mut im = re;
+    let mut cov = re;
+    for (j, s) in sd.iter().enumerate() {
+        let u = unit(u64::try_from(j * k).unwrap(), u64::try_from(n).unwrap()).unwrap();
+        let c = u.re;
+        let sgn = if inverse { u.im } else { -u.im };
+        let p = DoubleDouble::from(s[0]) * DoubleDouble::from(s[0]);
+        let q = if real {
+            DoubleDouble::ZERO
+        } else {
+            DoubleDouble::from(s[1]) * DoubleDouble::from(s[1])
+        };
+        re = re + c * c * p + sgn * sgn * q;
+        im = im + sgn * sgn * p + c * c * q;
+        cov = cov + c * sgn * (p - q);
+    }
+    let norm = if inverse {
+        DoubleDouble::from(as_f64(n) * as_f64(n))
+    } else {
+        DoubleDouble::ONE
+    };
+    ComplexVariance {
+        re: (re / norm).hi(),
+        im: (im / norm).hi(),
+        cov: (cov / norm).hi(),
+    }
+}
+
+#[cfg(test)]
+fn close_variance(a: ComplexVariance, b: ComplexVariance) {
+    // Returned variances are f64, so allow eight f64 ulps at this scale.
+    let bound = (b.re + b.im).abs().max(1.0) * f64::EPSILON * 8.0;
+    assert!(
+        (a.re - b.re).abs() <= bound
+            && (a.im - b.im).abs() <= bound
+            && (a.cov - b.cov).abs() <= bound,
+        "{a:?} versus {b:?}"
+    );
+}
+
+#[test]
+fn fft_and_rfft_variances_match_direct_sums() {
+    for n in 1..=20 {
+        let x = samples(n);
+        let sd: Vec<_> = (0..n)
+            .map(|j| [as_f64(j + 1) / 32.0, as_f64(n - j) / 64.0])
+            .collect();
+        let mut out = vec![ZERO; n];
+        let mut variance = vec![zero_variance(); n];
+        let mut scratch = vec![ZERO; fft_scratch_len(n).unwrap()];
+        for inverse in [false, true] {
+            let direction = if inverse {
+                Direction::Inverse
+            } else {
+                Direction::Forward
+            };
+            fft_u(&x, direction, &sd, &mut out, &mut variance, &mut scratch).unwrap();
+            for (k, v) in variance.iter().enumerate() {
+                close_variance(*v, direct_variance(n, k, &sd, inverse, false));
+            }
+        }
+        out.resize(n / 2 + 1, ZERO);
+        variance.resize(n / 2 + 1, zero_variance());
+        let real: Vec<_> = x.iter().map(|z| z.re).collect();
+        rfft_u(&real, &sd, &mut out, &mut variance, &mut scratch).unwrap();
+        for (k, v) in variance.iter().enumerate() {
+            close_variance(*v, direct_variance(n, k, &sd, false, true));
+        }
+    }
+}
+
+#[test]
+fn uniform_uncertainty_conserves_total_variance() {
+    for n in 1..=30 {
+        let x = samples(n);
+        let mut out = vec![ZERO; n];
+        let mut variance = vec![zero_variance(); n];
+        let mut scratch = vec![ZERO; fft_scratch_len(n).unwrap()];
+        for (sd, multiplier) in [([0.25, 0.0], 1.0), ([0.25, 0.25], 2.0)] {
+            fft_u(
+                &x,
+                Direction::Forward,
+                &[sd],
+                &mut out,
+                &mut variance,
+                &mut scratch,
+            )
+            .unwrap();
+            let expected = DoubleDouble::from(as_f64(n) * multiplier / 16.0);
+            for v in &variance {
+                close_real(
+                    DoubleDouble::from(v.re) + DoubleDouble::from(v.im),
+                    expected,
+                    small(expected) * eps(95),
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn error_variants_and_failing_format_writer() {
+    use core::fmt::Write;
+    struct Reject;
+    impl core::fmt::Write for Reject {
+        fn write_str(&mut self, _: &str) -> core::fmt::Result {
+            Err(core::fmt::Error)
+        }
+    }
+    let overflow = fft_scratch_len(usize::MAX).unwrap_err();
+    assert!(matches!(overflow, Error::Overflow { .. }));
+    let invalid = unit(1, 0).unwrap_err();
+    assert!(matches!(invalid, Error::InvalidInput { .. }));
+    let length = fft(&[ZERO], Direction::Forward, &mut [], &mut []).unwrap_err();
+    assert!(matches!(length, Error::Length { .. }));
+    for e in [overflow, invalid, length, Error::Write] {
+        assert!(write!(Reject, "{e}").is_err());
+        assert!(write!(Reject, "{e:?}").is_err());
     }
 }
