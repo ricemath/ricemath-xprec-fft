@@ -370,8 +370,8 @@ fn scale_all(out: &mut [ComplexDouble], n: usize) {
 ///
 /// # Errors
 /// `Error::InvalidInput` named `x` when `x` is empty or not finite. `Error::Length` named `out`
-/// or `scratch` when a buffer has the wrong length. `Error::Overflow` for a huge length. On an
-/// error `out` is unchanged.
+/// or `scratch` when a buffer has the wrong length. `Error::Overflow` for a huge length or a
+/// non-finite computed result. On an error `out` is unchanged.
 ///
 /// # Examples
 /// ```
@@ -402,10 +402,15 @@ pub fn fft(
     check_len("out", out.len(), x.len())?;
     check_scratch(x.len(), scratch)?;
     let inverse = direction == Direction::Inverse;
-    transform(x, inverse, out, scratch);
+    let (result, work) = scratch.split_at_mut_checked(x.len()).unwrap_or_default();
+    transform(x, inverse, result, work);
     if inverse {
-        scale_all(out, x.len());
+        scale_all(result, x.len());
     }
+    if result.iter().any(|v| !v.re.is_finite() || !v.im.is_finite()) {
+        return Err(Error::Overflow { function: "fft" });
+    }
+    out.copy_from_slice(result);
     Ok(())
 }
 
