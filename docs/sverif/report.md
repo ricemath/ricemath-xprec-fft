@@ -81,7 +81,7 @@ Base: b759fa3ba6a8ad859391694c9ed646274211ea02. Recheck 1 base: 2975863a162006e4
 | D4.3 | yes | unit_symmetry_closure_and_root_sum |
 | D4.4 | yes | unit_symmetry_closure_and_root_sum |
 | D4.5 | yes | `fft_parseval_linearity_shift_and_real_symmetry`: Parseval at lengths 1 through 64 and 97 with relative 2^-93, accumulated in DoubleDouble. |
-| D4.6 | yes | `fft_round_trips_lengths_1_to_100`, `fft_round_trips_lengths_101_to_200`, `fft_round_trips_large_lengths`: lengths 1 through 200, 1009 and 4096, bound sum(abs(x)) * 2^-95. Each test has a five-second bound. |
+| D4.6 | yes | `fft_round_trips_lengths_1_to_100`, `fft_round_trips_lengths_101_to_125`, `_126_to_150`, `_151_to_175`, `_176_to_200`, `fft_round_trips_large_lengths`: lengths 1 through 200, 1009 and 4096, bound sum(abs(x)) * 2^-95. Each test has a five-second bound. |
 | D4.7 | yes | `fft_parseval_linearity_shift_and_real_symmetry`: linearity for two distinct complex signals and coefficients 1/2 and -1 at lengths 1 through 64 and 97. |
 | D4.8 | yes | `fft_parseval_linearity_shift_and_real_symmetry`: a one-place right shift and negative-sign phase factor, lengths 1 through 64 and 97. |
 | D4.9 | yes | `fft_real_symmetry_and_half_spectrum` checks conjugate symmetry and the DC imaginary part within n*2^-95, at lengths 1 through 64 and 97. The n=7 DC residual is nonzero. F8 is closed. |
@@ -102,12 +102,12 @@ Base: b759fa3ba6a8ad859391694c9ed646274211ea02. Recheck 1 base: 2975863a162006e4
 | D4.24 | yes | `round_trip_error_growth_measurement`; measurements are in Recheck 2 below. They measure round-trip residuals, not independent forward error. No growth limit is a pass condition. |
 | D5.1 | yes | header holds 28 `rm_xprecfft_` functions (`grep -c`), the names agree with the list |
 | D5.2 | yes | header holds 28 `rm_xprecfft_` functions (`grep -c`), the names agree with the list |
-| D5.3 | SKIPPED | Requires the C status mapping, not just the Rust crate. This row adds no C boundary probe. |
-| D5.4 | SKIPPED | Requires null-pointer calls at the C boundary. Rust crate references cannot express these calls; no C test is added in this row. |
-| D5.5 | SKIPPED | Requires the C detail struct and boundary calls. The root crate has no C detail struct. |
+| D5.3 | yes | `c_probe_codes_null_pointers_and_detail`: C probe gets code 1 (`convolve_scratch_len(0,4)`), 2 (`fft` with a short scratch) and 3 (`fft_scratch_len(SIZE_MAX)`). `Write` has no public call that returns it; not probed. |
+| D5.4 | yes | `c_probe_codes_null_pointers_and_detail`: a NULL output or input pointer gives code 4 in each of the 28 functions; no crash. |
+| D5.5 | yes | `c_probe_codes_null_pointers_and_detail`: after a failing call the detail holds the kind, a non-empty name and a non-empty reason. |
 | D5.6 | SKIPPED | Requires the C fixture replay target. The root Rust test does not establish C fixture coverage. |
 | D5.7 | yes | `ddSqrt`, `amplitudePhaseUncertainty`, `fftScratchLen` found in wasm/js/index.d.ts |
-| D5.8 | SKIPPED | Requires JavaScript error checks under Node; no Node probe is added in this Rust test row. |
+| D5.8 | SKIPPED | `node_probe_wasm_error_kinds` shows `XprecFftError` with kind `invalid_input` and `overflow` from public calls. Kinds `length` and `internal` are not reachable: the wrapper allocates the buffers and checks lengths itself. |
 | D5.9 | SKIPPED | Requires the wasm build and Node fixture replay, not the root crate alone. |
 | D5.10 | yes | `grep '^func [A-Z]' go/*.go go/cgo/*.go`: all listed names present (scalar operations are methods) |
 | D5.11 | SKIPPED | Requires Go error types and public calls, which are outside the Rust crate. |
@@ -143,7 +143,7 @@ Base: b759fa3ba6a8ad859391694c9ed646274211ea02. Recheck 1 base: 2975863a162006e4
 ## Findings
 
 - **F1** (grade B, D6.3): no doc comment in `src/` says which f32 rule applies (owner decision D45). Proof: `grep -n f32 src/*.rs` -> no output. The statement says the doc must say `no f32 form` once.
-- **F2** (grade B, SKIPPED statements): every statement marked SKIPPED above, and these checks: D1.11 (no upstream list), the 200-point and 1000-pair counts of D2.1 to D2.7 (6 to 12 fresh points were drawn), property runs D2.17-D2.19, D4.1-D4.15, D4.17-D4.19, D4.21-D4.23, error variants of the `_u` functions other than `fft_u`, D3.16/D3.17 (overflow calls), D3.22 (`Error::Write`), D3.27/D3.28, binding probes D5.3-D5.6, D5.8, D5.9, D5.11, D5.13, D5.14, D5.16, D5.17, D5.19-D5.21, D6.1, D6.2, D6.4-D6.7, D7.1-D7.4, D7.6-D7.8.
+- **F2** (grade B, SKIPPED statements): every statement marked SKIPPED above, and these checks: D1.11 (no upstream list), the 200-point and 1000-pair counts of D2.1 to D2.7 (6 to 12 fresh points were drawn), property runs D2.17-D2.19, D4.1-D4.15, D4.17-D4.19, D4.21-D4.23, error variants of the `_u` functions other than `fft_u`, D3.16/D3.17 (overflow calls), D3.22 (`Error::Write`), D3.27/D3.28, binding probes D5.6, D5.8 (kinds length and internal), D5.9, D5.11, D5.13, D5.14, D5.16, D5.17, D5.19-D5.21, D6.1, D6.2, D6.4-D6.7, D7.1-D7.4, D7.6-D7.8.
 - **F3** (grade B, D5): `rm_xprecfft_neg` is named only in `capi/tests/smoke.c`; the Rust C tests (`capi/tests/boundary.rs`, `capi/tests/bridge/harness.rs`) do not call it. Go and Python replay tests were listed, not read line by line.
 
 ## Recheck 1 (findings)
