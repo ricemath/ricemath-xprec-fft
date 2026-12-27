@@ -3,3 +3,4 @@
 - gate fix: cp root LICENSE/NOTICE into python/ before cmp (was missing). notices --check passes. running gate.
 - 2026-12-27T06:10:30Z launcher: no commit for 60 s; 212 s elapsed. Files changed so far: docs/worker-notes/demand-3a8f9eb5da964167bc72894c75fef6be.md, tools/gate.sh.
 - 2026-12-27T06:11:30Z launcher: no commit for 60 s; 272 s elapsed. Files changed so far: docs/worker-notes/demand-3a8f9eb5da964167bc72894c75fef6be.md, tools/gate.sh.
+- 2026-12-27T06:12:31Z launcher: no commit for 60 s; 333 s elapsed. Files changed so far: docs/worker-notes/demand-3a8f9eb5da964167bc72894c75fef6be.md, tools/gate.sh.
