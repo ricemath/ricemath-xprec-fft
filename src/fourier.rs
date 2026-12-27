@@ -407,7 +407,10 @@ pub fn fft(
     if inverse {
         scale_all(result, x.len());
     }
-    if result.iter().any(|v| !v.re.is_finite() || !v.im.is_finite()) {
+    if result
+        .iter()
+        .any(|v| !v.re.is_finite() || !v.im.is_finite())
+    {
         return Err(Error::Overflow { function: "fft" });
     }
     out.copy_from_slice(result);
