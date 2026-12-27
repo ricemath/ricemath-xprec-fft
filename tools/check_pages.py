@@ -22,7 +22,13 @@ FOLDERS = {
     "matlab": ("matlab/README.md", "docs/matlab.md"),
     "excel": ("excel/README.md", "docs/excel.md"),
     "excel-xll": ("excel-xll/README.md", "docs/excel-xll.md"),
+    "kotlin": ("kotlin/README.md",),
+    "php": ("php/README.md",),
+    "swift": ("swift/README.md",),
+    "vb": ("vb/README.md",),
 }
+PREPARING = "<!-- package: in preparation -->"
+FUNCTIONS = re.compile(r"^## .*function", re.IGNORECASE | re.MULTILINE)
 PARTS = ("**Languages:**", "justanyone.com", "LICENSE-MIT", "LICENSE-APACHE")
 BANNED = re.compile(r"factory-progress|\bdev-0\d\d\b|PLAN\.md|/home/")
 
@@ -33,11 +39,29 @@ def faults(label: str, text: str) -> list[str]:
     out += [f"{label}: not for a user page: {m}" for m in sorted(set(BANNED.findall(text)))]
     if not label.startswith("docs/pages/") and "\n## Release notes" not in text:
         out.append(f"{label}: missing: ## Release notes")
+    language = not label.startswith("docs/pages/") and label != "README.md"
+    if language and PREPARING not in text and not FUNCTIONS.search(text):
+        out.append(f"{label}: missing: a Functions section")
     return out
+
+
+def self_test() -> None:
+    """Check the rule for a page that is in preparation."""
+    parts = "\n".join((MARK, *PARTS, "## Release notes"))
+    plain = faults("kotlin/README.md", parts)
+    assert any("Functions section" in line for line in plain), plain
+    marked = faults("kotlin/README.md", parts + "\n" + PREPARING)
+    assert not marked, marked
+    full = faults("kotlin/README.md", parts + "\n## Functions\n")
+    assert not full, full
+    print("check_pages self-test: ok")
 
 
 def main() -> None:
     """Check the needed pages and the page of each language folder."""
+    if "--self-test" in sys.argv[1:]:
+        self_test()
+        return
     pages = list(NEEDED)
     out = []
     for folder, names in FOLDERS.items():

@@ -21,3 +21,9 @@ __pycache__/
 /wasm/js/LICENSE-MIT
 /wasm/js/LICENSE-APACHE
 /wasm/js/NOTICE
+
+# Package build output of Swift, Kotlin and Visual Basic.
+swift/.build/
+kotlin/build/
+vb/**/bin/
+vb/**/obj/
