@@ -18,3 +18,4 @@
 - 2026-12-27T06:23:39Z launcher: no commit for 60 s; 1001 s elapsed. Files changed so far: docs/worker-notes/demand-3a8f9eb5da964167bc72894c75fef6be.md, tools/gate.sh.
 - 2026-12-27T06:24:40Z launcher: no commit for 60 s; 1062 s elapsed. Files changed so far: docs/worker-notes/demand-3a8f9eb5da964167bc72894c75fef6be.md, tools/gate.sh.
 - 2026-12-27T06:25:41Z launcher: no commit for 60 s; 1123 s elapsed. Files changed so far: docs/worker-notes/demand-3a8f9eb5da964167bc72894c75fef6be.md, tools/gate.sh.
+- gate run 3: GATE GREEN exit 0. Done; notes committed.
