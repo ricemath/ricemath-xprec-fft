@@ -32,7 +32,11 @@ mod linux {
     }
 
     fn needed_and_soname(path: &std::path::Path) -> String {
-        let out = Command::new("readelf").arg("-d").arg(path).output().unwrap();
+        let out = Command::new("readelf")
+            .arg("-d")
+            .arg(path)
+            .output()
+            .unwrap();
         assert!(out.status.success());
         String::from_utf8(out.stdout).unwrap()
     }
@@ -67,10 +71,7 @@ mod linux {
             .unwrap();
         assert!(status.success());
         let text = needed_and_soname(&prog);
-        let needed: Vec<&str> = text
-            .lines()
-            .filter(|l| l.contains("(NEEDED)"))
-            .collect();
+        let needed: Vec<&str> = text.lines().filter(|l| l.contains("(NEEDED)")).collect();
         assert!(
             needed
                 .iter()
