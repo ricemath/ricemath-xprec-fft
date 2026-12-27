@@ -1508,3 +1508,41 @@ fn round_trip_error_growth_measurement() {
 fn signal_size(x: &[ComplexDouble]) -> f64 {
     x.iter().map(|z| z.re.hi().hypot(z.im.hi())).sum()
 }
+
+#[test]
+fn document_audit_records_each_command_and_output() {
+    let report = include_str!("../docs/sverif/report.md");
+    for group in [6, 7] {
+        for number in 1..=9 {
+            let heading = format!("### D{group}.{number}\n");
+            let section = report
+                .split_once(&heading)
+                .unwrap_or_else(|| panic!("missing audit section {heading}"))
+                .1
+                .split("\n### ")
+                .next()
+                .unwrap();
+            assert!(section.contains("Command: `"), "{heading}: no command");
+            assert!(section.contains("Output: "), "{heading}: no output");
+        }
+    }
+}
+
+#[test]
+fn document_audit_outcomes_have_findings_or_skip_reasons() {
+    let report = include_str!("../docs/sverif/report.md");
+    for group in [6, 7] {
+        for number in 1..=9 {
+            let prefix = format!("| D{group}.{number} | ");
+            let row = report.lines().find_map(|line| line.strip_prefix(&prefix)).unwrap();
+            let (result, evidence) = row.split_once(" | ").unwrap();
+            assert!(!evidence.trim_matches([' ', '|']).is_empty());
+            match result {
+                "yes" => assert!(evidence.contains(&format!("D{group}.{number}"))),
+                "no" => assert!(evidence.contains("Finding F")),
+                "SKIPPED" => assert!(evidence.contains("Reason:")),
+                _ => panic!("invalid audit result: {result}"),
+            }
+        }
+    }
+}
