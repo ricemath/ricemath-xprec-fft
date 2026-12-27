@@ -10,7 +10,7 @@ The add-in works with 64-bit Excel for Windows only. It is not signed and not pu
 
 ## Install
 
-These steps are for the owner of the computer.
+Do these steps by hand on your computer.
 
 1. Build the add-in (see Build below). The file is `target/xll/ricemath_xprecfft.xll`.
 2. Copy the file to a trusted folder.
@@ -442,6 +442,23 @@ Version 0.1.0.
 
 Open an issue in the repository, or read the guide for the C library in [the C API](c-api.md).
 
+## Example
+
+The harness prints three results of three modules and one error case, with 12 significant digits. The lines are compared with the block below. When you change a line, the harness fails and prints the line that differs.
+
+<!-- expected output of the XLL harness example -->
+
+```text
+XPRECFFT.UNIT(1, 8) = 0.707106781187 -4.83364665673e-17 0.707106781187 -4.83364665673e-17
+XPRECFFT.FFT_SCRATCH_LEN(8) = 48
+XPRECFFT.CONVOLVE({1, 2, 3}, {4, 5}, 4, 64) = 4 13 22 15
+XPRECFFT.UNIT(1, 0) = #NUM!
+```
+
+
+
+See [language coverage](language-coverage.md) for the functions that this language has under another name or has not.
+
 ## Technical notes
 
 **The declarations.** The add-in needs the Excel C API types (`XLOPER12` and the call numbers). The file `excel-xll/src/xll_abi.h` has own text for them, written from the public reference. The licence of the declarations is that of this repository. No file of the Microsoft SDK is in the tree, and the build does not fetch one. The size checks in the build pin the layout of each type.
@@ -456,23 +473,6 @@ tools/gate.sh
 The output is `target/xll/ricemath_xprecfft.xll`.
 
 **Lint and tests.** The C files compile with `gcc` and the flags `-std=c11 -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wshadow -Werror` and more (see `tools/gate.sh`). `clang-tidy` and `cppcheck` check the sources. The test program `excel-xll/tests/harness.c` is a fake Excel host. It runs under wine in the prefix `target/xll/wine`, with the DLL overrides `mscoree,mshtml=` and the wine debug output off. It calls each function and compares the bits with the C library. It replays the fixture rows and it checks this document. A lint exception is a `NOLINT(<check>)` comment with a reason. Its count is in `tools/lint/baseline.txt`.
-
-## Example
-
-The harness prints three results of three modules and one error case, with 12 significant digits. The gate compares the lines with the block below. When you change a line, the harness fails and prints the line that differs.
-
-<!-- expected output of the XLL harness example -->
-
-```text
-XPRECFFT.UNIT(1, 8) = 0.707106781187 -4.83364665673e-17 0.707106781187 -4.83364665673e-17
-XPRECFFT.FFT_SCRATCH_LEN(8) = 48
-XPRECFFT.CONVOLVE({1, 2, 3}, {4, 5}, 4, 64) = 4 13 22 15
-XPRECFFT.UNIT(1, 0) = #NUM!
-```
-
-
-
-See [language coverage](language-coverage.md) for the functions that this language has under another name or has not.
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.

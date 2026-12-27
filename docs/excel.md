@@ -4,9 +4,19 @@
 
 The Excel add-in gives the Fourier functions of this library as Excel custom functions in the namespace `XPRECFFT`. The functions use double precision only. They call the WebAssembly module of the library: no mathematics is in the add-in.
 
-## Status
+## Install
 
-Nothing is published: there is no AppSource entry and no npm package. The XLL chain (a native add-in over the C library) follows in a later row.
+The add-in is not signed. Nothing is published: there is no AppSource entry and no npm package. A native add-in over the C library is not available yet.
+
+Do these steps by hand on your computer.
+
+These steps are owner steps. The gate does not run them.
+
+1. Build the add-in: `node excel/tools/addin.mjs build target/excel/dist`.
+2. Serve `target/excel/dist` over HTTPS on `localhost:3000`.
+3. In Excel, use Insert > Add-ins > Upload My Add-in, and choose the manifest.
+
+The URLs in the manifest are placeholders. The online check `office-addin-manifest validate` is a check that you can run.
 
 ## Functions
 
@@ -47,26 +57,6 @@ The hover message of the cell has the text `<kind> <argument>: <reason>`, for ex
 ## How it works
 
 One shared runtime page (`excel/src/functions.html`) loads the wasm module and registers every function. The file `functions.json` is generated from the JSDoc comments of `excel/src/functions.ts`. The Rust code does all the mathematics; the TypeScript code only checks the arguments, flattens ranges and maps errors.
-
-## Build and sideload
-
-These steps are owner steps. The gate does not run them.
-
-1. Build the add-in: `node excel/tools/addin.mjs build target/excel/dist`.
-2. Serve `target/excel/dist` over HTTPS on `localhost:3000`.
-3. In Excel, use Insert > Add-ins > Upload My Add-in, and choose the manifest.
-
-The URLs in the manifest are placeholders. The online check `office-addin-manifest validate` is an owner check.
-
-## Lint and tests
-
-The gate runs these steps: `functions.json` check, `tsc --strict`, eslint (typescript-eslint strict), prettier, manifest check, the Node tests in `excel/tests/` and the add-in build. The host tools are in a prefix:
-
-```sh
-npm install --prefix ~/.local/share/ricemath-js-tools typescript eslint typescript-eslint prettier @types/node
-```
-
-A lint exception is a line in the baseline file of the repository. Inline `eslint-disable` comments are not allowed.
 
 ## Example
 
@@ -155,6 +145,18 @@ See [language coverage](language-coverage.md) for the functions that this langua
 ## Release notes
 
 Version 0.1.0 adds the Excel custom functions over the WebAssembly wrapper. Nothing is published.
+
+## Technical notes
+
+### Lint and tests
+
+The gate runs these steps: `functions.json` check, `tsc --strict`, eslint (typescript-eslint strict), prettier, manifest check, the Node tests in `excel/tests/` and the add-in build. The host tools are in a prefix:
+
+```sh
+npm install --prefix ~/.local/share/ricemath-js-tools typescript eslint typescript-eslint prettier @types/node
+```
+
+A lint exception is a line in the baseline file of the repository. Inline `eslint-disable` comments are not allowed.
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.

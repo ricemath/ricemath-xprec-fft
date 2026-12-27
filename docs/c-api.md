@@ -18,7 +18,7 @@ target/capi-example
 For a shared link, use `-L target/release -lricemath_xprec_fft_capi`.
 Set the loader search path to the library directory when needed.
 The header works in C99 and C++11. Regenerate it with
-`python3 -I tools/gen_capi.py`. The gate checks its exact contents.
+`python3 -I tools/gen_capi.py`.
 
 ## Storage and status
 
@@ -144,7 +144,7 @@ The helper test compares this approximation with a fixed-seed Monte Carlo sample
 
 ## Complete example
 
-The gate builds this exact program and compares its output.
+Build and run this program. Its output is shown below.
 
 ```c
 #include "ricemath_xprec_fft.h"

@@ -117,12 +117,6 @@ They need no user buffers. Rust `_u` functions map to the optional `std_dev`
 argument. The crate has no `next_` function.
 Every function has type hints and an executable docstring example.
 
-## Check
-
-Run `tools/gate.sh` from the checkout. It builds the C library offline,
-replays fixture and uncertainty inputs against Rust bits, checks four threads,
-and tests an extracted wheel. It checks Ruff and mypy when installed.
-
 ## Licence
 
 MIT OR Apache-2.0. Both licence files are in the package and wheel.
@@ -130,6 +124,14 @@ MIT OR Apache-2.0. Both licence files are in the package and wheel.
 ## Release notes
 
 Version 0.1.0 adds the Python package `pyrmathxprecfft` over the C library. It has uncertainty inputs, offline wheels and fixture replay. It is not published.
+
+## Technical notes
+
+### Check
+
+Run `tools/gate.sh` from the checkout. It builds the C library offline,
+replays fixture and uncertainty inputs against Rust bits, checks four threads,
+and tests an extracted wheel. It checks Ruff and mypy when installed.
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.

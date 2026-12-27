@@ -43,8 +43,6 @@ Make the C library as above. Then run this `mex` line in MATLAB:
 mex -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_core.c target/release/libricemath_xprec_fft_capi.a -output ricemath_xprecfft_mex
 ```
 
-The test gate does not run this line, because it has no MATLAB licence. The owner runs `checkcode` by hand.
-
 ## Quick start
 
 The script below is `matlab/examples/example.m`. A test keeps the script and its output equal to this document. The last call is an error in the two-output form: the call does not stop, and `err` holds the error.
