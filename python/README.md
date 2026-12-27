@@ -135,7 +135,7 @@ MIT OR Apache-2.0. Both licence files are in the package and wheel.
 
 ## Release notes
 
-Version 0.1.0 adds the Python package `pyrmathxprecfft` over the C library. It has uncertainty inputs, offline wheels and fixture replay. It is not published.
+Version 0.1.0 adds the Python package `pyrmathxprecfft` over the C library. It has uncertainty inputs, offline wheels and fixture replay.
 
 ## Technical notes
 
