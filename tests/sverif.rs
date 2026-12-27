@@ -1574,13 +1574,14 @@ int main(void) {
 #[test]
 fn c_probe_codes_null_pointers_and_detail() {
     use std::process::Command;
-    let root = env!("CARGO_MANIFEST_DIR");
+    let root_dir = std::env::var("CARGO_MANIFEST_DIR").expect("cargo sets the manifest folder");
+    let root = root_dir.as_str();
     if !std::path::Path::new(&format!("{root}/capi/Cargo.toml")).exists() {
         // The packaged crate does not hold the bindings, so there is nothing to probe.
         return;
     }
     let target = format!("{root}/target/sverif-c-probe");
-    let build = Command::new(env!("CARGO"))
+    let build = Command::new(std::env::var("CARGO").unwrap_or_else(|_| "cargo".to_string()))
         .args([
             "build",
             "--offline",
@@ -1635,13 +1636,14 @@ console.log(JSON.stringify(found));
 #[test]
 fn node_probe_wasm_error_kinds() {
     use std::process::Command;
-    let root = env!("CARGO_MANIFEST_DIR");
+    let root_dir = std::env::var("CARGO_MANIFEST_DIR").expect("cargo sets the manifest folder");
+    let root = root_dir.as_str();
     if !std::path::Path::new(&format!("{root}/wasm/js/index.js")).exists() {
         // The packaged crate does not hold the bindings, so there is nothing to probe.
         return;
     }
     let target = format!("{root}/target/sverif-wasm-probe");
-    let build = Command::new(env!("CARGO"))
+    let build = Command::new(std::env::var("CARGO").unwrap_or_else(|_| "cargo".to_string()))
         .args([
             "build",
             "--offline",
