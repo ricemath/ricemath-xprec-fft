@@ -1,5 +1,0 @@
-- start: plan = add capi/build.rs SONAME/install_name, capi/tests SONAME test (readelf), workflow checks, CHANGELOG line. Read repo first.
-- branch already had build.rs, soname test (passes), workflow checks, docs, changelog. Fixed relocated step: x86_64-apple-darwin now runs with -arch x86_64 (was skipped). gate running.
-- 2026-12-27T18:48:57Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: .github/workflows/c-release.yml, docs/worker-notes/demand-d62186fea3b14aaeaecc39a28252d5e0.md.
-- 2026-12-27T18:49:57Z launcher: no commit for 60 s; 150 s elapsed. Files changed so far: .github/workflows/c-release.yml, docs/worker-notes/demand-d62186fea3b14aaeaecc39a28252d5e0.md.
-- 2026-12-27T18:50:58Z launcher: no commit for 60 s; 211 s elapsed. Files changed so far: .github/workflows/c-release.yml, docs/worker-notes/demand-d62186fea3b14aaeaecc39a28252d5e0.md.
