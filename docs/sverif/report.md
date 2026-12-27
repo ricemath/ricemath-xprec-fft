@@ -370,7 +370,7 @@ Command: `head -2 tests/fixtures/values.tsv`
 
 Output: generator comment, then `function<TAB>args<TAB>error<TAB>value<TAB>scale`.
 
-Command: `sed -n '157,176p' tools/oracle/gen_fixtures.py`
+Command: `sed -n '125,150p' tools/oracle/gen_fixtures.py`
 
 Output: deconvolution uses `row("deconvolve", lists, [float(v) for v in x], scale=size)`.
 
@@ -380,7 +380,7 @@ Output: deconvolution uses `row("deconvolve", lists, [float(v) for v in x], scal
 
 Command: `tail -n +3 tests/fixtures/values.tsv | cut -f1 | sort | uniq -c`
 
-Output (spacing normalized):
+Output: counts below, with spacing normalized.
 
 ```text
 108 add

@@ -1539,7 +1539,7 @@ fn document_audit_outcomes_have_findings_or_skip_reasons() {
                 .find_map(|line| line.strip_prefix(&prefix))
                 .unwrap();
             let (result, evidence) = row.split_once(" | ").unwrap();
-            assert!(!evidence.trim_matches([' ', '|']).is_empty());
+            assert_ne!(evidence.trim_matches([' ', '|']), "");
             match result {
                 "yes" => assert!(evidence.contains(&format!("D{group}.{number}"))),
                 "no" => assert!(evidence.contains("Finding F")),
