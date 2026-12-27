@@ -489,3 +489,25 @@ Unexpected Errors: 0
 Result: yes for the literal gate requirement. This is not a claim that every test passed. The prior Ada documentation caveat was reproduced. The XLL harness printed Wine socket-path diagnostics but finished with `198 checks, 0 failures`. The optional Python build-frontend test was skipped because the frontend is absent. No gate control was changed.
 
 Audit validation: `cargo test --offline --test sverif` passed all 42 tests, with 0 failed and 0 ignored. The gate ran these tests in the checkout and in no_std mode. Each new report check completes in less than one second. The extracted-package run passed 89 tests; its two report checks return early because the package omits the repository audit document. Fixture hashes still match. Findings F9 through F17 and the partial D6.8 skip remain visible. The report grade remains B.
+
+## Package audit path fix
+
+Command: `tools/gate.sh` before the fix.
+
+Output: exit 1 at the package test step. Both `document_audit_*` tests failed
+with `No such file or directory`. The helper used the compile-time manifest
+path. The cached binary retained a path to a deleted package extraction.
+
+The helper now uses the runtime package root. Cargo sets this directory for
+each test run. Checkout tests still require the report. Package tests identify
+`Cargo.toml.orig` in the current extraction and omit the repository-only audit.
+No ignored test, fixture, lint rule or gate control changed.
+
+Command: `cargo test --offline --test sverif`
+
+Output: `42 passed; 0 failed; 0 ignored`; exit 0 after the fix.
+
+Command: `cargo fmt --all --check` and
+`cargo clippy --offline --locked -j 2 --workspace --all-targets -- -D warnings`
+
+Output: both exit 0 after the fix.
