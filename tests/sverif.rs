@@ -1600,3 +1600,54 @@ fn c_probe_codes_null_pointers_and_detail() {
     assert!(text.contains("PROBE OK"), "{text}");
     assert!(started.elapsed().as_secs() < 5, "probe is slow");
 }
+
+/// Node probe for D5.8: the error class and kinds of the wasm package.
+#[cfg(test)]
+const NODE_PROBE: &str = r#"
+import { readFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
+const [wasmPath, indexPath] = process.argv.slice(2);
+const { init, XprecFftError } = await import(indexPath);
+const api = await init(readFileSync(wasmPath));
+const kind = (f) => {
+  try { f(); } catch (e) { assert.ok(e instanceof XprecFftError, String(e)); assert.ok(e instanceof Error); return e.kind; }
+  return 'none';
+};
+const found = {
+  invalid_input: kind(() => api.convolveScratchLen(0, 4)),
+  overflow: kind(() => api.fftScratchLen(2 ** 31)),
+  empty_fft: kind(() => api.fft([], -1)),
+  nan_fft: kind(() => api.fft([NaN, 0], -1)),
+};
+console.log(JSON.stringify(found));
+"#;
+
+#[test]
+fn node_probe_wasm_error_kinds() {
+    use std::process::Command;
+    let root = env!("CARGO_MANIFEST_DIR");
+    let target = format!("{root}/target/sverif-wasm-probe");
+    let build = Command::new(env!("CARGO"))
+        .args(["build", "--offline", "--release", "--target", "wasm32-unknown-unknown"])
+        .args(["-p", "ricemath-xprec-fft-wasm", "--target-dir", &target])
+        .current_dir(root)
+        .status()
+        .expect("cargo runs");
+    assert!(build.success(), "wasm build");
+    let script = format!("{target}/probe.mjs");
+    std::fs::write(&script, NODE_PROBE).expect("write probe");
+    let started = std::time::Instant::now();
+    let run = Command::new("node")
+        .arg(&script)
+        .arg(format!("{target}/wasm32-unknown-unknown/release/ricemath_xprec_fft_wasm.wasm"))
+        .arg(format!("file://{root}/wasm/js/index.js"))
+        .output()
+        .expect("node runs");
+    let text = String::from_utf8_lossy(&run.stdout);
+    assert!(run.status.success(), "{text} {}", String::from_utf8_lossy(&run.stderr));
+    assert!(text.contains("\"invalid_input\":\"invalid_input\""), "{text}");
+    assert!(text.contains("\"overflow\":\"overflow\""), "{text}");
+    assert!(text.contains("\"empty_fft\":\"invalid_input\""), "{text}");
+    assert!(text.contains("\"nan_fft\":\"invalid_input\""), "{text}");
+    assert!(started.elapsed().as_secs() < 5, "probe is slow");
+}
