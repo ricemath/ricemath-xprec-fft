@@ -38,7 +38,7 @@ Base: b759fa3ba6a8ad859391694c9ed646274211ea02. Recheck 1 base: 2975863a162006e4
 | D2.8 | yes | fresh_points_of_dft_and_rfft (lengths 6, 9, 10, 13, 64; both directions; 13 and 64 cover Bluestein/Stockham sides) |
 | D2.9 | yes | fresh_points_of_dft_and_rfft (lengths 6, 9, 10, 13, 64; both directions; 13 and 64 cover Bluestein/Stockham sides) |
 | D2.10 | yes | fresh_points_of_dft_and_rfft (lengths 6, 9, 10, 13, 64; both directions; 13 and 64 cover Bluestein/Stockham sides) |
-| D2.11 | yes | `real_round_trips_and_czt_fft_identity`: real round trips at all lengths 1 through 30, bound n * 2^-95; missing inverse normalization would fail. |
+| D2.11 | yes | `real_round_trips_and_czt_fft_identity`: real round trips at all lengths 1 through 30, bound sum(abs(x)) * 2^-95; missing inverse normalization would fail. |
 | D2.12 | yes | fresh_points_of_convolve_czt_and_deconvolve |
 | D2.13 | yes | fresh_points_of_convolve_czt_and_deconvolve |
 | D2.14 | no | Finding F6; `non_dyadic_czt_step_cannot_represent_exact_fft_grid`. `real_round_trips_and_czt_fft_identity` passes at eight exact dyadic grids, lengths 1 through 128. |
@@ -81,15 +81,15 @@ Base: b759fa3ba6a8ad859391694c9ed646274211ea02. Recheck 1 base: 2975863a162006e4
 | D4.3 | yes | unit_symmetry_closure_and_root_sum |
 | D4.4 | yes | unit_symmetry_closure_and_root_sum |
 | D4.5 | yes | `fft_parseval_linearity_shift_and_real_symmetry`: Parseval at lengths 1 through 64 and 97 with relative 2^-93, accumulated in DoubleDouble. |
-| D4.6 | yes | `fft_round_trips_lengths_1_to_100`, `fft_round_trips_lengths_101_to_200`, `fft_round_trips_large_lengths`: lengths 1 through 200, 1009 and 4096, bound n * 2^-95. Each test has a five-second bound. |
+| D4.6 | yes | `fft_round_trips_lengths_1_to_100`, `fft_round_trips_lengths_101_to_200`, `fft_round_trips_large_lengths`: lengths 1 through 200, 1009 and 4096, bound sum(abs(x)) * 2^-95. Each test has a five-second bound. |
 | D4.7 | yes | `fft_parseval_linearity_shift_and_real_symmetry`: linearity for two distinct complex signals and coefficients 1/2 and -1 at lengths 1 through 64 and 97. |
 | D4.8 | yes | `fft_parseval_linearity_shift_and_real_symmetry`: a one-place right shift and negative-sign phase factor, lengths 1 through 64 and 97. |
 | D4.9 | yes | `fft_real_symmetry_and_half_spectrum`: conjugate symmetry and real DC, lengths 1 through 64 and 97. |
 | D4.10 | yes | `fft_real_symmetry_and_half_spectrum`: compares the half spectrum to complex FFT at lengths 1 through 64 and 97, bound n * 2^-95. |
 | D4.11 | yes | `convolution_properties_and_circular_deconvolution`: commutativity and unit impulse at six length pairs, bound n*m * 2^-100. |
-| D4.12 | yes | `convolution_properties_and_circular_deconvolution`: compares sums in DoubleDouble; bound n*m * 2^-100 is below the stated size-product bound for these signals. |
+| D4.12 | yes | `convolution_properties_and_circular_deconvolution`: compares sums in DoubleDouble; bound is the product of the sums of absolute inputs times 2^-100. |
 | D4.13 | yes | `convolution_properties_and_circular_deconvolution`: checks result lengths, including (1,1), (1,5), (5,1) and (7,13). |
-| D4.14 | yes | `convolution_properties_and_circular_deconvolution`: both association orders at six length pairs; bound n*m * 2^-97. |
+| D4.14 | yes | `convolution_properties_and_circular_deconvolution`: both association orders at six length pairs; absolute bound 2^-97. |
 | D4.15 | yes | `convolution_properties_and_circular_deconvolution`: folds the linear convolution of deconvolved values and h back to n items, lengths 2 through 30; bound factor*n * 2^-100. |
 | D4.16 | yes | deconvolve_errors |
 | D4.17 | yes | `convolution_properties_and_circular_deconvolution`: zero-padded linear convolution versus FFT circular product, lengths 2 through 30. |

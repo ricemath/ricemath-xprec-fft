@@ -797,7 +797,7 @@ fn real_round_trips_and_czt_fft_identity() {
         let mut out = vec![DoubleDouble::ZERO; n];
         irfft(&spectrum, &mut out, &mut scratch).unwrap();
         for (a, b) in x.iter().zip(&out) {
-            close_real(*a, *b, as_f64(n) * eps(95));
+            close_real(*a, *b, x.iter().map(|v| small(*v)).sum::<f64>() * eps(95));
         }
     }
     // Powers of two make 1/n exact as an f64 input to czt.
@@ -808,7 +808,7 @@ fn real_round_trips_and_czt_fft_identity() {
         let mut scratch = vec![ZERO; czt_scratch_len(n, n).unwrap()];
         czt(&x, 0.0, 1.0 / as_f64(n), &mut out, &mut scratch).unwrap();
         for (a, b) in out.iter().zip(expected) {
-            close_complex(*a, b, as_f64(n) * eps(94));
+            close_complex(*a, b, signal_size(&x) * eps(94));
         }
     }
     assert!(started.elapsed().as_secs_f64() < 5.0);
@@ -821,7 +821,7 @@ fn check_fft_round_trips(lengths: impl Iterator<Item = usize>) {
         let x = samples(n);
         let out = transform(&transform(&x, Direction::Forward), Direction::Inverse);
         for (a, b) in x.iter().zip(out) {
-            close_complex(*a, b, as_f64(n) * eps(95));
+            close_complex(*a, b, signal_size(&x) * eps(95));
         }
     }
     assert!(started.elapsed().as_secs_f64() < 5.0);
@@ -913,7 +913,7 @@ fn fft_real_symmetry_and_half_spectrum() {
             })
             .collect();
         let full = transform(&complex, Direction::Forward);
-        close_real(full[0].im, DoubleDouble::ZERO, as_f64(n) * eps(95));
+        assert!(full[0].im.hi() == 0.0 && full[0].im.lo() == 0.0);
         for k in 1..n {
             close_complex(
                 full[k],
@@ -952,14 +952,20 @@ fn convolution_properties_and_circular_deconvolution() {
             close_real(*x, y, as_f64(n) * eps(100));
         }
         let sum = |v: &[DoubleDouble]| v.iter().fold(DoubleDouble::ZERO, |s, x| s + *x);
-        close_real(sum(&ab), sum(&a) * sum(&b), as_f64(n * m) * eps(100));
+        close_real(
+            sum(&ab),
+            sum(&a) * sum(&b),
+            a.iter().map(|v| small(*v)).sum::<f64>()
+                * b.iter().map(|v| small(*v)).sum::<f64>()
+                * eps(100),
+        );
         let c = [
             DoubleDouble::from(0.25),
             DoubleDouble::from(-0.5),
             DoubleDouble::ONE,
         ];
         for (x, y) in product(&ab, &c).iter().zip(product(&a, &product(&b, &c))) {
-            close_real(*x, y, as_f64(n * m) * eps(97));
+            close_real(*x, y, eps(97));
         }
     }
     for n in 2..=30 {
@@ -1482,4 +1488,9 @@ fn round_trip_error_growth_measurement() {
         assert!(error.is_finite());
         println!("round trip n={n}: maximum absolute component error={error:e}");
     }
+}
+
+#[cfg(test)]
+fn signal_size(x: &[ComplexDouble]) -> f64 {
+    x.iter().map(|z| z.re.hi().hypot(z.im.hi())).sum()
 }
