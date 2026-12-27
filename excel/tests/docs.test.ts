@@ -62,18 +62,17 @@ await test("the document names every id of functions.json", (): void => {
   }
 });
 
-await test("the document has its sections, owner steps and no TODO", (): void => {
+await test("the document has its sections, install steps and no TODO", (): void => {
   for (const name of [
-    "Status",
+    "Install",
     "Functions",
     "Errors",
     "How it works",
-    "Build and sideload",
-    "Lint and tests",
+    "Technical notes",
     "Example",
   ]) {
     assert.ok(DOC.includes("\n## " + name + "\n"), "no section: " + name);
   }
-  assert.ok(DOC.includes("owner steps"), "the sideload steps are not marked as owner steps");
+  assert.ok(DOC.includes("\n### Lint and tests\n"), "no section: Lint and tests");
   assert.ok(!DOC.includes("TODO"), "the document has a TODO");
 });
