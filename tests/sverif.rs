@@ -662,3 +662,379 @@ fn unit_symmetry_closure_and_root_sum() {
         assert!(small(re) < bound && small(im) < bound, "sum n={n}");
     }
 }
+
+// These helpers build property inputs, not oracle fixture values.
+#[cfg(test)]
+fn samples(n: usize) -> Vec<ComplexDouble> {
+    (0..n)
+        .map(|j| ComplexDouble {
+            re: DoubleDouble::new(as_f64((j * 17 + 3) % 31) / 32.0 - 0.5, eps(60)),
+            im: DoubleDouble::new(as_f64((j * 11 + 7) % 29) / 32.0 - 0.5, -eps(61)),
+        })
+        .collect()
+}
+
+#[cfg(test)]
+fn transform(x: &[ComplexDouble], direction: Direction) -> Vec<ComplexDouble> {
+    let mut out = vec![ZERO; x.len()];
+    fft(
+        x,
+        direction,
+        &mut out,
+        &mut vec![ZERO; fft_scratch_len(x.len()).unwrap()],
+    )
+    .unwrap();
+    out
+}
+
+#[cfg(test)]
+fn product(a: &[DoubleDouble], b: &[DoubleDouble]) -> Vec<DoubleDouble> {
+    let mut out = vec![DoubleDouble::ZERO; a.len() + b.len() - 1];
+    convolve(
+        a,
+        b,
+        &mut out,
+        &mut vec![ZERO; convolve_scratch_len(a.len(), b.len()).unwrap()],
+    )
+    .unwrap();
+    out
+}
+
+#[cfg(test)]
+fn close_real(a: DoubleDouble, b: DoubleDouble, limit: f64) {
+    assert!(small(a - b) <= limit, "{a:?} versus {b:?}, bound {limit}");
+}
+
+#[cfg(test)]
+fn close_complex(a: ComplexDouble, b: ComplexDouble, limit: f64) {
+    close_real(a.re, b.re, limit);
+    close_real(a.im, b.im, limit);
+}
+
+#[cfg(test)]
+fn same_bits(a: DoubleDouble, b: DoubleDouble) {
+    assert_eq!(a.hi().to_bits(), b.hi().to_bits());
+    assert_eq!(a.lo().to_bits(), b.lo().to_bits());
+}
+
+#[cfg(test)]
+fn normalized(a: DoubleDouble) {
+    assert!(a.is_finite());
+    let hi = a.hi().abs();
+    let ulp = f64::from_bits(hi.to_bits() + 1) - hi;
+    assert!(a.lo().abs() <= ulp / 2.0, "{a:?}");
+}
+
+// Decode an exact dyadic value in units of 2^-scale. Inputs fit in i128.
+#[cfg(test)]
+fn dyadic_integer(x: f64, scale: i32) -> i128 {
+    let bits = x.to_bits();
+    let exponent = i32::try_from((bits >> 52) & 0x7ff).unwrap();
+    let mantissa = i128::from(bits & ((1_u64 << 52) - 1));
+    let (mantissa, shift) = if exponent == 0 {
+        (mantissa, scale - 1074)
+    } else {
+        (mantissa + (1_i128 << 52), exponent - 1075 + scale)
+    };
+    let value = if shift >= 0 {
+        mantissa << shift
+    } else {
+        assert_eq!(mantissa % (1_i128 << -shift), 0);
+        mantissa >> -shift
+    };
+    if bits >> 63 == 0 { value } else { -value }
+}
+
+#[test]
+fn new_preserves_exact_dyadic_sum_and_normalizes() {
+    let mut seed = 71;
+    for _ in 0..2000 {
+        let a = i32::try_from(lcg(&mut seed) % 2_000_001).unwrap() - 1_000_000;
+        let b = i32::try_from(lcg(&mut seed) % 2_000_001).unwrap() - 1_000_000;
+        let hi = f64::from(a) / 64.0;
+        let lo = f64::from(b) * eps(60);
+        for (hi, lo) in [(hi, lo), (lo, hi), (hi, -hi)] {
+            let result = DoubleDouble::new(hi, lo);
+            assert_eq!(
+                dyadic_integer(result.hi(), 60) + dyadic_integer(result.lo(), 60),
+                dyadic_integer(hi, 60) + dyadic_integer(lo, 60)
+            );
+            normalized(result);
+        }
+    }
+}
+
+#[test]
+fn multiplication_underflow_has_measurable_integer_error() {
+    // Exact products are a*b*2^-1050, near 1e-300. Count error in units of 2^-1074.
+    let a = (1_u32 << 26) + 1;
+    let b = (1_u32 << 26) + 3;
+    let result =
+        DoubleDouble::from(f64::from(a) * eps(525)) * DoubleDouble::from(f64::from(b) * eps(525));
+    let exact = i128::from(a) * i128::from(b) * (1_i128 << 24);
+    let actual = dyadic_integer(result.hi(), 1074) + dyadic_integer(result.lo(), 1074);
+    // The exact product needs 53+ bits; subnormal residuals cannot retain all of them.
+    assert!(actual != exact);
+    assert!((actual - exact).abs() <= (1_i128 << 24));
+}
+
+#[test]
+fn real_round_trips_and_czt_fft_identity() {
+    let started = std::time::Instant::now();
+    for n in 1..=30 {
+        let x: Vec<_> = samples(n).iter().map(|v| v.re).collect();
+        let mut spectrum = vec![ZERO; n / 2 + 1];
+        let mut scratch = vec![ZERO; fft_scratch_len(n).unwrap()];
+        rfft(&x, &mut spectrum, &mut scratch).unwrap();
+        let mut out = vec![DoubleDouble::ZERO; n];
+        irfft(&spectrum, &mut out, &mut scratch).unwrap();
+        for (a, b) in x.iter().zip(&out) {
+            close_real(*a, *b, as_f64(n) * eps(95));
+        }
+    }
+    // Powers of two make 1/n exact as an f64 input to czt.
+    for n in (1..=20).map(|j| if j <= 10 { 1 << (j % 7) } else { 1 << (j % 8) }) {
+        let x = samples(n);
+        let expected = transform(&x, Direction::Forward);
+        let mut out = vec![ZERO; n];
+        let mut scratch = vec![ZERO; czt_scratch_len(n, n).unwrap()];
+        czt(&x, 0.0, 1.0 / as_f64(n), &mut out, &mut scratch).unwrap();
+        for (a, b) in out.iter().zip(expected) {
+            close_complex(*a, b, as_f64(n) * eps(94));
+        }
+    }
+    assert!(started.elapsed().as_secs_f64() < 5.0);
+}
+
+#[test]
+fn fft_round_trip_full_length_range() {
+    let started = std::time::Instant::now();
+    for n in (1..=200).chain([1009, 4096]) {
+        let x = samples(n);
+        let out = transform(&transform(&x, Direction::Forward), Direction::Inverse);
+        for (a, b) in x.iter().zip(out) {
+            close_complex(*a, b, as_f64(n) * eps(95));
+        }
+    }
+    assert!(started.elapsed().as_secs_f64() < 5.0);
+}
+
+#[test]
+fn fft_parseval_linearity_shift_and_real_symmetry() {
+    let started = std::time::Instant::now();
+    for n in (1..=64).chain([97]) {
+        let x = samples(n);
+        let y = transform(&x, Direction::Forward);
+        let energy = |v: &[ComplexDouble]| {
+            v.iter()
+                .fold(DoubleDouble::ZERO, |s, z| s + z.re * z.re + z.im * z.im)
+        };
+        let expected = energy(&x) * DoubleDouble::from(as_f64(n));
+        close_real(energy(&y), expected, small(expected) * eps(93));
+        let other: Vec<_> = x.iter().rev().copied().collect();
+        let other_fft = transform(&other, Direction::Forward);
+        let combined: Vec<_> = x
+            .iter()
+            .zip(other)
+            .map(|(a, b)| ComplexDouble {
+                re: a.re * DoubleDouble::from(0.5) - b.re,
+                im: a.im * DoubleDouble::from(0.5) - b.im,
+            })
+            .collect();
+        for ((a, b), c) in transform(&combined, Direction::Forward)
+            .iter()
+            .zip(&y)
+            .zip(other_fft)
+        {
+            close_complex(
+                *a,
+                ComplexDouble {
+                    re: b.re * DoubleDouble::from(0.5) - c.re,
+                    im: b.im * DoubleDouble::from(0.5) - c.im,
+                },
+                as_f64(n) * eps(95),
+            );
+        }
+        let mut shifted = x.clone();
+        shifted.rotate_right(1);
+        for (k, (a, b)) in transform(&shifted, Direction::Forward)
+            .iter()
+            .zip(&y)
+            .enumerate()
+        {
+            let u = unit(u64::try_from(k).unwrap(), u64::try_from(n).unwrap()).unwrap();
+            close_complex(
+                *a,
+                ComplexDouble {
+                    re: b.re * u.re + b.im * u.im,
+                    im: b.im * u.re - b.re * u.im,
+                },
+                as_f64(n) * eps(95),
+            );
+        }
+        let real: Vec<_> = x.iter().map(|z| z.re).collect();
+        let complex: Vec<_> = real
+            .iter()
+            .map(|re| ComplexDouble {
+                re: *re,
+                im: DoubleDouble::ZERO,
+            })
+            .collect();
+        let full = transform(&complex, Direction::Forward);
+        close_real(full[0].im, DoubleDouble::ZERO, as_f64(n) * eps(95));
+        for k in 1..n {
+            close_complex(
+                full[k],
+                ComplexDouble {
+                    re: full[n - k].re,
+                    im: -full[n - k].im,
+                },
+                as_f64(n) * eps(95),
+            );
+        }
+        let mut half = vec![ZERO; n / 2 + 1];
+        rfft(
+            &real,
+            &mut half,
+            &mut vec![ZERO; fft_scratch_len(n).unwrap()],
+        )
+        .unwrap();
+        for (a, b) in half.iter().zip(full) {
+            close_complex(*a, b, as_f64(n) * eps(95));
+        }
+    }
+    assert!(started.elapsed().as_secs_f64() < 5.0);
+}
+
+#[test]
+fn convolution_properties_and_circular_deconvolution() {
+    for (n, m) in [(1, 1), (1, 5), (5, 1), (7, 13), (8, 9), (13, 17)] {
+        let a: Vec<_> = samples(n).iter().map(|z| z.re).collect();
+        let b: Vec<_> = samples(m).iter().map(|z| z.im).collect();
+        let ab = product(&a, &b);
+        assert_eq!(ab.len(), n + m - 1);
+        for (x, y) in ab.iter().zip(product(&b, &a)) {
+            close_real(*x, y, as_f64(n * m) * eps(100));
+        }
+        for (x, y) in a.iter().zip(product(&a, &[DoubleDouble::ONE])) {
+            close_real(*x, y, as_f64(n) * eps(100));
+        }
+        let sum = |v: &[DoubleDouble]| v.iter().fold(DoubleDouble::ZERO, |s, x| s + *x);
+        close_real(sum(&ab), sum(&a) * sum(&b), as_f64(n * m) * eps(100));
+        let c = [
+            DoubleDouble::from(0.25),
+            DoubleDouble::from(-0.5),
+            DoubleDouble::ONE,
+        ];
+        for (x, y) in product(&ab, &c).iter().zip(product(&a, &product(&b, &c))) {
+            close_real(*x, y, as_f64(n * m) * eps(97));
+        }
+    }
+    for n in 2..=30 {
+        let y: Vec<_> = samples(n).iter().map(|z| z.re).collect();
+        let mut h = vec![DoubleDouble::ZERO; n];
+        h[0] = DoubleDouble::ONE;
+        h[1] = DoubleDouble::from(0.25);
+        let mut x = vec![DoubleDouble::ZERO; n];
+        let factor = deconvolve(
+            &y,
+            &h,
+            &mut x,
+            &mut vec![ZERO; deconvolve_scratch_len(n).unwrap()],
+        )
+        .unwrap();
+        let linear = product(&x, &h);
+        for j in 0..n {
+            let folded = linear[j] + linear.get(j + n).copied().unwrap_or(DoubleDouble::ZERO);
+            close_real(folded, y[j], factor * as_f64(n) * eps(100));
+        }
+        // A zero-padded linear convolution equals its circular FFT product.
+        let mut padded_x = vec![ZERO; 2 * n];
+        let mut padded_h = padded_x.clone();
+        for j in 0..n {
+            padded_x[j].re = x[j];
+            padded_h[j].re = h[j];
+        }
+        let a = transform(&padded_x, Direction::Forward);
+        let b = transform(&padded_h, Direction::Forward);
+        let spectrum: Vec<_> = a
+            .iter()
+            .zip(b)
+            .map(|(a, b)| ComplexDouble {
+                re: a.re * b.re - a.im * b.im,
+                im: a.re * b.im + a.im * b.re,
+            })
+            .collect();
+        let circular = transform(&spectrum, Direction::Inverse);
+        for (a, b) in circular.iter().zip(linear) {
+            close_real(a.re, b, as_f64(n) * eps(100));
+            close_real(a.im, DoubleDouble::ZERO, as_f64(n) * eps(100));
+        }
+    }
+}
+
+#[test]
+fn czt_zero_count_and_zero_step() {
+    let x = samples(7);
+    assert!(matches!(
+        czt(&x, 0.0, 0.25, &mut [], &mut []),
+        Err(Error::Length { .. } | Error::InvalidInput { .. })
+    ));
+    for start in [0.0, 0.125, -0.25] {
+        let mut out = [ZERO; 9];
+        czt(
+            &x,
+            start,
+            0.0,
+            &mut out,
+            &mut vec![ZERO; czt_scratch_len(7, 9).unwrap()],
+        )
+        .unwrap();
+        let mut expected = ZERO;
+        for (j, z) in x.iter().enumerate() {
+            let u = unit(u64::try_from(j).unwrap(), 8).unwrap();
+            let u = if start == 0.0 {
+                unit(0, 1).unwrap()
+            } else if start < 0.0 {
+                unit(u64::try_from(j).unwrap() * 3, 4).unwrap()
+            } else {
+                u
+            };
+            expected.re = expected.re + z.re * u.re + z.im * u.im;
+            expected.im = expected.im + z.im * u.re - z.re * u.im;
+        }
+        for z in out {
+            close_complex(z, expected, 7.0 * eps(95));
+        }
+    }
+}
+
+#[test]
+fn arithmetic_properties_and_sorted_square_roots() {
+    let mut seed = 93;
+    for _ in 0..2000 {
+        let a = DoubleDouble::new(
+            f64::from(u32::try_from(lcg(&mut seed) % 10000 + 1).unwrap()) / 64.0,
+            eps(60),
+        );
+        let b = DoubleDouble::new(
+            f64::from(u32::try_from(lcg(&mut seed) % 10000 + 1).unwrap()) / 64.0,
+            -eps(61),
+        );
+        same_bits(a + b, b + a);
+        same_bits(a * b, b * a);
+        same_bits(a + DoubleDouble::ZERO, a);
+        same_bits(a * DoubleDouble::ONE, a);
+        for result in [a + b, a - b, a * b, a / b] {
+            normalized(result);
+        }
+    }
+    let mut previous = DoubleDouble::ZERO;
+    for j in 1..=1000 {
+        let x = DoubleDouble::from(as_f64(j) / 32.0);
+        let root = x.sqrt().unwrap();
+        assert!(root.hi() >= previous.hi());
+        close_real(root * root, x, small(x) * eps(101));
+        previous = root;
+    }
+}
