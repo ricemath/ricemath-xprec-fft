@@ -76,6 +76,7 @@ PY_LIBRARY=$(python3 -c 'import sys; print(("" if sys.platform == "win32" else "
 mkdir -p target/python-package/pyrmathxprecfft/_lib
 cp python/pyrmathxprecfft/*.py python/pyrmathxprecfft/py.typed target/python-package/pyrmathxprecfft/
 cp "target/release/$PY_LIBRARY" target/python-package/pyrmathxprecfft/_lib/
+cp LICENSE-MIT LICENSE-APACHE NOTICE python/
 cp LICENSE-MIT LICENSE-APACHE NOTICE target/python-package/pyrmathxprecfft/
 for f in LICENSE-MIT LICENSE-APACHE NOTICE; do cmp "$f" "target/python-package/pyrmathxprecfft/$f"; cmp "$f" "python/$f"; done
 cargo run --offline --locked $J -q -p ricemath-xprec-fft-wasm --example reference > target/python-reference.txt

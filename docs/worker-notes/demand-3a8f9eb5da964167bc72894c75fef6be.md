@@ -1,0 +1,1 @@
+- Plan: fix gate failure (python/LICENSE-MIT missing) by copying NOTICE/LICENSE files into python/ at the copy points; add third_party_notices.py if absent; keep gate green.
