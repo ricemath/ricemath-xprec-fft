@@ -41,9 +41,9 @@ Base: b759fa3ba6a8ad859391694c9ed646274211ea02. Recheck 1 base: 2975863a162006e4
 | D2.11 | yes | `real_round_trips_and_czt_fft_identity`: real round trips at all lengths 1 through 30, bound sum(abs(x)) * 2^-95; missing inverse normalization would fail. |
 | D2.12 | yes | fresh_points_of_convolve_czt_and_deconvolve |
 | D2.13 | yes | fresh_points_of_convolve_czt_and_deconvolve |
-| D2.14 | no | Finding F6; `non_dyadic_czt_step_cannot_represent_exact_fft_grid`. `real_round_trips_and_czt_fft_identity` passes at eight exact dyadic grids, lengths 1 through 128. |
+| D2.14 | yes | Corrected for f64 step precision. `real_round_trips_and_czt_fft_identity` checks eight exact dyadic grids. `non_dyadic_czt_step_cannot_represent_exact_fft_grid` checks the stated n=3 error bounds. F6 is closed. |
 | D2.15 | yes | fresh_points_of_convolve_czt_and_deconvolve |
-| D2.16 | no | Finding F7; `deconvolution_ratio_f64_limits_requested_tolerance`. The exact two-bin ratio 5/3 cannot meet relative 2^-90 as f64. The exact ratio 3 passes in `convolution_and_deconvolution_variances_match_direct_sums`. |
+| D2.16 | yes | Corrected for the f64 return type. `deconvolution_ratio_f64_limits_requested_tolerance` checks relative error greater than 2^-90 and at most f64::EPSILON for 5/3. The exact ratio 3 passes in `convolution_and_deconvolution_variances_match_direct_sums`. F7 is closed. |
 | D2.17 | yes | `fft_and_rfft_variances_match_direct_sums`: lengths 1 through 20, both directions, unequal component uncertainties. Direct sums use `unit`, not an FFT; comparison allows eight f64 ulps at the output scale. |
 | D2.18 | yes | `fft_and_rfft_variances_match_direct_sums`, `czt_variances_match_direct_dyadic_frequency_sums`, `convolution_and_deconvolution_variances_match_direct_sums`: 20 lengths, direct sums, unequal uncertainties. Deconvolution uses an exact impulse kernel and a nontrivial two-bin kernel. These are crate-only checks, not independent 80-digit oracle checks; returned variances are f64. |
 | D2.19 | yes | `all_uncertain_values_match_bits_and_zero_variances`: all five _u forms, 30 inputs each, both FFT directions; compares hi/lo bits and exact zero variances. Deconvolution factors also match bits. |
@@ -84,7 +84,7 @@ Base: b759fa3ba6a8ad859391694c9ed646274211ea02. Recheck 1 base: 2975863a162006e4
 | D4.6 | yes | `fft_round_trips_lengths_1_to_100`, `fft_round_trips_lengths_101_to_150`, `fft_round_trips_lengths_151_to_200`, `fft_round_trips_large_lengths`: lengths 1 through 200, 1009 and 4096, bound sum(abs(x)) * 2^-95. Each test has a five-second bound. |
 | D4.7 | yes | `fft_parseval_linearity_shift_and_real_symmetry`: linearity for two distinct complex signals and coefficients 1/2 and -1 at lengths 1 through 64 and 97. |
 | D4.8 | yes | `fft_parseval_linearity_shift_and_real_symmetry`: a one-place right shift and negative-sign phase factor, lengths 1 through 64 and 97. |
-| D4.9 | no | Finding F8; `fft_real_symmetry_and_half_spectrum`: conjugate symmetry holds within roundoff, but the complex FFT DC imaginary part is not exactly zero at n=7. |
+| D4.9 | yes | `fft_real_symmetry_and_half_spectrum` checks conjugate symmetry and the DC imaginary part within n*2^-95, at lengths 1 through 64 and 97. The n=7 DC residual is nonzero. F8 is closed. |
 | D4.10 | yes | `fft_real_symmetry_and_half_spectrum`: compares the half spectrum to complex FFT at lengths 1 through 64 and 97, bound n * 2^-95. |
 | D4.11 | yes | `convolution_properties_and_circular_deconvolution`: commutativity and unit impulse at six length pairs, bound n*m * 2^-100. |
 | D4.12 | yes | `convolution_properties_and_circular_deconvolution`: compares sums in DoubleDouble; bound is the product of the sums of absolute inputs times 2^-100. |
@@ -93,8 +93,8 @@ Base: b759fa3ba6a8ad859391694c9ed646274211ea02. Recheck 1 base: 2975863a162006e4
 | D4.15 | yes | `convolution_properties_and_circular_deconvolution`: folds the linear convolution of deconvolved values and h back to n items, lengths 2 through 30; bound factor*n * 2^-100. |
 | D4.16 | yes | deconvolve_errors |
 | D4.17 | yes | `convolution_properties_and_circular_deconvolution`: zero-padded linear convolution versus FFT circular product, lengths 2 through 30. |
-| D4.18 | no | Finding F6 for non-dyadic DFT grids. Exact dyadic grids pass in `real_round_trips_and_czt_fft_identity`; `czt_zero_count_and_zero_step` checks every output against a direct sum at start 0, 1/8 and -1/4. |
-| D4.19 | no | Finding F5; `uniform_uncertainty_conserves_total_variance`: real-only s gives n*s^2, but s in each complex component gives 2*n*s^2, at lengths 1 through 30. |
+| D4.18 | yes | Corrected for f64 step precision, as in D2.14. `real_round_trips_and_czt_fft_identity` and `non_dyadic_czt_step_cannot_represent_exact_fft_grid` check the grids. `czt_zero_count_and_zero_step` checks every output against a direct sum at start 0, 1/8 and -1/4. F6 is closed. |
+| D4.19 | yes | `uniform_uncertainty_conserves_total_variance` checks n*s^2 for real-only s and 2*n*s^2 for s in both components, within relative 2^-95 at lengths 1 through 30. F5 is closed. |
 | D4.20 | yes | variances_reject_bad_std_dev_and_are_never_negative |
 | D4.21 | yes | `arithmetic_properties_and_sorted_square_roots`: 2000 random pairs, bit comparisons for commutativity and identities. |
 | D4.22 | yes | `arithmetic_properties_and_sorted_square_roots`: 1000 sorted positive dyadic inputs, monotone roots and squared residual bound relative 2^-101. |
@@ -229,6 +229,17 @@ Gate caveat: Ada AUnit reported 17 successful tests and one failed assertion. Th
 `tools/gate.sh` was run with a TMPDIR outside the checkout; see the gate result in the final answer of the row.
 
 SVERIF: B 2026-12-26 a970270f4b298d19ffb6615eb3e93abacbbb8f7d
+
+## Recheck 4: statement corrections
+
+- **F5** is closed. D4.19 now distinguishes real-only uncertainty from uncertainty in both components.
+- **F6** is closed. D2.14 and D4.18 now restrict the FFT grid comparison to steps exactly representable as f64. They also state the measured bounds for the rounded n=3 grid.
+- **F7** is closed. D2.16 now states the f64 relative error bound checked for the ratio 5/3.
+- **F8** is closed. D4.9 now allows roundoff in conjugate symmetry and the DC imaginary part, with the tested n*2^-95 bound.
+- The tests and library code are unchanged. Earlier rechecks above retain their results before these corrections.
+- `cargo test --offline --test sverif`: 40 passed, 0 failed, 0 ignored.
+- `TMPDIR=/tmp XDG_CACHE_HOME=/tmp/xprecfft-statement-cache tools/gate.sh`: exit 0; last line `GATE GREEN`.
+- Gate caveat: Ada AUnit again reported 17 successful tests and one failed assertion in `Docs : Every function`, message `operators section`, at `test_docs.adb:134`. This is the same caveat recorded above. The gate still exited 0.
 
 ## D6 and D7 command audit
 
