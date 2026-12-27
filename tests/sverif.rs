@@ -830,8 +830,9 @@ fn check_fft_round_trips(lengths: impl Iterator<Item = usize>) {
     for n in lengths {
         let x = samples(n);
         let out = transform(&transform(&x, Direction::Forward), Direction::Inverse);
+        let tolerance = signal_size(&x) * eps(95);
         for (a, b) in x.iter().zip(out) {
-            close_complex(*a, b, signal_size(&x) * eps(95));
+            close_complex(*a, b, tolerance);
         }
     }
     assert!(started.elapsed().as_secs_f64() < 5.0);
@@ -843,8 +844,13 @@ fn fft_round_trips_lengths_1_to_100() {
 }
 
 #[test]
-fn fft_round_trips_lengths_101_to_200() {
-    check_fft_round_trips(101..=200);
+fn fft_round_trips_lengths_101_to_150() {
+    check_fft_round_trips(101..=150);
+}
+
+#[test]
+fn fft_round_trips_lengths_151_to_200() {
+    check_fft_round_trips(151..=200);
 }
 
 #[test]

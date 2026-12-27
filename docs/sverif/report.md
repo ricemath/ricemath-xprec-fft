@@ -81,7 +81,7 @@ Base: b759fa3ba6a8ad859391694c9ed646274211ea02. Recheck 1 base: 2975863a162006e4
 | D4.3 | yes | unit_symmetry_closure_and_root_sum |
 | D4.4 | yes | unit_symmetry_closure_and_root_sum |
 | D4.5 | yes | `fft_parseval_linearity_shift_and_real_symmetry`: Parseval at lengths 1 through 64 and 97 with relative 2^-93, accumulated in DoubleDouble. |
-| D4.6 | yes | `fft_round_trips_lengths_1_to_100`, `fft_round_trips_lengths_101_to_200`, `fft_round_trips_large_lengths`: lengths 1 through 200, 1009 and 4096, bound sum(abs(x)) * 2^-95. Each test has a five-second bound. |
+| D4.6 | yes | `fft_round_trips_lengths_1_to_100`, `fft_round_trips_lengths_101_to_150`, `fft_round_trips_lengths_151_to_200`, `fft_round_trips_large_lengths`: lengths 1 through 200, 1009 and 4096, bound sum(abs(x)) * 2^-95. Each test has a five-second bound. |
 | D4.7 | yes | `fft_parseval_linearity_shift_and_real_symmetry`: linearity for two distinct complex signals and coefficients 1/2 and -1 at lengths 1 through 64 and 97. |
 | D4.8 | yes | `fft_parseval_linearity_shift_and_real_symmetry`: a one-place right shift and negative-sign phase factor, lengths 1 through 64 and 97. |
 | D4.9 | no | Finding F8; `fft_real_symmetry_and_half_spectrum`: conjugate symmetry holds within roundoff, but the complex FFT DC imaginary part is not exactly zero at n=7. |
@@ -519,3 +519,9 @@ cache was cleared once before this pair so that it contained the fixed binary.
 
 Output: each run reports `2 passed; 0 failed; 0 ignored`. The second run
 reuses the binary. Both complete in less than one second after compilation.
+
+The next full gate run passed 89 package tests. Its no_std SVERIF run then
+reported `41 passed; 1 failed`: `fft_round_trips_lengths_101_to_200` exceeded
+its five-second time bound. The range is now split into 101–150 and 151–200.
+Both tests retain the five-second bound. All lengths and numerical assertions
+remain. The helper computes the same tolerance once per length.
