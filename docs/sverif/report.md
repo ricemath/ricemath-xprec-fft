@@ -158,6 +158,7 @@ Base: b759fa3ba6a8ad859391694c9ed646274211ea02. Recheck 1 base: 2975863a162006e4
 ## Recheck 2 (crate-only checks)
 
 - `cargo test --offline --test sverif`: 39 passed, 0 failed, 1 ignored (F4). No ignored test was enabled.
+- The gate rerun passed this suite in 4.23 seconds (39 passed, 1 ignored), and in 4.42 seconds in no_std mode.
 - Each new test completes in less than five seconds. The long round-trip range is split into three tests. Each of those tests asserts this time bound.
 - **F2** is closed for the crate-only checks listed in this row. Each remaining SKIPPED row has a specific reason. Binding and audit work stays SKIPPED; the gate does not replace a statement-level audit.
 - **F5** (grade B, D4.19): the stated n*s^2 total applies to real-only uncertainty. For complex input with s in both components, the total is 2*n*s^2. `uniform_uncertainty_conserves_total_variance` checks both cases. This is a statement defect.
@@ -189,6 +190,11 @@ These are residuals for the deterministic complex signal in `samples`. They are 
 - No download was tried: mpmath 1.3.0 was already on the machine.
 
 ## Gate
+
+Recheck 2: the gate exits 0 and its last line is `GATE GREEN`. The first run stopped in Go staticcheck because its default cache was read-only. The rerun used a writable temporary `XDG_CACHE_HOME`, plus a temporary directory outside the checkout.
+
+Gate caveat: Ada AUnit reported 17 successful tests and one failed assertion. The failed test was `Docs : Every function`, message `operators section`, at `test_docs.adb:134`. The gate still exited 0. This row does not change Ada or the gate. `GATE GREEN` is not evidence that this Ada assertion passed.
+
 
 `tools/gate.sh` exits 0 and its last line is `GATE GREEN`. Note: the package step of the gate fails when TMPDIR is inside the repository (cargo sees a nested workspace), so the gate ran with a TMPDIR outside the checkout and a run-local XDG_CACHE_HOME.
 
