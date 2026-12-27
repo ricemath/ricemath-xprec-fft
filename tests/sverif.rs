@@ -463,7 +463,7 @@ fn is_std_dev(r: &Result<(), Error>) -> bool {
 }
 
 #[test]
-#[ignore = "finding: fft at 1e308 returns Ok with NaN output (D3.16); a test-only row cannot fix src/"]
+#[ignore = "open finding F4 of docs/sverif/report.md (D3.16): fft at 1e308 returns Ok with NaN output; a test-only row cannot fix src/"]
 fn fft_overflow_never_gives_ok_with_nan() {
     let big = DoubleDouble::from(1e308);
     let x = [ComplexDouble { re: big, im: big }; 4];
