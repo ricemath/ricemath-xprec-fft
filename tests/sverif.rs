@@ -1609,7 +1609,7 @@ fn c_probe_codes_null_pointers_and_detail() {
 
 /// Node probe for D5.8: the error class and kinds of the wasm package.
 #[cfg(test)]
-const NODE_PROBE: &str = r#"
+const NODE_PROBE: &str = r"
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 const [wasmPath, indexPath] = process.argv.slice(2);
@@ -1626,7 +1626,7 @@ const found = {
   nan_fft: kind(() => api.fft([NaN, 0], -1)),
 };
 console.log(JSON.stringify(found));
-"#;
+";
 
 #[test]
 fn node_probe_wasm_error_kinds() {
