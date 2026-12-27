@@ -63,7 +63,7 @@ Base: b759fa3ba6a8ad859391694c9ed646274211ea02. Recheck 1 base: 2975863a162006e4
 | D3.13 | yes | non_finite_inputs_are_rejected (fft and czt) |
 | D3.14 | SKIPPED | still not checked: no test or tool for it in this row; see finding F2 |
 | D3.15 | yes | fresh_points_of_dft_and_rfft (lengths 6, 9, 10, 13, 64; both directions; 13 and 64 cover Bluestein/Stockham sides) |
-| D3.16 | no | `fft_overflow_never_gives_ok_with_nan` (ignored): fft at 1e308 returns Ok with NaN output (finding F4) |
+| D3.16 | yes | `fft_overflow_never_gives_ok_with_nan`: finite results or `Error::Overflow`; both directions and smooth and Bluestein lengths (finding F4 closed) |
 | D3.17 | yes | convolve_overflow_never_gives_ok_with_nan |
 | D3.18 | yes | empty_and_wrong_length_inputs_leave_out_unchanged (fft, convolve, deconvolve; other functions not run) |
 | D3.19 | yes | variances_reject_bad_std_dev_and_are_never_negative (fft_u) |
@@ -154,6 +154,14 @@ Base: b759fa3ba6a8ad859391694c9ed646274211ea02. Recheck 1 base: 2975863a162006e4
 - **F4** open (grade B, D3.16): `cargo test --offline --test sverif` with the `#[ignore]` removed from `fft_overflow_never_gives_ok_with_nan` fails: fft at 1e308 returns Ok with NaN output. The test stays ignored. The code is not changed in this row.
 - `cargo test --offline --test sverif`: 18 passed, 0 failed, 1 ignored (F4).
 - `python3 -I -c 'import mpmath'` works (mpmath 1.3.0); no fresh oracle run was needed for the closed findings.
+
+## FFT overflow fix (finding F4)
+
+- **F4** closed (D3.16). `fft` computes into its existing scratch buffer. It checks that both parts of each result are finite after inverse scaling. A non-finite result gives `Error::Overflow` named `fft`. An error leaves `out` unchanged.
+- `fft_overflow_never_gives_ok_with_nan` is enabled. It checks inputs at 1e308 in both parts. It covers both directions and lengths 1, 2, 3, 4, 5, 7, 8, 9, 10 and 11. On overflow, it also checks that `out` is unchanged.
+- `cargo test --offline --test sverif`: 19 passed, 0 failed, 0 ignored.
+- `cargo test --offline`: all enabled Rust tests and doc tests passed.
+- `tools/gate.sh`: exit 0; last line `GATE GREEN`. The run used a writable temporary cache and runtime directory. C# shared compilation and build-server reuse were disabled. The gate also printed one Ada documentation assertion failure: `Docs : Every function`, `operators section`, at `ada/tests/test_docs.adb:134`. It did not fail the gate.
 
 ## Tools that were missing
 

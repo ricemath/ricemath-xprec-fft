@@ -463,18 +463,28 @@ fn is_std_dev(r: &Result<(), Error>) -> bool {
 }
 
 #[test]
-#[ignore = "open finding F4 of docs/sverif/report.md (D3.16): fft at 1e308 returns Ok with NaN output; a test-only row cannot fix src/"]
 fn fft_overflow_never_gives_ok_with_nan() {
     let big = DoubleDouble::from(1e308);
-    let x = [ComplexDouble { re: big, im: big }; 4];
-    let mut out = [ZERO; 4];
-    let mut sc = vec![ZERO; fft_scratch_len(4).unwrap()];
-    match fft(&x, Direction::Forward, &mut out, &mut sc) {
-        Ok(()) => assert!(
-            out.iter().all(|c| c.re.is_finite() && c.im.is_finite()),
-            "Ok with a non-finite result: {out:?}"
-        ),
-        Err(e) => assert!(matches!(e, Error::Overflow { .. }), "{e:?}"),
+    let mark = ComplexDouble {
+        re: DoubleDouble::ONE,
+        im: -DoubleDouble::ONE,
+    };
+    for n in [1, 2, 3, 4, 5, 7, 8, 9, 10, 11] {
+        for direction in [Direction::Forward, Direction::Inverse] {
+            let x = vec![ComplexDouble { re: big, im: big }; n];
+            let mut out = vec![mark; n];
+            let mut sc = vec![ZERO; fft_scratch_len(n).unwrap()];
+            match fft(&x, direction, &mut out, &mut sc) {
+                Ok(()) => assert!(
+                    out.iter().all(|c| c.re.is_finite() && c.im.is_finite()),
+                    "Ok with a non-finite result: n={n}, {direction:?}, {out:?}"
+                ),
+                Err(e) => {
+                    assert_eq!(e, Error::Overflow { function: "fft" });
+                    assert!(out.iter().all(|c| *c == mark));
+                }
+            }
+        }
     }
 }
 
