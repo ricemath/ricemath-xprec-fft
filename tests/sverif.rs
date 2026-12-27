@@ -1508,3 +1508,95 @@ fn round_trip_error_growth_measurement() {
 fn signal_size(x: &[ComplexDouble]) -> f64 {
     x.iter().map(|z| z.re.hi().hypot(z.im.hi())).sum()
 }
+
+/// C probe for D5.3 to D5.5: error codes, null pointers and the detail struct.
+#[cfg(test)]
+const C_PROBE: &str = r#"
+#include <stdio.h>
+#include <string.h>
+#include "ricemath_xprec_fft.h"
+typedef rm_xprecfft_double D; typedef rm_xprecfft_complex C;
+static int bad = 0;
+static void want(const char *what, int32_t got, int32_t expect) {
+    if (got != expect) { printf("FAIL %s: got %d expect %d\n", what, got, expect); bad = 1; }
+}
+#define NULLCASE(name, call) do { rm_xprecfft_detail d; memset(&d, 0, sizeof d); \
+    want(name, call, RM_XPRECFFT_NULL_POINTER); } while (0)
+int main(void) {
+    rm_xprecfft_detail d; D z = {0.0, 0.0}; D one = {1.0, 0.0}; C cz = {{0,0},{0,0}};
+    rm_xprecfft_variance vz = {0,0,0};
+    D dout; C cout_; size_t sz; double f; int32_t i;
+    /* D5.3: codes 1, 2 and 3 from real calls */
+    C xs[4]; C os[4]; C sc[64];
+    memset(xs, 0, sizeof xs);
+    want("convolve_scratch_len 0", rm_xprecfft_convolve_scratch_len(0, 4, &sz, &d), RM_XPRECFFT_INVALID_INPUT);
+    want("fft scratch too short", rm_xprecfft_fft(xs, 4, 0, os, 4, sc, 1, &d), RM_XPRECFFT_LENGTH);
+    want("fft_scratch_len huge", rm_xprecfft_fft_scratch_len((size_t)-1, &sz, &d), RM_XPRECFFT_OVERFLOW);
+    want("ok", rm_xprecfft_from(1.0, &dout, &d), RM_XPRECFFT_SUCCESS);
+    /* D5.5: the detail names the argument and gives a reason */
+    rm_xprecfft_convolve_scratch_len(0, 4, &sz, &d);
+    if (d.kind != RM_XPRECFFT_INVALID_INPUT || d.name[0] == 0 || d.reason[0] == 0) { puts("FAIL detail"); bad = 1; }
+    /* D5.4: a null pointer gives code 4 for each of the 28 functions */
+    NULLCASE("new", rm_xprecfft_new(1.0, 0.0, NULL, &d));
+    NULLCASE("from", rm_xprecfft_from(1.0, NULL, &d));
+    NULLCASE("hi", rm_xprecfft_hi(one, NULL, &d));
+    NULLCASE("lo", rm_xprecfft_lo(one, NULL, &d));
+    NULLCASE("is_finite", rm_xprecfft_is_finite(one, NULL, &d));
+    NULLCASE("add", rm_xprecfft_add(one, one, NULL, &d));
+    NULLCASE("sub", rm_xprecfft_sub(one, one, NULL, &d));
+    NULLCASE("mul", rm_xprecfft_mul(one, one, NULL, &d));
+    NULLCASE("div", rm_xprecfft_div(one, one, NULL, &d));
+    NULLCASE("neg", rm_xprecfft_neg(one, NULL, &d));
+    NULLCASE("sqrt", rm_xprecfft_sqrt(one, NULL, &d));
+    NULLCASE("unit", rm_xprecfft_unit(0, 4, NULL, &d));
+    NULLCASE("fft_scratch_len", rm_xprecfft_fft_scratch_len(4, NULL, &d));
+    NULLCASE("convolve_scratch_len", rm_xprecfft_convolve_scratch_len(4, 4, NULL, &d));
+    NULLCASE("czt_scratch_len", rm_xprecfft_czt_scratch_len(4, 4, NULL, &d));
+    NULLCASE("deconvolve_scratch_len", rm_xprecfft_deconvolve_scratch_len(4, NULL, &d));
+    NULLCASE("fft", rm_xprecfft_fft(NULL, 4, 0, NULL, 4, NULL, 0, &d));
+    NULLCASE("rfft", rm_xprecfft_rfft(NULL, 4, NULL, 3, NULL, 0, &d));
+    NULLCASE("irfft", rm_xprecfft_irfft(NULL, 3, NULL, 4, NULL, 0, &d));
+    NULLCASE("fft_u", rm_xprecfft_fft_u(NULL, 4, 0, NULL, 4, NULL, 4, NULL, 4, NULL, 0, &d));
+    NULLCASE("rfft_u", rm_xprecfft_rfft_u(NULL, 4, NULL, 4, NULL, 3, NULL, 3, NULL, 0, &d));
+    NULLCASE("convolve", rm_xprecfft_convolve(NULL, 2, NULL, 2, NULL, 3, NULL, 0, &d));
+    NULLCASE("convolve_u", rm_xprecfft_convolve_u(NULL, 2, NULL, 2, NULL, 2, NULL, 2, NULL, 3, NULL, 3, NULL, 0, &d));
+    NULLCASE("czt", rm_xprecfft_czt(NULL, 4, 0.0, 0.25, NULL, 4, NULL, 0, &d));
+    NULLCASE("czt_u", rm_xprecfft_czt_u(NULL, 4, 0.0, 0.25, NULL, 4, NULL, 4, NULL, 4, NULL, 0, &d));
+    NULLCASE("deconvolve", rm_xprecfft_deconvolve(NULL, 4, NULL, 2, NULL, 3, NULL, 0, &f, &d));
+    NULLCASE("deconvolve_u", rm_xprecfft_deconvolve_u(NULL, 4, NULL, 2, NULL, 4, NULL, 3, NULL, 3, NULL, 0, &f, &d));
+    NULLCASE("amplitude_phase_uncertainty", rm_xprecfft_amplitude_phase_uncertainty(cz, vz, NULL, &d));
+    (void)z; (void)i;
+    if (!bad) puts("PROBE OK");
+    return bad;
+}
+"#;
+
+#[test]
+fn c_probe_codes_null_pointers_and_detail() {
+    use std::process::Command;
+    let root = env!("CARGO_MANIFEST_DIR");
+    let target = format!("{root}/target/sverif-c-probe");
+    let build = Command::new(env!("CARGO"))
+        .args(["build", "--offline", "--release", "-p", "ricemath-xprec-fft-capi"])
+        .args(["--target-dir", &target])
+        .current_dir(root)
+        .status()
+        .expect("cargo runs");
+    assert!(build.success(), "capi build");
+    let src = format!("{target}/probe.c");
+    std::fs::write(&src, C_PROBE).expect("write probe source");
+    let exe = format!("{target}/probe");
+    let cc = Command::new("cc")
+        .args(["-std=c99", "-I", &format!("{root}/capi/include"), &src])
+        .arg(format!("{target}/release/libricemath_xprec_fft_capi.a"))
+        .args(["-ldl", "-lpthread", "-lm", "-o", &exe])
+        .status()
+        .expect("cc runs");
+    assert!(cc.success(), "probe compiles");
+    let started = std::time::Instant::now();
+    let run = Command::new(&exe).output().expect("probe runs");
+    let text = String::from_utf8_lossy(&run.stdout);
+    assert!(run.status.success(), "probe failed: {text}");
+    assert!(text.contains("PROBE OK"), "{text}");
+    assert!(started.elapsed().as_secs() < 5, "probe is slow");
+}
