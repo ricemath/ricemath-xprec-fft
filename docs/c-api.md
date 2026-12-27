@@ -194,6 +194,8 @@ result differs from its fixture value at the tolerance of the Rust tests.
 
 ## Prebuilt archives
 
+The shared library has the name `libricemath_xprec_fft_capi.so` on Linux and `@rpath/libricemath_xprec_fft_capi.dylib` on macOS, not a folder of the build machine. A program finds it through the rpath it was linked with, or through a standard folder such as `/usr/local/lib` or the `LD_LIBRARY_PATH` of its run.
+
 You do not need a Rust toolchain to use the C library. Each tagged release has one archive for each platform and a file `SHA256SUMS.txt`.
 
 Platforms:
