@@ -843,8 +843,23 @@ fn fft_round_trips_lengths_1_to_100() {
 }
 
 #[test]
-fn fft_round_trips_lengths_101_to_200() {
-    check_fft_round_trips(101..=200);
+fn fft_round_trips_lengths_101_to_125() {
+    check_fft_round_trips(101..=125);
+}
+
+#[test]
+fn fft_round_trips_lengths_126_to_150() {
+    check_fft_round_trips(126..=150);
+}
+
+#[test]
+fn fft_round_trips_lengths_151_to_175() {
+    check_fft_round_trips(151..=175);
+}
+
+#[test]
+fn fft_round_trips_lengths_176_to_200() {
+    check_fft_round_trips(176..=200);
 }
 
 #[test]
