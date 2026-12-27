@@ -121,24 +121,24 @@ Base: b759fa3ba6a8ad859391694c9ed646274211ea02. Recheck 1 base: 2975863a162006e4
 | D5.19 | SKIPPED | Requires 50 fresh points per function in every binding. The crate-only tests cannot establish binding bit parity. |
 | D5.20 | SKIPPED | Requires a binding document and header audit. This row checks Rust behavior, not binding documentation. |
 | D5.21 | SKIPPED | Requires review of the historical plan and binding scope. No historical plan audit is done in this row. |
-| D6.1 | SKIPPED | Requires a per-item audit of units, ranges and citations; runtime tests alone cannot establish these claims. |
-| D6.2 | SKIPPED | Requires a per-function example inventory, beyond merely running the doc tests in the gate. |
-| D6.3 | yes | `grep -n f32 src/lib.rs` -> line 3: crate doc says the crate has no `f32` form; also in src/double.rs, fourier.rs, products.rs, turn.rs, unfold.rs (finding F1 closed) |
-| D6.4 | SKIPPED | Requires a per-function read of the error and output-preservation text; the edge probes cover behavior only. |
-| D6.5 | SKIPPED | Requires a citation-by-citation audit against the missing-source list; no such source audit is done here. |
-| D6.6 | SKIPPED | Requires the bibliography checker; no new bibliography audit is part of this Rust test row. |
-| D6.7 | SKIPPED | Requires a README/export inventory audit; compiling runtime calls does not establish document parity. |
-| D6.8 | yes | `grep -rnE '/home/|/data' docs README.md src` -> only docs/sverif/dod.md names a path pattern as a grep text |
-| D6.9 | yes | docs/pages/functions.md:322 and :339 say the errors are independent |
-| D7.1 | SKIPPED | Requires a fixture-generator provenance audit. This row does not change or audit the generator. |
-| D7.2 | SKIPPED | Requires a fixture-format audit. This row uses existing readers but does not audit every numeric column. |
-| D7.3 | SKIPPED | Requires a per-spec fixture-count comparison; fresh property tests do not prove those counts. |
-| D7.4 | SKIPPED | Requires a repository-wide tolerance audit. The new test bounds do not establish all existing bounds. |
-| D7.5 | yes | `grep -rn '#\[ignore' tests/` -> tests/bench_roots.rs:9 has a reason |
-| D7.6 | SKIPPED | Requires a spec-to-test-name inventory. This row does not audit all spec validation names. |
-| D7.7 | SKIPPED | Requires a read of every route-P validation and test; the new properties cover only the named statements. |
-| D7.8 | SKIPPED | Requires a read of every replay test for oracle independence. The new round trips are properties, not oracle values. |
-| D7.9 | yes | gate run: see the gate line below |
+| D6.1 | no | Finding F9; D6.1 command audit below. |
+| D6.2 | no | Finding F10; D6.2 command audit below. |
+| D6.3 | yes | crate-wide f32 rule; D6.3 command audit below. |
+| D6.4 | no | Finding F11; D6.4 command audit below. |
+| D6.5 | no | Finding F12; D6.5 command audit below. |
+| D6.6 | yes | bibliography: ok; D6.6 command audit below. |
+| D6.7 | no | Finding F13; D6.7 command audit below. |
+| D6.8 | SKIPPED | Reason: no authoritative inventory of machine or branch names; path scan is partial; D6.8 command audit below. |
+| D6.9 | yes | independence is explicit; D6.9 command audit below. |
+| D7.1 | yes | 515 regenerated data rows match; D7.1 command audit below. |
+| D7.2 | no | Finding F14; D7.2 command audit below. |
+| D7.3 | yes | eleven fixture counts match; D7.3 command audit below. |
+| D7.4 | no | Finding F15; D7.4 command audit below. |
+| D7.5 | yes | ignored test has a reason; D7.5 command audit below. |
+| D7.6 | yes | all 40 validation references found; D7.6 command audit below. |
+| D7.7 | no | Finding F16; D7.7 command audit below. |
+| D7.8 | no | Finding F17; D7.8 command audit below. |
+| D7.9 | SKIPPED | Reason: final gate run pending; D7.9 command audit below. |
 
 ## Findings
 
@@ -229,3 +229,246 @@ Gate caveat: Ada AUnit reported 17 successful tests and one failed assertion. Th
 `tools/gate.sh` was run with a TMPDIR outside the checkout; see the gate result in the final answer of the row.
 
 SVERIF: B 2026-12-26 a970270f4b298d19ffb6615eb3e93abacbbb8f7d
+
+## D6 and D7 command audit
+
+Audit base: 3815fc75def741b699d37e061d55d45765d1910e.
+Commands run offline from the repository root. Outputs are excerpts unless stated otherwise.
+A passing test does not close a documentation or coverage defect.
+No ignored test was enabled. No fixture was changed.
+Earlier rechecks are historical. This section replaces their D6/D7 outcomes.
+F2 is closed for the audits completed here. D6.8 remains partly SKIPPED.
+
+### D6.1
+
+Command: `RUSTDOCFLAGS='-D missing_docs' cargo doc --offline --no-deps`
+
+Output: documentation generated; exit 0.
+
+Command: `rg -n '^///|^pub |^    ///|^    pub ' src/double.rs src/turn.rs src/error.rs`
+
+Output: `src/turn.rs:21:    /// The real part.` and `src/turn.rs:22:    pub re: DoubleDouble,`.
+
+**Finding F9** (grade B): missing-doc lint checks that text exists. It does not check units, ranges or citations. `ComplexDouble::re` has only “The real part.” The universal per-item claim is false. The crate-wide f32 rule is present.
+
+### D6.2
+
+Command: `cargo test --offline --doc`
+
+Output: `18 passed; 0 failed; 0 ignored`; exit 0.
+
+Command: `rg -n '^///|^pub |^    ///|^    pub ' src/double.rs src/turn.rs src/error.rs`
+
+Output: public accessors `hi`, `lo`, and `is_finite` occur at `src/double.rs:104`, `:121`, and `:138`. Their doc blocks have no example fences.
+
+**Finding F10** (grade B): these three accessors have no example of their own. The 18 passing examples cover the other 18 inherent or free public functions. The example for `new` calls `hi` and `lo`. Trait implementations inherit trait documentation; this inventory does not count them as separate free functions.
+
+### D6.3
+
+Command: `rg -n 'f32' src/`
+
+Output: `src/lib.rs:3` says the crate has no f32 form. The public function modules repeat the rule.
+
+Result: yes. The statement permits the crate-wide rule once.
+
+### D6.4
+
+Command: `rg -n 'unchanged|# Errors|^pub fn|^    pub.*fn' src/fourier.rs src/products.rs src/unfold.rs`
+
+Output: preservation text is at `src/fourier.rs:374`, `src/products.rs:308`, `src/products.rs:563`, and `src/unfold.rs:214`. Every fallible free function has an Errors section.
+
+Command: `sed -n '488,502p' src/fourier.rs`
+
+Output: irfft lists InvalidInput for out and x, and Length for x or scratch. It does not say whether out is unchanged.
+
+**Finding F11** (grade B): irfft lacks an explicit output-preservation rule. Several wrappers rely on links to another function. Scratch helpers and scalar accessors have no out; preservation does not apply to them. This finding concerns text, not an observed mutation.
+
+### D6.5
+
+Command: `rg -n 'locator|read' spec/sqrt.yaml`
+
+Output: the Newton method citation has `"locator": "missing", "read": "none"`.
+
+Command: `cat docs/missing-citations.txt`
+
+Output: six names: `DoubleDouble::new`, `fft`, `fft_u`, `czt`, `czt_u`, and `unit`. There is no sqrt entry.
+
+**Finding F12** (grade B, statement/register mismatch): sqrt is a counterexample to the literal requirement for an unread spec citation to have a gap entry or a positive read note. Its method is complete by derivation; the bibliography checker accepts that. No work is claimed as read. The spec citation is still unread. Do not add a false read note or add a complete derived function to the gap list to satisfy this statement.
+
+### D6.6
+
+Command: `python3 -I tools/bibliography.py --check`
+
+Output: `bibliography: ok`; exit 0.
+
+Result: yes. The checker compares public functions with the register and validates the gap list. It does not establish that a source was read.
+
+### D6.7
+
+Command: `python3 -I - <<'PY'` (script below)
+
+```python
+from pathlib import Path
+import re
+exports = []
+for part in re.findall(r'^pub use \w+::([^;]+);', Path('src/lib.rs').read_text(), re.M):
+    exports.extend(re.findall(r'\b\w+\b', part))
+section = Path('README.md').read_text().split('## Functions\n')[1].split('\n## ')[0]
+print(', '.join(n for n in exports if not re.search(r'\b' + n + r'\b', section)))
+PY
+```
+
+Output: `Error, ComplexVariance, ComplexDouble, unit`.
+
+**Finding F13** (grade B): the README Functions section omits these four exports. Unit is a public function; the other three are public types.
+
+### D6.8
+
+Command: `rg -n '/home/|/data' docs README.md src --glob '!worker-notes/**'`
+
+Output: only search patterns in dod.md and the earlier report row matched. No actual absolute path matched.
+
+Result: SKIPPED in part. Reason: this command checks two path prefixes. It cannot identify all absolute paths, build-machine names or development-branch names. No authoritative name inventory is available. A clean path scan alone cannot prove the complete statement. No actual prohibited name was found.
+
+### D6.9
+
+Command: `rg -n 'independent' docs/pages/functions.md src/`
+
+Output: independence is explicit in the function page at lines 324, 341, 406, 412, 457 and 516. It is also explicit in the uncertainty docs in fourier.rs, products.rs and unfold.rs.
+
+Result: yes. The sample independence assumption is stated.
+
+### D7.1
+
+Command: `python3 -I - <<'PY'` (script below)
+
+```python
+import runpy
+from pathlib import Path
+m = runpy.run_path('tools/oracle/gen_fixtures.py', run_name='sverif_audit')
+for group in m['GROUPS']:
+    group()
+rows = Path('tests/fixtures/values.tsv').read_text().splitlines()[2:]
+print('generated rows:', len(m['ROWS']))
+print('stored rows:', len(rows))
+print('all data rows equal:', m['ROWS'] == rows)
+assert m['ROWS'] == rows
+PY
+```
+
+Output: `generated rows: 515`; `stored rows: 515`; `all data rows equal: True`; exit 0.
+
+Command: `python3 -I tools/check_fixtures.py`
+
+Output: `fixtures: OK`; exit 0.
+
+Result: yes. The generator was read in full. Its imports are hashlib, platform, random, pathlib and mpmath. It sets `mp.mp.dps = 80`. There is no crate import, process call or binding call. This script calls the row groups only. It does not call main or write fixtures. Every stored data row matches. Generator headers are not numeric data.
+
+### D7.2
+
+Command: `head -2 tests/fixtures/values.tsv`
+
+Output: generator comment, then `function<TAB>args<TAB>error<TAB>value<TAB>scale`.
+
+Command: `sed -n '157,176p' tools/oracle/gen_fixtures.py`
+
+Output: deconvolution uses `row("deconvolve", lists, [float(v) for v in x], scale=size)`.
+
+**Finding F14** (grade B, format statement): the five columns are correct. “Each number has hi and lo” is too broad. Deconvolution expected values are one exact integer per sample. The replay test supplies the zero low part. Metadata such as unit indices, sign, count and scale are single numbers too. This is a format finding, not evidence of a wrong oracle value. Fixtures were not changed.
+
+### D7.3
+
+Command: `tail -n +3 tests/fixtures/values.tsv | cut -f1 | sort | uniq -c`
+
+Output (spacing normalized):
+
+```text
+108 add
+4 convolve
+2 czt
+3 deconvolve
+24 dft
+108 div
+108 mul
+12 rfft
+8 sqrt
+108 sub
+30 unit
+```
+
+Result: yes. All eleven counts match the statement and the spec validation counts. There is no double_parts fixture group.
+
+### D7.4
+
+Command: `rg -n 'powi\(-|1e-29' tests/turn.rs tests/double.rs tests/fourier.rs tests/products.rs tests/unfold.rs`
+
+Output: turn.rs line 11 uses `powi(-100)` for both sqrt and unit replays. Double.rs line 25 uses `powi(-102)`. Fourier and product replays use `powi(-100)`. Unfold.rs line 76 uses `powi(-100)`.
+
+**Finding F15** (grade B): sqrt and unit replay bounds are 2^-100, four times wider than the stated 2^-102. Wider property bounds also exist, such as the 1e-29 Fourier round-trip bound. One counterexample disproves the universal statement. This command does not prove all binding tolerances. The tests were not weakened to hide the gap.
+
+### D7.5
+
+Command: `rg -n '#\[ignore' tests/`
+
+Output: `tests/bench_roots.rs:9:#[ignore = "timing run; prints the time per call"]`.
+
+Result: yes. The only ignored integration test has a reason. No ignored test was enabled.
+
+### D7.6
+
+Command: `cargo test --offline --test double --test turn --test fourier --test products --test unfold -- --list`
+
+Output: double 2 tests; turn 5; fourier 6; products 7; unfold 7. Each file lists 0 benchmarks.
+
+Command: `python3 -I - <<'PY'` (script below)
+
+```python
+import json
+from pathlib import Path
+count = 0
+for path in sorted(Path('spec').glob('*.yaml')):
+    for line in path.read_text().splitlines():
+        if line.startswith('  - {') and '"route"' in line:
+            row = json.loads(line[4:])
+            file, name = row['test'].split('::')
+            assert '#[test]\nfn ' + name + '(' in Path(file).read_text(), row['test']
+            count += 1
+print('spec validation references found:', count)
+PY
+```
+
+Output: `spec validation references found: 40`; exit 0. Some references name the same test.
+
+Result: yes. Existence is separate from whether a test checks the property; see D7.7.
+
+### D7.7
+
+Command: `cargo test --offline --test double --test turn --test fourier --test products --test unfold`
+
+Output: double 2 passed; turn 5; fourier 6; products 7; unfold 7. All five: 0 failed, 0 ignored; exit 0.
+
+Command: `cat spec/double_parts.yaml tests/double.rs`
+
+Output: the route-P line for the doc example that builds 1 + 1e-20 and reads both parts names `tests/double.rs::a_result_out_of_range_is_not_finite`. This test asserts non-finiteness after multiplication overflow and division by zero. It does not check that example.
+
+**Finding F16** (grade B): the reference exists but does not check the named property. The real new doc test passes under D6.2. That does not repair the wrong spec reference. Other route-P tests assert bounds, bit parity, zero variance or argument errors. This outlier disproves “every”.
+
+### D7.8
+
+Command: `sed -n '1,43p' wasm/js/test/replay.mjs`
+
+Output: same compares hex(values) with reference.get(...) from the Rust reference file. The script also loads independent fixture expected values.
+
+Command: `sed -n '1,95p' wasm/examples/reference.rs`
+
+Output: the file says “Prints the Rust results as hexadecimal bit patterns”. It imports crate functions, reads fixture inputs and emits Rust result bits.
+
+**Finding F17** (grade B, literal statement): the binding replay uses crate-computed bit references. These are useful parity checks, but not independent oracle values. The five root fixture tests compare with generator values. They do not use a round trip as their only value check. Node also compares independent fixture values. This finding does not claim that all value checks depend on the crate.
+
+### D7.9
+
+Command: `tools/gate.sh` with writable temporary cache, runtime and temporary directories. C# build-server reuse and shared compilation are disabled.
+
+Output: pending the final gate run.
+
+Result: SKIPPED until the gate finishes. The final status will replace this text.
