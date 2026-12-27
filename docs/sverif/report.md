@@ -511,3 +511,11 @@ Command: `cargo fmt --all --check` and
 `cargo clippy --offline --locked -j 2 --workspace --all-targets -- -D warnings`
 
 Output: both exit 0 after the fix.
+
+Command: `cargo test --offline --test sverif document_audit` in each of two
+successive temporary crate extractions, with one shared target directory.
+The first extraction was removed before the second run. The generated build
+cache was cleared once before this pair so that it contained the fixed binary.
+
+Output: each run reports `2 passed; 0 failed; 0 ignored`. The second run
+reuses the binary. Both complete in less than one second after compilation.
