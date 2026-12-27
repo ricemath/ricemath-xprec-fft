@@ -525,3 +525,20 @@ reported `41 passed; 1 failed`: `fft_round_trips_lengths_101_to_200` exceeded
 its five-second time bound. The range is now split into 101–150 and 151–200.
 Both tests retain the five-second bound. All lengths and numerical assertions
 remain. The helper computes the same tolerance once per length.
+
+## Final gate recheck after the package and timing fixes
+
+Command: `XDG_CACHE_HOME="$PWD/target/gate-cache" DOTNET_CLI_USE_MSBUILD_SERVER=0 MSBUILDDISABLENODEREUSE=1 UseSharedCompilation=false tools/gate.sh`
+
+Output: exit 0; last line `GATE GREEN`.
+The extracted-package run passed 90 tests. SVERIF passed 43 tests in the
+checkout and 43 in no_std mode, with zero failed and zero ignored in each.
+The no_std SVERIF run took 2.82 seconds. Fixture hashes matched.
+The existing ignored timing and roots tests remained ignored.
+
+The Ada documentation caveat remains: 17 successful tests and one failed
+assertion at `test_docs.adb:134`, with message `operators section`.
+The gate still exits 0. The XLL harness passed 198 checks despite the Wine
+socket-path diagnostic. The optional Python build-frontend test was skipped
+because the frontend is absent. These results do not close the report findings
+or the partial D6.8 skip. No gate control was changed.
