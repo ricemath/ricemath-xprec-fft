@@ -28,7 +28,9 @@ fn page_faults(text: &str) -> Vec<String> {
         let wheel = build.find("python3 -m pip wheel");
         match (copy, wheel) {
             (Some(c), Some(w)) if c < w => {}
-            _ => out.push("source build does not copy LICENSE-MIT before the wheel step".to_string()),
+            _ => {
+                out.push("source build does not copy LICENSE-MIT before the wheel step".to_string())
+            }
         }
     } else {
         out.push("missing: source build part".to_string());
@@ -46,12 +48,20 @@ fn page_has_pypi_install_line_first_and_no_unpublished_sentence() {
 fn page_check_fails_when_install_line_is_missing() {
     let text = read_page().replace("\npip install pyrmathxprecfft\n", "\n");
     let faults = page_faults(&text);
-    assert!(faults.iter().any(|f| f.contains("pip install pyrmathxprecfft")), "{faults:?}");
+    assert!(
+        faults
+            .iter()
+            .any(|f| f.contains("pip install pyrmathxprecfft")),
+        "{faults:?}"
+    );
 }
 
 #[test]
 fn page_check_fails_when_unpublished_sentence_returns() {
     let text = format!("{}\nThe package is not published.\n", read_page());
     let faults = page_faults(&text);
-    assert!(faults.iter().any(|f| f.contains("not published")), "{faults:?}");
+    assert!(
+        faults.iter().any(|f| f.contains("not published")),
+        "{faults:?}"
+    );
 }
