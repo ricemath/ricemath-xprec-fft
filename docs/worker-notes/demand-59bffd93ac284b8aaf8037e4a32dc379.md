@@ -3,3 +3,4 @@
 - Found branch commit 2952c52 already has workflow change + tests/capi_test_jobs.rs. Next: run focused tests in new target dir, python yaml check, then gate.
 - Focused tests pass (4+3). Running gate now.
 - 2026-12-27T02:46:07Z launcher: no commit for 60 s; 126 s elapsed. Files changed so far: docs/worker-notes/demand-59bffd93ac284b8aaf8037e4a32dc379.md.
+- 2026-12-27T02:47:08Z launcher: no commit for 60 s; 187 s elapsed. Files changed so far: docs/worker-notes/demand-59bffd93ac284b8aaf8037e4a32dc379.md.
