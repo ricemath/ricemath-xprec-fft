@@ -207,6 +207,8 @@ assert output == "3.0 10.0 8.0", repr(output)
 assert "```text\n" + output + "\n```" in page, "COBOL output differs from the page"
 print("COBOL page example PASS")
 COBOL_PAGE
+step "user pages: self-test of the page check"
+python3 -I tools/check_pages.py --self-test
 step "user pages: form of each page"
 python3 -I tools/check_pages.py
 
@@ -531,5 +533,14 @@ grep -q ' Failures: *0\| 0 Failed\|OK' "$ADA_BUILD/test.out"
 ! grep -q 'FAIL\|Error' "$ADA_BUILD/test.out"
 test -z "$(git status --porcelain -- ada)" || { echo "FAIL: the Ada build left files under ada/"; exit 1; }
 echo "Ada steps: $((SECONDS - ADA_SECONDS)) s"
+
+step "Kotlin package tests"
+if [ -f kotlin/gate.sh ]; then bash kotlin/gate.sh; else echo "Kotlin: no kotlin/gate.sh, the package is in preparation"; fi
+step "PHP package tests"
+if [ -f php/gate.sh ]; then bash php/gate.sh; else echo "PHP: no php/gate.sh, the package is in preparation"; fi
+step "Swift package tests"
+if [ -f swift/gate.sh ]; then bash swift/gate.sh; else echo "Swift: no swift/gate.sh, the package is in preparation"; fi
+step "Visual Basic package tests"
+if [ -f vb/gate.sh ]; then bash vb/gate.sh; else echo "Visual Basic: no vb/gate.sh, the package is in preparation"; fi
 
 printf '\nGATE GREEN\n'

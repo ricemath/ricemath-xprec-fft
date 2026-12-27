@@ -9,6 +9,7 @@
 
 ## 0.1.0 - 2026-12-24
 
+- Pages for Kotlin, PHP, Swift and Visual Basic (package in preparation); the Languages line links them; the gate has a step for each.
 - User pages: each page has the language line and the footer; `tools/check_pages.py` checks them in the gate. README.md has Install, Quick start, Functions and Release notes. `docs/pages/under-construction.md` lists the languages with no package yet.
 - `tools/check_language_functions.py` compares each language folder with the C header; the gate runs it and its self-test. The exceptions are in `docs/language-coverage.md`.
 - `gate`: when gnatcheck fails, the Ada step prints the file, line, column and rule text of each finding from `gnatcheck.out`, and it removes the old file before the run.
