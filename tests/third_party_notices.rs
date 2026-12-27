@@ -24,13 +24,16 @@ fn go_notice_equals_the_root_notice() {
 #[test]
 fn wheel_licence_copies_are_made_by_the_gate_and_the_wheel_jobs() {
     let gate = read("tools/gate.sh");
-    assert!(gate.contains("cp LICENSE-MIT LICENSE-APACHE NOTICE target/python-package/pyrmathxprecfft/"));
+    assert!(
+        gate.contains(
+            "cp LICENSE-MIT LICENSE-APACHE NOTICE target/python-package/pyrmathxprecfft/"
+        )
+    );
     assert!(gate.contains("python3 -I tools/third_party_notices.py --check"));
-    for wf in [".github/workflows/wheels.yml", ".github/workflows/platform-wheels.yml"] {
-        let text = read(wf);
-        assert!(text.contains("cp LICENSE-MIT LICENSE-APACHE NOTICE python/"), "{wf}");
-        assert!(!text.contains("cp LICENSE-MIT LICENSE-APACHE python/\n"), "{wf}");
-    }
+    // wheels.yml has no licence copy step; platform-wheels.yml copies the licences in each job.
+    let text = read(".github/workflows/platform-wheels.yml");
+    assert!(text.contains("cp LICENSE-MIT LICENSE-APACHE NOTICE python/"));
+    assert!(!text.contains("cp LICENSE-MIT LICENSE-APACHE python/"));
     let ignore = read(".gitignore");
     for name in ["LICENSE-MIT", "LICENSE-APACHE", "NOTICE"] {
         assert!(ignore.contains(&format!("/python/{name}\n")), "{name}");
@@ -41,5 +44,7 @@ fn wheel_licence_copies_are_made_by_the_gate_and_the_wheel_jobs() {
 fn npm_package_and_c_archive_carry_notice() {
     assert!(read("wasm/js/package.json").contains("\"NOTICE\""));
     assert!(read("wasm/build-npm.sh").contains("cp LICENSE-MIT LICENSE-APACHE NOTICE wasm/js/"));
-    assert!(read(".github/workflows/c-release.yml").contains("cp LICENSE-MIT LICENSE-APACHE NOTICE"));
+    assert!(
+        read(".github/workflows/c-release.yml").contains("cp LICENSE-MIT LICENSE-APACHE NOTICE")
+    );
 }
