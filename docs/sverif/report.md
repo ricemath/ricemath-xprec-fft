@@ -160,6 +160,8 @@ Base: b759fa3ba6a8ad859391694c9ed646274211ea02. Recheck 1 base: 2975863a162006e4
 - **F4** closed (D3.16). `fft` computes into its existing scratch buffer. It checks that both parts of each result are finite after inverse scaling. A non-finite result gives `Error::Overflow` named `fft`. An error leaves `out` unchanged.
 - `fft_overflow_never_gives_ok_with_nan` is enabled. It checks inputs at 1e308 in both parts. It covers both directions and lengths 1, 2, 3, 4, 5, 7, 8, 9, 10 and 11. On overflow, it also checks that `out` is unchanged.
 - `cargo test --offline --test sverif`: 19 passed, 0 failed, 0 ignored.
+- `cargo test --offline`: all enabled Rust tests and doc tests passed.
+- `tools/gate.sh`: exit 0; last line `GATE GREEN`. The run used a writable temporary cache and runtime directory. C# shared compilation and build-server reuse were disabled. The gate also printed one Ada documentation assertion failure: `Docs : Every function`, `operators section`, at `ada/tests/test_docs.adb:134`. It did not fail the gate.
 
 ## Tools that were missing
 
