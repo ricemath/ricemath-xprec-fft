@@ -59,6 +59,9 @@ if have node && have tsc && rustup target list --installed 2>/dev/null | grep -q
   cargo build --offline --locked $J --release --target wasm32-unknown-unknown -p ricemath-xprec-fft-wasm
   WASM=target/wasm32-unknown-unknown/release/ricemath_xprec_fft_wasm.wasm
   cp "$WASM" wasm/js/xprec_fft.wasm
+  cp LICENSE-MIT LICENSE-APACHE NOTICE wasm/js/
+  for f in LICENSE-MIT LICENSE-APACHE NOTICE; do cmp "$f" "wasm/js/$f"; done
+  grep -q 'NOTICE' .github/workflows/c-release.yml
   tsc -p wasm/js/tsconfig.json
   tsc -p wasm/js/tsconfig.types.json
   CARGO_VERSION=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)
@@ -66,12 +69,18 @@ if have node && have tsc && rustup target list --installed 2>/dev/null | grep -q
   cargo run --offline --locked $J -q -p ricemath-xprec-fft-wasm --example reference > target/wasm-reference.txt
   node wasm/js/test/replay.mjs "$WASM" target/wasm-reference.txt .
 fi
+step "third-party notices: NOTICE holds the licence texts of the compiled crates"
+python3 -I tools/third_party_notices.py --check
+
 step "Python package: offline build, fixtures, threads and wheel"
 cargo build --offline --locked $J --release -p ricemath-xprec-fft-capi
 PY_LIBRARY=$(python3 -c 'import sys; print(("" if sys.platform == "win32" else "lib") + "ricemath_xprec_fft_capi" + (".dll" if sys.platform == "win32" else ".dylib" if sys.platform == "darwin" else ".so"))')
 mkdir -p target/python-package/pyrmathxprecfft/_lib
 cp python/pyrmathxprecfft/*.py python/pyrmathxprecfft/py.typed target/python-package/pyrmathxprecfft/
 cp "target/release/$PY_LIBRARY" target/python-package/pyrmathxprecfft/_lib/
+cp LICENSE-MIT LICENSE-APACHE NOTICE python/
+cp LICENSE-MIT LICENSE-APACHE NOTICE target/python-package/pyrmathxprecfft/
+for f in LICENSE-MIT LICENSE-APACHE NOTICE; do cmp "$f" "target/python-package/pyrmathxprecfft/$f"; cmp "$f" "python/$f"; done
 cargo run --offline --locked $J -q -p ricemath-xprec-fft-wasm --example reference > target/python-reference.txt
 PYTHONPATH=target/python-package python3 -m unittest discover -s python/tests -v
 if have ruff; then ruff check --config tools/lint/ruff.toml python; fi

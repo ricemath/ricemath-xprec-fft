@@ -13,3 +13,11 @@ __pycache__/
 /python/build/
 /python/dist/
 /python/*.egg-info/
+
+# Licence and notice copies of the wheel (made from the root files by the gate and the wheel jobs).
+/python/LICENSE-MIT
+/python/LICENSE-APACHE
+/python/NOTICE
+/wasm/js/LICENSE-MIT
+/wasm/js/LICENSE-APACHE
+/wasm/js/NOTICE
