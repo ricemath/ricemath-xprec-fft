@@ -553,3 +553,15 @@ The gate still exits 0. The XLL harness passed 198 checks despite the Wine
 socket-path diagnostic. The optional Python build-frontend test was skipped
 because the frontend is absent. These results do not close the report findings
 or the partial D6.8 skip. No gate control was changed.
+
+## Recheck 5
+
+Base: f3be1d96d780e430a23484dfded323f7d5e1bdaa.
+
+- Command: `cargo test --offline --test sverif` -> `47 passed; 0 failed; 0 ignored`. No test carries `#[ignore]`, so no ignored test is turned on in this row.
+- Oracle: `python3 -I -c 'import mpmath'` works (mpmath 1.3.0); the sverif venv holds mpmath 1.4.1. The oracle is not the missing tool.
+- F1 to F8 stay closed. F2 stays closed for the audits done; each remaining SKIPPED statement keeps its reason in the table (D1.11, D5.6, D5.8, D5.9, D5.11, D5.13, D5.14, D5.16, D5.17, D5.19-D5.21, D6.8).
+- F9 to F17 stay open (grade B). Each is a statement or documentation defect with a passing command audit and no test to enable. The code is not changed in this row.
+- The new grade is the lowest grade of the open findings: B. Follow-up rows are in docs/sverif/followups.md.
+
+SVERIF: B 2026-12-27 f3be1d96d780e430a23484dfded323f7d5e1bdaa
