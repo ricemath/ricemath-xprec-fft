@@ -142,3 +142,29 @@ fn late_uncertainty_overflow_keeps_values_variance_and_factor() {
     assert_eq!(variance[0].to_bits(), 23.0_f64.to_bits());
     assert_eq!(factor.to_bits(), 29.0_f64.to_bits());
 }
+
+#[test]
+fn neg_negates_both_parts_and_rejects_a_null_result_pointer() {
+    let mut out = DoubleDouble::new(7.0, 0.0);
+    let mut d = detail();
+    // SAFETY: Out and detail are valid, aligned and disjoint.
+    let status = unsafe {
+        c::rm_xprecfft_neg(
+            DoubleDouble::new(1.5, 2.0_f64.powi(-60)),
+            &raw mut out,
+            &raw mut d,
+        )
+    };
+    assert_eq!(status, 0);
+    assert_eq!(out.hi().to_bits(), (-1.5_f64).to_bits());
+    assert_eq!(out.lo().to_bits(), (-(2.0_f64.powi(-60))).to_bits());
+    let mut d = detail();
+    // SAFETY: A null result pointer is rejected before any write; detail is valid.
+    let status = unsafe { c::rm_xprecfft_neg(DoubleDouble::ONE, ptr::null_mut(), &raw mut d) };
+    assert_eq!(status, 4);
+    assert_eq!(name(&d), "out");
+    // SAFETY: Null detail is permitted; out is valid.
+    let status = unsafe { c::rm_xprecfft_neg(DoubleDouble::ONE, &raw mut out, ptr::null_mut()) };
+    assert_eq!(status, 0);
+    assert_eq!(out.hi().to_bits(), (-1.0_f64).to_bits());
+}
