@@ -94,6 +94,28 @@ jobs:
           if [[ "$RUNNER_OS" == Windows ]]; then
             cp "target/$TARGET/release/${LIB_CAPI_FILE}.dll.lib" "$package/lib/"
           fi
+      - name: Check the name of the staged shared library
+        if: runner.os != 'Windows'
+        run: |
+          if [[ "$RUNNER_OS" == macOS ]]; then
+            name=$(otool -D "$PACKAGE/lib/$SHARED" | sed -n 2p)
+            [[ "$name" == "@rpath/lib${LIB_CAPI_FILE}.dylib" ]] || { echo "ERROR: install name is $name" >&2; exit 1; }
+          else
+            name=$(readelf -d "$PACKAGE/lib/$SHARED" | sed -n 's/.*Library soname: \[\(.*\)\]/\1/p')
+            [[ "$name" == "lib${LIB_CAPI_FILE}.so" ]] || { echo "ERROR: SONAME is $name" >&2; exit 1; }
+          fi
+      - name: Run the staged library from a folder with no build folder
+        if: runner.os != 'Windows' && matrix.target != 'x86_64-apple-darwin'
+        run: |
+          libs=(-lm)
+          if [[ "$RUNNER_OS" == Linux ]]; then libs+=(-ldl -lpthread); fi
+          relocated="$RUNNER_TEMP/relocated/$PACKAGE"
+          mkdir -p "$RUNNER_TEMP/relocated"
+          cp -R "$PACKAGE" "$relocated"
+          mv "target/$TARGET/release" "target/moved-release-$TARGET"
+          cc -std=c99 -Wall -Wextra -Werror -pedantic -I "$relocated/include" capi/tests/smoke.c -L "$relocated/lib" "-l${LIB_CAPI_FILE}" -Wl,-rpath,"$relocated/lib" "${libs[@]}" -o target/capi-smoke-relocated
+          target/capi-smoke-relocated
+          mv "target/moved-release-$TARGET" "target/$TARGET/release"
       - name: Compile and link the staged Unix libraries
         if: runner.os != 'Windows'
         run: |

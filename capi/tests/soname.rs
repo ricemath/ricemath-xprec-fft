@@ -24,10 +24,10 @@ mod linux {
         let text = String::from_utf8(out.stdout).unwrap();
         let line = text
             .lines()
-            .find(|l| l.contains("\"crate_types\":[\"cdylib\"]"))
+            .find(|l| l.contains("compiler-artifact") && l.contains(".so\""))
             .unwrap();
-        let start = line.find("/").unwrap();
-        let end = line[start..].find(".so\"").unwrap() + start + 3;
+        let end = line.find(".so\"").unwrap() + 3;
+        let start = line[..end].rfind('"').unwrap() + 1;
         PathBuf::from(&line[start..end])
     }
 
