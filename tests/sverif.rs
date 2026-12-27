@@ -1534,7 +1534,10 @@ fn document_audit_outcomes_have_findings_or_skip_reasons() {
     for group in [6, 7] {
         for number in 1..=9 {
             let prefix = format!("| D{group}.{number} | ");
-            let row = report.lines().find_map(|line| line.strip_prefix(&prefix)).unwrap();
+            let row = report
+                .lines()
+                .find_map(|line| line.strip_prefix(&prefix))
+                .unwrap();
             let (result, evidence) = row.split_once(" | ").unwrap();
             assert!(!evidence.trim_matches([' ', '|']).is_empty());
             match result {
