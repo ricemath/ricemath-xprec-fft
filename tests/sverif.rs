@@ -844,13 +844,23 @@ fn fft_round_trips_lengths_1_to_100() {
 }
 
 #[test]
-fn fft_round_trips_lengths_101_to_150() {
-    check_fft_round_trips(101..=150);
+fn fft_round_trips_lengths_101_to_125() {
+    check_fft_round_trips(101..=125);
 }
 
 #[test]
-fn fft_round_trips_lengths_151_to_200() {
-    check_fft_round_trips(151..=200);
+fn fft_round_trips_lengths_126_to_150() {
+    check_fft_round_trips(126..=150);
+}
+
+#[test]
+fn fft_round_trips_lengths_151_to_175() {
+    check_fft_round_trips(151..=175);
+}
+
+#[test]
+fn fft_round_trips_lengths_176_to_200() {
+    check_fft_round_trips(176..=200);
 }
 
 #[test]
@@ -1570,4 +1580,178 @@ fn document_audit_report() -> Option<String> {
         return None;
     }
     Some(std::fs::read_to_string(root.join("docs/sverif/report.md")).unwrap())
+}
+
+/// C probe for D5.3 to D5.5: error codes, null pointers and the detail struct.
+#[cfg(test)]
+const C_PROBE: &str = r#"
+#include <stdio.h>
+#include <string.h>
+#include "ricemath_xprec_fft.h"
+typedef rm_xprecfft_double D; typedef rm_xprecfft_complex C;
+static int bad = 0;
+static void want(const char *what, int32_t got, int32_t expect) {
+    if (got != expect) { printf("FAIL %s: got %d expect %d\n", what, got, expect); bad = 1; }
+}
+#define NULLCASE(name, call) do { rm_xprecfft_detail d; memset(&d, 0, sizeof d); \
+    want(name, call, RM_XPRECFFT_NULL_POINTER); } while (0)
+int main(void) {
+    rm_xprecfft_detail d; D z = {0.0, 0.0}; D one = {1.0, 0.0}; C cz = {{0,0},{0,0}};
+    rm_xprecfft_variance vz = {0,0,0};
+    D dout; C cout_; size_t sz; double f; int32_t i;
+    /* D5.3: codes 1, 2 and 3 from real calls */
+    C xs[4]; C os[4]; C sc[64];
+    memset(xs, 0, sizeof xs);
+    want("convolve_scratch_len 0", rm_xprecfft_convolve_scratch_len(0, 4, &sz, &d), RM_XPRECFFT_INVALID_INPUT);
+    want("fft scratch too short", rm_xprecfft_fft(xs, 4, 0, os, 4, sc, 1, &d), RM_XPRECFFT_LENGTH);
+    want("fft_scratch_len huge", rm_xprecfft_fft_scratch_len((size_t)-1, &sz, &d), RM_XPRECFFT_OVERFLOW);
+    want("ok", rm_xprecfft_from(1.0, &dout, &d), RM_XPRECFFT_SUCCESS);
+    /* D5.5: the detail names the argument and gives a reason */
+    rm_xprecfft_convolve_scratch_len(0, 4, &sz, &d);
+    if (d.kind != RM_XPRECFFT_INVALID_INPUT || d.name[0] == 0 || d.reason[0] == 0) { puts("FAIL detail"); bad = 1; }
+    /* D5.4: a null pointer gives code 4 for each of the 28 functions */
+    NULLCASE("new", rm_xprecfft_new(1.0, 0.0, NULL, &d));
+    NULLCASE("from", rm_xprecfft_from(1.0, NULL, &d));
+    NULLCASE("hi", rm_xprecfft_hi(one, NULL, &d));
+    NULLCASE("lo", rm_xprecfft_lo(one, NULL, &d));
+    NULLCASE("is_finite", rm_xprecfft_is_finite(one, NULL, &d));
+    NULLCASE("add", rm_xprecfft_add(one, one, NULL, &d));
+    NULLCASE("sub", rm_xprecfft_sub(one, one, NULL, &d));
+    NULLCASE("mul", rm_xprecfft_mul(one, one, NULL, &d));
+    NULLCASE("div", rm_xprecfft_div(one, one, NULL, &d));
+    NULLCASE("neg", rm_xprecfft_neg(one, NULL, &d));
+    NULLCASE("sqrt", rm_xprecfft_sqrt(one, NULL, &d));
+    NULLCASE("unit", rm_xprecfft_unit(0, 4, NULL, &d));
+    NULLCASE("fft_scratch_len", rm_xprecfft_fft_scratch_len(4, NULL, &d));
+    NULLCASE("convolve_scratch_len", rm_xprecfft_convolve_scratch_len(4, 4, NULL, &d));
+    NULLCASE("czt_scratch_len", rm_xprecfft_czt_scratch_len(4, 4, NULL, &d));
+    NULLCASE("deconvolve_scratch_len", rm_xprecfft_deconvolve_scratch_len(4, NULL, &d));
+    NULLCASE("fft", rm_xprecfft_fft(NULL, 4, 0, NULL, 4, NULL, 0, &d));
+    NULLCASE("rfft", rm_xprecfft_rfft(NULL, 4, NULL, 3, NULL, 0, &d));
+    NULLCASE("irfft", rm_xprecfft_irfft(NULL, 3, NULL, 4, NULL, 0, &d));
+    NULLCASE("fft_u", rm_xprecfft_fft_u(NULL, 4, 0, NULL, 4, NULL, 4, NULL, 4, NULL, 0, &d));
+    NULLCASE("rfft_u", rm_xprecfft_rfft_u(NULL, 4, NULL, 4, NULL, 3, NULL, 3, NULL, 0, &d));
+    NULLCASE("convolve", rm_xprecfft_convolve(NULL, 2, NULL, 2, NULL, 3, NULL, 0, &d));
+    NULLCASE("convolve_u", rm_xprecfft_convolve_u(NULL, 2, NULL, 2, NULL, 2, NULL, 2, NULL, 3, NULL, 3, NULL, 0, &d));
+    NULLCASE("czt", rm_xprecfft_czt(NULL, 4, 0.0, 0.25, NULL, 4, NULL, 0, &d));
+    NULLCASE("czt_u", rm_xprecfft_czt_u(NULL, 4, 0.0, 0.25, NULL, 4, NULL, 4, NULL, 4, NULL, 0, &d));
+    NULLCASE("deconvolve", rm_xprecfft_deconvolve(NULL, 4, NULL, 2, NULL, 3, NULL, 0, &f, &d));
+    NULLCASE("deconvolve_u", rm_xprecfft_deconvolve_u(NULL, 4, NULL, 2, NULL, 4, NULL, 3, NULL, 3, NULL, 0, &f, &d));
+    NULLCASE("amplitude_phase_uncertainty", rm_xprecfft_amplitude_phase_uncertainty(cz, vz, NULL, &d));
+    (void)z; (void)i;
+    if (!bad) puts("PROBE OK");
+    return bad;
+}
+"#;
+
+#[test]
+fn c_probe_codes_null_pointers_and_detail() {
+    use std::process::Command;
+    let root_dir = std::env::var("CARGO_MANIFEST_DIR").expect("cargo sets the manifest folder");
+    let root = root_dir.as_str();
+    if !std::path::Path::new(&format!("{root}/capi/Cargo.toml")).exists() {
+        // The packaged crate does not hold the bindings, so there is nothing to probe.
+        return;
+    }
+    let target = format!("{root}/target/sverif-c-probe");
+    let build = Command::new(std::env::var("CARGO").unwrap_or_else(|_| "cargo".to_string()))
+        .args([
+            "build",
+            "--offline",
+            "--release",
+            "-p",
+            "ricemath-xprec-fft-capi",
+        ])
+        .args(["--target-dir", &target])
+        .current_dir(root)
+        .status()
+        .expect("cargo runs");
+    assert!(build.success(), "capi build");
+    let src = format!("{target}/probe.c");
+    std::fs::write(&src, C_PROBE).expect("write probe source");
+    let exe = format!("{target}/probe");
+    let cc = Command::new("cc")
+        .args(["-std=c99", "-I", &format!("{root}/capi/include"), &src])
+        .arg(format!("{target}/release/libricemath_xprec_fft_capi.a"))
+        .args(["-ldl", "-lpthread", "-lm", "-o", &exe])
+        .status()
+        .expect("cc runs");
+    assert!(cc.success(), "probe compiles");
+    let started = std::time::Instant::now();
+    let run = Command::new(&exe).output().expect("probe runs");
+    let text = String::from_utf8_lossy(&run.stdout);
+    assert!(run.status.success(), "probe failed: {text}");
+    assert!(text.contains("PROBE OK"), "{text}");
+    assert!(started.elapsed().as_secs() < 5, "probe is slow");
+}
+
+/// Node probe for D5.8: the error class and kinds of the wasm package.
+#[cfg(test)]
+const NODE_PROBE: &str = r"
+import { readFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
+const [wasmPath, indexPath] = process.argv.slice(2);
+const { init, XprecFftError } = await import(indexPath);
+const api = await init(readFileSync(wasmPath));
+const kind = (f) => {
+  try { f(); } catch (e) { assert.ok(e instanceof XprecFftError, String(e)); assert.ok(e instanceof Error); return e.kind; }
+  return 'none';
+};
+const found = {
+  invalid_input: kind(() => api.convolveScratchLen(0, 4)),
+  overflow: kind(() => api.fftScratchLen(2 ** 31)),
+  empty_fft: kind(() => api.fft([], -1)),
+  nan_fft: kind(() => api.fft([NaN, 0], -1)),
+};
+console.log(JSON.stringify(found));
+";
+
+#[test]
+fn node_probe_wasm_error_kinds() {
+    use std::process::Command;
+    let root_dir = std::env::var("CARGO_MANIFEST_DIR").expect("cargo sets the manifest folder");
+    let root = root_dir.as_str();
+    if !std::path::Path::new(&format!("{root}/wasm/js/index.js")).exists() {
+        // The packaged crate does not hold the bindings, so there is nothing to probe.
+        return;
+    }
+    let target = format!("{root}/target/sverif-wasm-probe");
+    let build = Command::new(std::env::var("CARGO").unwrap_or_else(|_| "cargo".to_string()))
+        .args([
+            "build",
+            "--offline",
+            "--release",
+            "--target",
+            "wasm32-unknown-unknown",
+        ])
+        .args(["-p", "ricemath-xprec-fft-wasm", "--target-dir", &target])
+        .current_dir(root)
+        .status()
+        .expect("cargo runs");
+    assert!(build.success(), "wasm build");
+    let script = format!("{target}/probe.mjs");
+    std::fs::write(&script, NODE_PROBE).expect("write probe");
+    let started = std::time::Instant::now();
+    let run = Command::new("node")
+        .arg(&script)
+        .arg(format!(
+            "{target}/wasm32-unknown-unknown/release/ricemath_xprec_fft_wasm.wasm"
+        ))
+        .arg(format!("file://{root}/wasm/js/index.js"))
+        .output()
+        .expect("node runs");
+    let text = String::from_utf8_lossy(&run.stdout);
+    assert!(
+        run.status.success(),
+        "{text} {}",
+        String::from_utf8_lossy(&run.stderr)
+    );
+    assert!(
+        text.contains("\"invalid_input\":\"invalid_input\""),
+        "{text}"
+    );
+    assert!(text.contains("\"overflow\":\"overflow\""), "{text}");
+    assert!(text.contains("\"empty_fft\":\"invalid_input\""), "{text}");
+    assert!(text.contains("\"nan_fft\":\"invalid_input\""), "{text}");
+    assert!(started.elapsed().as_secs() < 5, "probe is slow");
 }
