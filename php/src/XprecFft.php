@@ -122,7 +122,7 @@ final class XprecFft
         return self::scalar('sqrt', $value);
     }
 
-    /** Return exp(-2 pi i k / n)'s unit: the point `k` of the `n` points of the unit circle. */
+    /** Return the point `k` of the `n` equal points of the unit circle. */
     public static function unit(int $k, int $n): ComplexDouble
     {
         self::unsigned($k, 'k');
@@ -168,11 +168,23 @@ final class XprecFft
         return self::count('deconvolve_scratch_len', $n);
     }
 
-    /** @return array{\FFI\CData, int} the scratch buffer as a complex pointer, and its length */
+    /** @return array{\FFI\CData, \FFI\CData, int} the buffer to keep, a complex pointer, the length */
     private static function scratch(int $elements): array
     {
         $buffer = Native::doubles($elements * self::COMPLEX);
+        return [$buffer, Native::pointer('rm_xprecfft_complex', $buffer), $elements];
+    }
+
+    private static function cx(array $values): array
+    {
+        $buffer = Native::doubles(count($values), $values);
         return [$buffer, Native::pointer('rm_xprecfft_complex', $buffer)];
+    }
+
+    private static function dbl(array $values): array
+    {
+        $buffer = Native::doubles(count($values), $values);
+        return [$buffer, Native::pointer('rm_xprecfft_double', $buffer)];
     }
 
     // ---- Transforms ----
@@ -203,14 +215,12 @@ final class XprecFft
     {
         self::multiple($x, self::COMPLEX, 'x');
         $n = intdiv(count($x), self::COMPLEX);
-        [$keep, $scratch] = self::scratch(self::fftScratchLen($n));
-        $scratchLen = intdiv(count_scratch($keep), self::COMPLEX);
-        $in = Native::doubles(count($x), $x);
+        [$k1, $scratch, $scratchLen] = self::scratch(self::fftScratchLen($n));
+        [$k2, $in] = self::cx($x);
         $out = Native::doubles(count($x));
-        $inPointer = Native::pointer('rm_xprecfft_complex', $in);
         $outPointer = Native::pointer('rm_xprecfft_complex', $out);
         if ($std === null) {
-            Native::call('fft', $inPointer, $n, $direction, $outPointer, $n, $scratch, $scratchLen);
+            Native::call('fft', $in, $n, $direction, $outPointer, $n, $scratch, $scratchLen);
             return new Uncertain(Native::read($out, count($x)), []);
         }
         self::multiple($std, 2, 'std_dev');
@@ -218,7 +228,7 @@ final class XprecFft
         $variance = Native::doubles(3 * $n);
         Native::call(
             'fft_u',
-            $inPointer,
+            $in,
             $n,
             $direction,
             Native::pointer('rm_xprecfft_std_dev', $stdBuffer),
@@ -231,5 +241,285 @@ final class XprecFft
             $scratchLen,
         );
         return new Uncertain(Native::read($out, count($x)), Native::read($variance, 3 * $n));
+    }
+
+    /**
+     * Return the transform of real samples: `n / 2 + 1` complex values.
+     *
+     * @param list<float> $x
+     * @return list<float>
+     */
+    public static function rfft(array $x): array
+    {
+        return self::rfftCall($x, null)->values;
+    }
+
+    /**
+     * Return the transform of real samples with variances. `$stdDev` has one float for each
+     * sample, or one float for all samples.
+     *
+     * @param list<float> $x
+     * @param list<float> $stdDev
+     */
+    public static function rfftU(array $x, array $stdDev): Uncertain
+    {
+        return self::rfftCall($x, $stdDev);
+    }
+
+    private static function rfftCall(array $x, ?array $std): Uncertain
+    {
+        self::multiple($x, 2, 'x');
+        $n = intdiv(count($x), 2);
+        $bins = intdiv($n, 2) + 1;
+        [$k1, $scratch, $scratchLen] = self::scratch(self::fftScratchLen($n));
+        [$k2, $in] = self::dbl($x);
+        $out = Native::doubles($bins * self::COMPLEX);
+        $outPointer = Native::pointer('rm_xprecfft_complex', $out);
+        if ($std === null) {
+            Native::call('rfft', $in, $n, $outPointer, $bins, $scratch, $scratchLen);
+            return new Uncertain(Native::read($out, $bins * self::COMPLEX), []);
+        }
+        $pairs = [];
+        foreach ($std as $value) {
+            array_push($pairs, $value, 0.0);
+        }
+        $stdBuffer = Native::doubles(count($pairs), $pairs);
+        $variance = Native::doubles(3 * $bins);
+        Native::call(
+            'rfft_u',
+            $in,
+            $n,
+            Native::pointer('rm_xprecfft_std_dev', $stdBuffer),
+            count($std),
+            $outPointer,
+            $bins,
+            Native::pointer('rm_xprecfft_variance', $variance),
+            $bins,
+            $scratch,
+            $scratchLen,
+        );
+        return new Uncertain(Native::read($out, $bins * self::COMPLEX), Native::read($variance, 3 * $bins));
+    }
+
+    /**
+     * Return `$n` real samples (two floats each) from the half spectrum of complex values.
+     *
+     * @param list<float> $x
+     * @return list<float>
+     */
+    public static function irfft(array $x, int $n): array
+    {
+        self::multiple($x, self::COMPLEX, 'x');
+        self::unsigned($n, 'n');
+        [$k1, $scratch, $scratchLen] = self::scratch(self::fftScratchLen($n));
+        [$k2, $in] = self::cx($x);
+        $out = Native::doubles(2 * $n);
+        Native::call(
+            'irfft',
+            $in,
+            intdiv(count($x), self::COMPLEX),
+            Native::pointer('rm_xprecfft_double', $out),
+            $n,
+            $scratch,
+            $scratchLen,
+        );
+        return Native::read($out, 2 * $n);
+    }
+
+    /**
+     * Return the linear convolution of two real lists: `na + nb - 1` values.
+     *
+     * @param list<float> $a
+     * @param list<float> $b
+     * @return list<float>
+     */
+    public static function convolve(array $a, array $b): array
+    {
+        return self::convolveCall($a, $b, null, null)->values;
+    }
+
+    /**
+     * Return the convolution with variances. Each deviation list has one float for each sample,
+     * or one float for all samples.
+     *
+     * @param list<float> $a
+     * @param list<float> $b
+     * @param list<float> $stdDevA
+     * @param list<float> $stdDevB
+     */
+    public static function convolveU(array $a, array $b, array $stdDevA, array $stdDevB): Uncertain
+    {
+        return self::convolveCall($a, $b, $stdDevA, $stdDevB);
+    }
+
+    private static function convolveCall(array $a, array $b, ?array $sa, ?array $sb): Uncertain
+    {
+        self::multiple($a, 2, 'a');
+        self::multiple($b, 2, 'b');
+        $na = intdiv(count($a), 2);
+        $nb = intdiv(count($b), 2);
+        $total = max(0, $na + $nb - 1);
+        [$k1, $scratch, $scratchLen] = self::scratch(self::convolveScratchLen($na, $nb));
+        [$k2, $pa] = self::dbl($a);
+        [$k3, $pb] = self::dbl($b);
+        $out = Native::doubles(2 * $total);
+        $outPointer = Native::pointer('rm_xprecfft_double', $out);
+        if ($sa === null || $sb === null) {
+            Native::call('convolve', $pa, $na, $pb, $nb, $outPointer, $total, $scratch, $scratchLen);
+            return new Uncertain(Native::read($out, 2 * $total), []);
+        }
+        $bufferA = Native::doubles(count($sa), $sa);
+        $bufferB = Native::doubles(count($sb), $sb);
+        $variance = Native::doubles($total);
+        Native::call(
+            'convolve_u',
+            $pa,
+            $na,
+            $pb,
+            $nb,
+            Native::pointer('double', $bufferA),
+            count($sa),
+            Native::pointer('double', $bufferB),
+            count($sb),
+            $outPointer,
+            $total,
+            Native::pointer('double', $variance),
+            $total,
+            $scratch,
+            $scratchLen,
+        );
+        return new Uncertain(Native::read($out, 2 * $total), Native::read($variance, $total));
+    }
+
+    /**
+     * Return `$count` points of the chirp transform: the sum of x[j] * w^(j * (start + i * step)).
+     *
+     * @param list<float> $x
+     * @return list<float>
+     */
+    public static function czt(array $x, float $start, float $step, int $count): array
+    {
+        return self::cztCall($x, $start, $step, $count, null)->values;
+    }
+
+    /**
+     * Return the chirp transform with variances. `$stdDev` has a pair (re, im) for each sample, or one pair.
+     *
+     * @param list<float> $x
+     * @param list<float> $stdDev
+     */
+    public static function cztU(array $x, float $start, float $step, int $count, array $stdDev): Uncertain
+    {
+        return self::cztCall($x, $start, $step, $count, $stdDev);
+    }
+
+    private static function cztCall(array $x, float $start, float $step, int $count, ?array $std): Uncertain
+    {
+        self::multiple($x, self::COMPLEX, 'x');
+        self::unsigned($count, 'count');
+        $n = intdiv(count($x), self::COMPLEX);
+        [$k1, $scratch, $scratchLen] = self::scratch(self::cztScratchLen($n, $count));
+        [$k2, $in] = self::cx($x);
+        $out = Native::doubles(self::COMPLEX * $count);
+        $outPointer = Native::pointer('rm_xprecfft_complex', $out);
+        if ($std === null) {
+            Native::call('czt', $in, $n, $start, $step, $outPointer, $count, $scratch, $scratchLen);
+            return new Uncertain(Native::read($out, self::COMPLEX * $count), []);
+        }
+        self::multiple($std, 2, 'std_dev');
+        $stdBuffer = Native::doubles(count($std), $std);
+        $variance = Native::doubles(3 * $count);
+        Native::call(
+            'czt_u',
+            $in,
+            $n,
+            $start,
+            $step,
+            Native::pointer('rm_xprecfft_std_dev', $stdBuffer),
+            intdiv(count($std), 2),
+            $outPointer,
+            $count,
+            Native::pointer('rm_xprecfft_variance', $variance),
+            $count,
+            $scratch,
+            $scratchLen,
+        );
+        return new Uncertain(Native::read($out, self::COMPLEX * $count), Native::read($variance, 3 * $count));
+    }
+
+    /**
+     * Return y deconvolved by the kernel h (circular).
+     *
+     * @param list<float> $y
+     * @param list<float> $h
+     */
+    public static function deconvolve(array $y, array $h): Deconvolution
+    {
+        return self::deconvolveCall($y, $h, null);
+    }
+
+    /**
+     * Return y deconvolved by h, with variances. `$stdDev` has one float for each sample of y.
+     *
+     * @param list<float> $y
+     * @param list<float> $h
+     * @param list<float> $stdDev
+     */
+    public static function deconvolveU(array $y, array $h, array $stdDev): Deconvolution
+    {
+        return self::deconvolveCall($y, $h, $stdDev);
+    }
+
+    private static function deconvolveCall(array $y, array $h, ?array $std): Deconvolution
+    {
+        self::multiple($y, 2, 'y');
+        self::multiple($h, 2, 'h');
+        $n = intdiv(count($y), 2);
+        $nh = intdiv(count($h), 2);
+        [$k1, $scratch, $scratchLen] = self::scratch(self::deconvolveScratchLen($n));
+        [$k2, $py] = self::dbl($y);
+        [$k3, $ph] = self::dbl($h);
+        $out = Native::doubles(2 * $n);
+        $outPointer = Native::pointer('rm_xprecfft_double', $out);
+        $factor = Native::doubles(1);
+        $factorPointer = Native::pointer('double', $factor);
+        if ($std === null) {
+            Native::call('deconvolve', $py, $n, $ph, $nh, $outPointer, $n, $scratch, $scratchLen, $factorPointer);
+            return new Deconvolution(Native::read($out, 2 * $n), $factor[0]);
+        }
+        $stdBuffer = Native::doubles(count($std), $std);
+        $variance = Native::doubles($n);
+        Native::call(
+            'deconvolve_u',
+            $py,
+            $n,
+            $ph,
+            $nh,
+            Native::pointer('double', $stdBuffer),
+            count($std),
+            $outPointer,
+            $n,
+            Native::pointer('double', $variance),
+            $n,
+            $scratch,
+            $scratchLen,
+            $factorPointer,
+        );
+        return new Deconvolution(Native::read($out, 2 * $n), $factor[0], Native::read($variance, $n));
+    }
+
+    /** Return the standard deviation of the amplitude and of the phase of a complex value. */
+    public static function amplitudePhaseUncertainty(ComplexDouble $value, Variance $variance): PolarUncertainty
+    {
+        $cx = Native::doubles(self::COMPLEX, [$value->re->hi, $value->re->lo, $value->im->hi, $value->im->lo]);
+        $var = Native::doubles(3, [$variance->re, $variance->im, $variance->cov]);
+        $out = Native::doubles(2);
+        Native::call(
+            'amplitude_phase_uncertainty',
+            Native::ffi()->cast('rm_xprecfft_complex *', $cx)[0],
+            Native::ffi()->cast('rm_xprecfft_variance *', $var)[0],
+            Native::pointer('rm_xprecfft_polar_uncertainty', $out),
+        );
+        return new PolarUncertainty($out[0], $out[1]);
     }
 }
