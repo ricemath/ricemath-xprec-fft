@@ -1,0 +1,15 @@
+{
+    "name": "ricemath/xprec-fft",
+    "description": "Fourier transforms, convolution, chirp transforms and deconvolution with about 32 decimal digits, over the ricemath-xprec-fft C library with FFI.",
+    "type": "library",
+    "license": ["MIT", "Apache-2.0"],
+    "require": {
+        "php": ">=8.2",
+        "ext-ffi": "*"
+    },
+    "autoload": {
+        "psr-4": {
+            "RiceMath\\XprecFft\\": "src/"
+        }
+    }
+}
