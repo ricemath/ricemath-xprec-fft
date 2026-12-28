@@ -1,0 +1,5 @@
+module CRiceMathXprecFft [system] {
+    header "../../../capi/include/ricemath_xprec_fft.h"
+    link "ricemath_xprec_fft_capi"
+    export *
+}
