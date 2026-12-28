@@ -22,7 +22,7 @@ These steps work today. Run them in a checkout of this repository.
 
 ### From NuGet
 
-When the package is on NuGet, this command installs it:
+The workflow builds and tests the package. It is not on nuget.org yet. After an upload, this command installs it:
 
 ```
 dotnet add package RiceMath.XprecFft
@@ -39,10 +39,9 @@ Platforms in the package (all are built by `.github/workflows/nuget.yml`):
 - `osx-x64`
 - `osx-arm64`
 - `win-x64`
-- `win-arm64`
 
 No platform that .NET supports is left out of this list except those that the workflow
-does not build (for example `linux-musl-x64`, `linux-arm` and `win-x86`). On these, set
+does not build (for example `win-arm64`, `linux-musl-x64`, `linux-arm` and `win-x86`). On these, set
 `RICEMATH_XPREC_FFT_LIB` to a C library that you built with Cargo.
 
 The loader looks for the C library in this order:
