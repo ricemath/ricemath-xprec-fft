@@ -319,26 +319,31 @@ public enum XprecFft {
     // MARK: Float forms
 
     /// `Float` form of `fft`: the samples go in as `Double` and the result is rounded to `Float`.
+    @_disfavoredOverload
     public static func fft(_ x: [Float], direction: Int = -1) throws -> [Float] {
         try fft(x.map(Double.init), direction: direction).map(Float.init)
     }
 
     /// `Float` form of `rfft`.
+    @_disfavoredOverload
     public static func rfft(_ x: [Float]) throws -> [Float] {
         try rfft(x.map(Double.init)).map(Float.init)
     }
 
     /// `Float` form of `irfft`.
+    @_disfavoredOverload
     public static func irfft(_ x: [Float], n: Int) throws -> [Float] {
         try irfft(x.map(Double.init), n: n).map(Float.init)
     }
 
     /// `Float` form of `convolve`.
+    @_disfavoredOverload
     public static func convolve(_ a: [Float], _ b: [Float]) throws -> [Float] {
         try convolve(a.map(Double.init), b.map(Double.init)).map(Float.init)
     }
 
     /// `Float` form of `czt`.
+    @_disfavoredOverload
     public static func czt(_ x: [Float], start: Double, step: Double, count: Int) throws -> [Float] {
         try czt(x.map(Double.init), start: start, step: step, count: count).map(Float.init)
     }
