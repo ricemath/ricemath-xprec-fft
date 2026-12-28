@@ -14,7 +14,7 @@ check(preg_match('/\nOutput:\n\n```text\n(.*?)```/s', $page, $out) === 1, 'the p
 check(isset($argv[1]) && is_file($argv[1]), 'give the file with the output of the example');
 check((string) file_get_contents($argv[1]) === $out[1], 'the output of the example differs from the page');
 foreach (['Maven Central', 'Packagist', 'NuGet', 'composer require ricemath/'] as $banned) {
-    check(!str_contains($page, $banned . ' is') && !str_contains($page, 'composer require ricemath/'), "the page must not say: $banned");
+    check(!str_contains($page, $banned), "the page must not name: $banned");
 }
 preg_match_all('/int32_t\s+rm_xprecfft_(\w+)\s*\(/', (string) file_get_contents(root() . '/capi/include/ricemath_xprec_fft.h'), $found);
 check(count($found[1]) > 0, 'no function found in the C header');
