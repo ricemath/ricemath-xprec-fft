@@ -45,7 +45,13 @@ fn artifact_is_uploaded_and_nothing_is_published() {
 #[test]
 fn all_five_platforms_are_built() {
     let text = workflow();
-    for rid in ["linux-x64", "linux-arm64", "osx-x64", "osx-arm64", "win-x64"] {
+    for rid in [
+        "linux-x64",
+        "linux-arm64",
+        "osx-x64",
+        "osx-arm64",
+        "win-x64",
+    ] {
         assert!(text.contains(&format!("rid: {rid}")), "{rid}");
     }
 }
