@@ -82,7 +82,7 @@ final class XprecFft
     public static function isFinite(DoubleDouble $value): bool
     {
         $out = Native::ffi()->new('int32_t[1]');
-        Native::call('is_finite', Native::dd($value), Native::ffi()->cast('int32_t *', $out));
+        Native::call('is_finite', Native::dd($value), Native::pointer('int32_t', $out));
         return $out[0] !== 0;
     }
 
@@ -140,7 +140,7 @@ final class XprecFft
             self::unsigned($size, 'n');
         }
         $out = Native::ffi()->new('size_t[1]');
-        Native::call($name, ...[...$sizes, Native::ffi()->cast('size_t *', $out)]);
+        Native::call($name, ...[...$sizes, Native::pointer('size_t', $out)]);
         return $out[0];
     }
 
@@ -516,8 +516,8 @@ final class XprecFft
         $out = Native::doubles(2);
         Native::call(
             'amplitude_phase_uncertainty',
-            Native::ffi()->cast('rm_xprecfft_complex *', $cx)[0],
-            Native::ffi()->cast('rm_xprecfft_variance *', $var)[0],
+            Native::pointer('rm_xprecfft_complex', $cx)[0],
+            Native::pointer('rm_xprecfft_variance', $var)[0],
             Native::pointer('rm_xprecfft_polar_uncertainty', $out),
         );
         return new PolarUncertainty($out[0], $out[1]);

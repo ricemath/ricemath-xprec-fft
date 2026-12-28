@@ -118,7 +118,7 @@ final class Native
     /** View a buffer of doubles as a pointer to a C type. */
     public static function pointer(string $type, \FFI\CData $buffer): \FFI\CData
     {
-        return self::ffi()->cast($type . ' *', $buffer);
+        return self::ffi()->cast($type . ' *', \FFI::addr($buffer));
     }
 
     /**
