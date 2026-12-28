@@ -2,6 +2,14 @@
 //!
 //! The crate has no `f32` form and computes in [`DoubleDouble`].
 //!
+//! For a system without the standard library, use this dependency line in `Cargo.toml`:
+//!
+//! ```toml
+//! ricemath-xprec-fft = { version = "0.1.0", default-features = false }
+//! ```
+//!
+//! The `std` feature is an empty marker; this crate uses `no_std` with or without it.
+//!
 //! The seed has type `DoubleDouble` with `+`, `-`, `*` and `/`. `PLAN.md` lists the functions that follow.
 //!
 //! # How it fits

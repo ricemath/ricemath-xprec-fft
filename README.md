@@ -21,6 +21,14 @@ The [Fortran module](fortran/README.md) calls the C library and accepts optional
 cargo add ricemath-xprec-fft
 ```
 
+For a system without the standard library, use this dependency line in `Cargo.toml`:
+
+```toml
+ricemath-xprec-fft = { version = "0.1.0", default-features = false }
+```
+
+The `std` feature is an empty marker; this crate uses `no_std` with or without it.
+
 There is no release yet: the package is not published. Use the source of this repository until a release is out.
 
 ## Quick start
