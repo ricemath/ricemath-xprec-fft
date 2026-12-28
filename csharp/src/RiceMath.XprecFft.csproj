@@ -9,18 +9,18 @@
     <Version>$(CargoVersion)</Version>
     <PackageId>RiceMath.XprecFft</PackageId>
     <Description>Fourier transforms, convolution and deconvolution with about 32 decimal digits.</Description>
-    <Authors>RiceMath</Authors>
+    <Authors>Kevin J. Rice</Authors>
     <PackageProjectUrl>https://ricemath.com</PackageProjectUrl>
     <PackageLicenseExpression>MIT OR Apache-2.0</PackageLicenseExpression>
     <RepositoryUrl>https://github.com/ricemath/ricemath-xprec-fft</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageTags>fft;fourier;convolution;quad-precision;double-double</PackageTags>
-    <!-- The folder with runtimes/&lt;rid&gt;/native/ files; the gate and the workflow set it. -->
-    <XprecNativeRoot Condition="'$(XprecNativeRoot)' == ''">$(MSBuildThisFileDirectory)../../target/csharp/native</XprecNativeRoot>
+    <!-- The folder with &lt;rid&gt;/native/ files; csharp/pack.sh sets it. -->
+    <NativeDir Condition="'$(NativeDir)' == ''">$(MSBuildThisFileDirectory)../../target/csharp/native</NativeDir>
   </PropertyGroup>
   <ItemGroup>
     <None Include="../README.md" Pack="true" PackagePath="/" />
-    <None Include="$(XprecNativeRoot)/runtimes/**/*" Pack="true" PackagePath="runtimes/" />
+    <None Include="$(NativeDir)/**/native/*" Pack="true" PackagePath="runtimes/%(RecursiveDir)" />
   </ItemGroup>
 </Project>
