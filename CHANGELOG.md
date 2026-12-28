@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `csharp/pack.sh` builds the NuGet package `RiceMath.XprecFft`, checks its metadata and replays the C# fixtures against it from a local folder; `tools/gate.sh` runs it. `.github/workflows/nuget.yml` builds and tests the package on five platforms and uploads the artifact `nuget-package`. It publishes nothing.
 - The shared C library on Linux and macOS has its install name, not the folder of the build machine, so a program that is linked with it starts on another computer. The release workflow checks the name and runs the library from a new folder.
 - The npm page example runs as written after `npm install @ricemath/xprec-fft`: it imports the package by name and finds its WebAssembly file inside the package. The gate runs each Node example of the page (`wasm/js/test/npm_page.mjs`).
 - `NOTICE` has the licence text of each crate that a compiled package contains (`tools/third_party_notices.py`, checked by the gate). The wheel, the npm package and the C archive carry `NOTICE`, `LICENSE-MIT` and `LICENSE-APACHE`; the Go and Fortran folders have the same `NOTICE`.
