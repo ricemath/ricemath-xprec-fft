@@ -146,6 +146,9 @@ dotnet target/csharp/bin/RiceMath.XprecFft.Tests/Release/net10.0/RiceMath.XprecF
 unset RICEMATH_XPREC_FFT_LIB
 step "C# package: pack for this platform, replay from the local folder"
 bash csharp/pack.sh
+NUGET_VERSION=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)
+NUGET_RID=$(python3 -c 'import platform, sys; o = {"linux": "linux", "darwin": "osx", "win32": "win"}[sys.platform]; a = {"x86_64": "x64", "amd64": "x64", "aarch64": "arm64", "arm64": "arm64"}[platform.machine().lower()]; print(o + "-" + a)')
+python3 -I csharp/tools/check_nupkg.py "$PWD/target/csharp/pkg" "$NUGET_VERSION" "$NUGET_RID" "$PY_LIBRARY"
 step "Fortran package: C declarations, fixtures, uncertainty and errors"
 command -v gfortran >/dev/null 2>&1 || { echo "ERROR: gfortran is required"; exit 1; }
 command -v fpm >/dev/null 2>&1 || { echo "ERROR: fpm is required"; exit 1; }
