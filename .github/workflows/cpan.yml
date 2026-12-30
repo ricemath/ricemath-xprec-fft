@@ -23,6 +23,11 @@ jobs:
           persist-credentials: false
       - name: Build the C library
         run: cargo build --locked --release -p ricemath-xprec-fft-capi
+      - name: Install cpanm
+        run: |
+          sudo apt-get update && sudo apt-get install -y cpanminus
+          echo "PERL5LIB=$HOME/perl5/lib/perl5" >> "$GITHUB_ENV"
+          echo "$HOME/perl5/bin" >> "$GITHUB_PATH"
       - name: Install Perl test dependencies
         run: cpanm --notest FFI::Platypus Test2::V0
       - name: Build the CPAN distribution

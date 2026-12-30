@@ -1,0 +1,1 @@
+- Release workflows: `cpan.yml` installs `cpanm` and sets `PERL5LIB`; `maven.yml` uses `setup-java` (Temurin 25) in each Java job; a new test reads the workflows. The other release workflows have no such fault.
