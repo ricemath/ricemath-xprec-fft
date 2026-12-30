@@ -26,13 +26,25 @@ fn read(root: &str, path: &str) -> String {
 fn go_module_path_and_package_comment_are_final() {
     let Some(root) = root() else { return };
     let gomod = read(&root, "go/go.mod");
-    assert!(gomod.starts_with("module ricemath.com/xprec-fft\n"), "go/go.mod");
+    assert!(
+        gomod.starts_with("module ricemath.com/xprec-fft\n"),
+        "go/go.mod"
+    );
     let doc = read(&root, "go/doc.go");
-    assert!(doc.contains("\npackage xprecfft\n"), "go/doc.go: package name");
-    assert!(doc.contains("// Package xprecfft calculates"), "go/doc.go: package comment");
+    assert!(
+        doc.contains("\npackage xprecfft\n"),
+        "go/doc.go: package name"
+    );
+    assert!(
+        doc.contains("// Package xprecfft calculates"),
+        "go/doc.go: package comment"
+    );
     assert!(doc.contains("xprecfft.Unit(1, 4)"), "go/doc.go: example");
     assert!(doc.contains("docs/go.md"), "go/doc.go: list of functions");
-    assert!(doc.contains("ricemath.com/xprec-fft"), "go/doc.go: module path");
+    assert!(
+        doc.contains("ricemath.com/xprec-fft"),
+        "go/doc.go: module path"
+    );
     let readme = read(&root, "go/README.md");
     assert!(readme.contains("`xprecfft`"), "go/README.md: package name");
 }
