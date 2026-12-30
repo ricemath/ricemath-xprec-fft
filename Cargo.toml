@@ -21,7 +21,7 @@ std = []
 # The only dependency (owner decision 2026-11-28: all float math goes through libm, so results
 # are bit-identical on every platform). No dev-dependency.
 [dependencies]
-libm = "0.2"
+libm = "=0.2.16"
 
 [lints]
 workspace = true

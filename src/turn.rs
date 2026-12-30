@@ -62,6 +62,7 @@ impl DoubleDouble {
     ///
     /// # Errors
     /// `Error::InvalidInput` with the name `self` when the number is negative or not finite.
+    /// `Error::Overflow` when the square of the first estimate does not fit, for a number near `f64::MAX`.
     ///
     /// # Examples
     /// ```
@@ -96,7 +97,12 @@ impl DoubleDouble {
         }
         let y = Self::from(libm::sqrt(self.hi()));
         let y = y + (self - y * y) / (y + y);
-        Ok(y + (self - y * y) / (y + y))
+        let y = y + (self - y * y) / (y + y);
+        if y.is_finite() {
+            Ok(y)
+        } else {
+            Err(Error::Overflow { function: "sqrt" })
+        }
     }
 }
 

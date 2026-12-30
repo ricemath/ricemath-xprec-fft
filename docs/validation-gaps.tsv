@@ -1,0 +1,14 @@
+# function	reason
+new	builds a value from two f64 numbers: bits are pinned in tests/plain_api.rs
+from	builds a value from one f64 number: exact, bits are pinned in tests/plain_api.rs
+hi	reads the high part: exact
+lo	reads the low part: exact
+is_finite	gives a bool
+neg	changes the sign of both parts: exact
+fft	checked through the dft rows of the report
+irfft	the inverse of rfft: a round trip in tests/properties.rs
+fft_scratch_len	gives a whole number
+convolve_scratch_len	gives a whole number
+czt_scratch_len	gives a whole number
+deconvolve_scratch_len	gives a whole number
+amplitude_phase_uncertainty	is in the C, Go and other ports only: no Rust function of the crate
