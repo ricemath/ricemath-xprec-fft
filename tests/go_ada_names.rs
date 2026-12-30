@@ -39,7 +39,7 @@ fn go_module_path_and_package_comment_are_final() {
         doc.contains("// Package xprecfft calculates"),
         "go/doc.go: package comment"
     );
-    assert!(doc.contains("xprecfft.Unit(1, 4)"), "go/doc.go: example");
+    assert!(doc.contains("xprecfft.Unit(0, 1)"), "go/doc.go: example");
     assert!(doc.contains("docs/go.md"), "go/doc.go: list of functions");
     assert!(
         doc.contains("ricemath.com/xprec-fft"),
