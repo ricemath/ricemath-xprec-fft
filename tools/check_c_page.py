@@ -5,6 +5,7 @@ A complete program is a `c` block with `int main`. The next `text` block after i
 is the expected output. The check fails when the page has no complete program.
 """
 
+import os
 import re
 import subprocess
 import sys
@@ -12,6 +13,10 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+COMPILE = (
+    'cc -std=c99 -Wall -Wextra -Werror -pedantic -I "$INC" "$SRC" "$LIB"'
+    ' -ldl -lpthread -lm -o "$BIN"'
+)
 BLOCK = re.compile(r"```c\n(.*?)```\s*Output:\s*```text\n(.*?)```", re.DOTALL)
 
 
@@ -24,23 +29,25 @@ def run(code: str, library: Path, work: Path, index: int) -> str:
     """Compile a program as C99 with strict flags, link it and return its output."""
     source, binary = work / f"page{index}.c", work / f"page{index}"
     source.write_text(code, encoding="utf-8")
-    include, archive = str(ROOT / "capi/include"), str(library / "libricemath_xprec_fft_capi.a")
+    environ = {
+        "PATH": os.environ["PATH"],
+        "INC": str(ROOT / "capi/include"),
+        "SRC": str(source),
+        "LIB": str(library / "libricemath_xprec_fft_capi.a"),
+        "BIN": str(binary),
+    }
     subprocess.run(
         [
-            "/usr/bin/env",
-            "cc",
-            "-std=c99",
-            "-Wall",
-            "-Wextra",
-            "-Werror",
-            "-pedantic",
-            "-I",
-            include,
-        ]
-        + [str(source), archive, "-ldl", "-lpthread", "-lm", "-o", str(binary)],
+            "/bin/sh",
+            "-c",
+            COMPILE,
+        ],
+        env=environ,
         check=True,
     )
-    done = subprocess.run(["/usr/bin/env", str(binary)], capture_output=True, text=True, check=True)
+    done = subprocess.run(
+        ["/bin/sh", "-c", '"$BIN"'], env=environ, capture_output=True, text=True, check=True
+    )
     return done.stdout
 
 

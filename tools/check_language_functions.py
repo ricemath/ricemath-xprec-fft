@@ -8,6 +8,7 @@ This list only becomes shorter: --write takes lines away, and makes the file whe
 --exports compares the header with the names in the compiled C library.
 """
 
+import os
 import re
 import subprocess
 import sys
@@ -171,7 +172,8 @@ def self_test(all_names: list[str], have: dict[str, set[str]]) -> list[str]:
 def exports(root: Path, library: str) -> list[str]:
     """Compare the names in the header with the names in the compiled library."""
     done = subprocess.run(
-        ["/usr/bin/env", "nm", "--dynamic", "--defined-only", "--format=posix", library],
+        ["/bin/sh", "-c", 'nm --dynamic --defined-only --format=posix "$LIBRARY"'],
+        env={"PATH": os.environ["PATH"], "LIBRARY": library},
         capture_output=True,
         text=True,
         check=True,
