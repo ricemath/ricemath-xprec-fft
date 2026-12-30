@@ -455,14 +455,13 @@ def outputs(root: Path, reg: dict, public: dict) -> dict[Path, str]:
 
 def check_generated(root: Path, reg: dict, public: dict) -> list[str]:
     """Return the faults of generated files that differ from what --write gives."""
-    faults = [
+    return [
         f"{path.relative_to(root)}: differs from the generator; "
         "run `python3 -I tools/bibliography.py --write`"
         for path, text in outputs(root, reg, public).items()
         if path.relative_to(root).as_posix() not in MADE
         and (not path.is_file() or path.read_text() != text)
     ]
-    return faults
 
 
 def main() -> int:
