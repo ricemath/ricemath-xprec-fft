@@ -434,10 +434,7 @@ fn real_spectrum(
         *slot = real(v);
     }
     transform(input, false, full, rest);
-    if full
-        .iter()
-        .any(|v| !v.re.is_finite() || !v.im.is_finite())
-    {
+    if full.iter().any(|v| !v.re.is_finite() || !v.im.is_finite()) {
         return Err(Error::Overflow { function: "rfft" });
     }
     for (slot, &v) in out.iter_mut().zip(full.iter()) {

@@ -21,6 +21,12 @@ impl Random {
         low + (high - low) * f64::from(top) / 4_294_967_296.0
     }
 
+    /// A whole number in `0..max`.
+    fn below(&mut self, max: u32) -> u64 {
+        self.number(0.0, 1.0);
+        (self.0 >> 32) % u64::from(max)
+    }
+
     fn double(&mut self) -> DoubleDouble {
         let hi = self.number(-10.0, 10.0);
         DoubleDouble::new(hi, hi * self.number(-1e-17, 1e-17))
@@ -95,13 +101,23 @@ fn square_root_is_the_inverse_of_the_square() {
 fn roots_of_unity_have_size_one_and_add_their_turns() {
     let mut random = Random(29);
     for _ in 0..CASES {
-        let n = 1 + (random.number(0.0, 1.0e6) as u64);
-        let k = random.number(0.0, 1.0e6) as u64 % n;
+        let n = 1 + random.below(1_000_000);
+        let k = random.below(1_000_000) % n;
         let w = unit(k, n).unwrap();
         near("|w|^2", w.re * w.re + w.im * w.im, DoubleDouble::ONE, 1.0);
         let v = unit(n - k, n).unwrap();
-        near("w * conj(w) re", w.re * v.re - w.im * v.im, DoubleDouble::ONE, 1.0);
-        near("w * conj(w) im", w.re * v.im + w.im * v.re, DoubleDouble::ZERO, 1.0);
+        near(
+            "w * conj(w) re",
+            w.re * v.re - w.im * v.im,
+            DoubleDouble::ONE,
+            1.0,
+        );
+        near(
+            "w * conj(w) im",
+            w.re * v.im + w.im * v.re,
+            DoubleDouble::ZERO,
+            1.0,
+        );
     }
 }
 
@@ -164,7 +180,7 @@ fn the_energy_of_a_transform_is_n_times_the_energy_of_the_samples() {
             v.iter()
                 .fold(DoubleDouble::ZERO, |sum, z| sum + z.re * z.re + z.im * z.im)
         };
-        let want = energy(&x) * DoubleDouble::from(n as f64);
+        let want = energy(&x) * DoubleDouble::from(f64::from(u32::try_from(n).unwrap()));
         near("Parseval", energy(&spectrum), want, 1.0e4);
     }
 }
@@ -178,7 +194,10 @@ fn convolution_is_symmetric_and_has_a_unit() {
         let b: Vec<DoubleDouble> = (0..lb).map(|_| random.double()).collect();
         let need = convolve_scratch_len(la, lb).unwrap();
         let mut scratch = vec![zero(); need];
-        let (mut ab, mut ba) = (vec![DoubleDouble::ZERO; la + lb - 1], vec![DoubleDouble::ZERO; la + lb - 1]);
+        let (mut ab, mut ba) = (
+            vec![DoubleDouble::ZERO; la + lb - 1],
+            vec![DoubleDouble::ZERO; la + lb - 1],
+        );
         convolve(&a, &b, &mut ab, &mut scratch).unwrap();
         convolve(&b, &a, &mut ba, &mut scratch).unwrap();
         for (x, y) in ab.iter().zip(&ba) {
@@ -202,8 +221,20 @@ fn the_chirp_transform_with_the_unit_step_is_the_transform() {
         let x: Vec<ComplexDouble> = (0..n).map(|_| random.complex()).collect();
         let mut out = vec![zero(); n];
         let mut want = vec![zero(); n];
-        let mut scratch = vec![zero(); czt_scratch_len(n, n).unwrap().max(fft_scratch_len(n).unwrap())];
-        czt(&x, 0.0, 1.0 / n as f64, &mut out, &mut scratch).unwrap();
+        let mut scratch = vec![
+            zero();
+            czt_scratch_len(n, n)
+                .unwrap()
+                .max(fft_scratch_len(n).unwrap())
+        ];
+        czt(
+            &x,
+            0.0,
+            1.0 / f64::from(u32::try_from(n).unwrap()),
+            &mut out,
+            &mut scratch,
+        )
+        .unwrap();
         fft(&x, Direction::Forward, &mut want, &mut scratch).unwrap();
         for (got, want) in out.iter().zip(&want) {
             near("czt re", got.re, want.re, 100.0);
@@ -218,7 +249,9 @@ fn deconvolution_is_linear_in_the_signal() {
     for case in 0..TRANSFORM_CASES {
         let n = 2 + case as usize % 6;
         let y: Vec<DoubleDouble> = (0..n).map(|_| random.double()).collect();
-        let mut h: Vec<DoubleDouble> = (0..n).map(|_| random.double() * DoubleDouble::from(0.01)).collect();
+        let mut h: Vec<DoubleDouble> = (0..n)
+            .map(|_| random.double() * DoubleDouble::from(0.01))
+            .collect();
         h[0] = DoubleDouble::from(5.0);
         let scale = DoubleDouble::from(4.0);
         let scaled: Vec<DoubleDouble> = y.iter().map(|&v| v * scale).collect();
@@ -239,9 +272,24 @@ fn the_variance_of_a_transform_is_the_sum_of_the_variances_of_the_samples() {
     law(59, [(0.1, 3.0)], |[s]| {
         let n = 4;
         let x = [zero(); 4];
-        let (mut out, mut var) = ([zero(); 4], [ComplexVariance { re: 0.0, im: 0.0, cov: 0.0 }; 4]);
+        let (mut out, mut var) = (
+            [zero(); 4],
+            [ComplexVariance {
+                re: 0.0,
+                im: 0.0,
+                cov: 0.0,
+            }; 4],
+        );
         let mut scratch = vec![zero(); fft_scratch_len(n).unwrap()];
-        fft_u(&x, Direction::Forward, &[[s, s]], &mut out, &mut var, &mut scratch).unwrap();
+        fft_u(
+            &x,
+            Direction::Forward,
+            &[[s, s]],
+            &mut out,
+            &mut var,
+            &mut scratch,
+        )
+        .unwrap();
         for v in var {
             close("variance re", v.re, 4.0 * s * s, 1e-12);
             close("variance im", v.im, 4.0 * s * s, 1e-12);

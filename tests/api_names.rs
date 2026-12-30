@@ -41,9 +41,10 @@ fn plain_functions() -> BTreeSet<String> {
         .filter(|name| words(name).count() == 1)
         .collect();
     let second = |name: &str| {
-        FORMS
-            .iter()
-            .any(|form| name.strip_suffix(form).is_some_and(|base| all.contains(base)))
+        FORMS.iter().any(|form| {
+            name.strip_suffix(form)
+                .is_some_and(|base| all.contains(base))
+        })
     };
     all.iter()
         .filter(|name| !second(name))

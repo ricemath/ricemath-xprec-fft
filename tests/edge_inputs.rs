@@ -146,7 +146,16 @@ fn whole_number_arguments() {
             run("unit", &[], || unit(k, n));
         }
     }
-    let sizes = [0, 1, 2, 3, usize::MAX, usize::MAX - 1, usize::MAX / 2 + 1, usize::MAX / 2];
+    let sizes = [
+        0,
+        1,
+        2,
+        3,
+        usize::MAX,
+        usize::MAX - 1,
+        usize::MAX / 2 + 1,
+        usize::MAX / 2,
+    ];
     for n in sizes {
         run("fft_scratch_len", &[], || fft_scratch_len(n));
         run("deconvolve_scratch_len", &[], || deconvolve_scratch_len(n));
@@ -256,23 +265,51 @@ fn empty_lists_and_wrong_lengths() {
             for direction in [Direction::Forward, Direction::Inverse] {
                 run("fft", &[], || fft(xs, direction, &mut co, &mut s.clone()));
                 for std in [&[][..], &[[0.5, 0.0]], &[[0.5, 0.0]; 3], &[[0.5, 0.0]; 4]] {
-                    run("fft_u", &[], || fft_u(xs, direction, std, &mut co, &mut var, &mut s.clone()));
+                    run("fft_u", &[], || {
+                        fft_u(xs, direction, std, &mut co, &mut var, &mut s.clone())
+                    });
                 }
             }
             run("rfft", &[], || rfft(rs, &mut co, &mut s.clone()));
-            run("rfft_u", &[], || rfft_u(rs, &[[0.5, 0.0]], &mut co, &mut var, &mut s.clone()));
-            run("rfft_u", &[], || rfft_u(rs, &[], &mut co, &mut var, &mut s.clone()));
+            run("rfft_u", &[], || {
+                rfft_u(rs, &[[0.5, 0.0]], &mut co, &mut var, &mut s.clone())
+            });
+            run("rfft_u", &[], || {
+                rfft_u(rs, &[], &mut co, &mut var, &mut s.clone())
+            });
             run("irfft", &[], || irfft(xs, &mut ro, &mut s.clone()));
-            run("convolve", &[], || convolve(rs, &r[..2], &mut ro, &mut s.clone()));
-            run("convolve", &[], || convolve(&[], &[], &mut ro, &mut s.clone()));
+            run("convolve", &[], || {
+                convolve(rs, &r[..2], &mut ro, &mut s.clone())
+            });
+            run("convolve", &[], || {
+                convolve(&[], &[], &mut ro, &mut s.clone())
+            });
             for std in [&[][..], &[0.5], &[0.5; 4]] {
-                run("convolve_u", &[], || convolve_u(rs, &r[..2], std, &[0.5], &mut ro, &mut fv, &mut s.clone()));
-                run("deconvolve_u", &[], || deconvolve_u(rs, &r[..2], std, &mut ro, &mut fv, &mut s.clone()));
+                run("convolve_u", &[], || {
+                    convolve_u(rs, &r[..2], std, &[0.5], &mut ro, &mut fv, &mut s.clone())
+                });
+                run("deconvolve_u", &[], || {
+                    deconvolve_u(rs, &r[..2], std, &mut ro, &mut fv, &mut s.clone())
+                });
             }
             run("czt", &[], || czt(xs, 0.1, 0.2, &mut co, &mut s.clone()));
-            run("czt_u", &[], || czt_u(xs, 0.1, 0.2, &[[0.5, 0.0]], &mut co, &mut var, &mut s.clone()));
-            run("deconvolve", &[], || deconvolve(rs, rs, &mut ro, &mut s.clone()));
-            run("deconvolve", &[], || deconvolve(rs, &r[..2], &mut ro, &mut s.clone()));
+            run("czt_u", &[], || {
+                czt_u(
+                    xs,
+                    0.1,
+                    0.2,
+                    &[[0.5, 0.0]],
+                    &mut co,
+                    &mut var,
+                    &mut s.clone(),
+                )
+            });
+            run("deconvolve", &[], || {
+                deconvolve(rs, rs, &mut ro, &mut s.clone())
+            });
+            run("deconvolve", &[], || {
+                deconvolve(rs, &r[..2], &mut ro, &mut s.clone())
+            });
         }
     }
 }
