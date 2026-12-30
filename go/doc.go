@@ -4,13 +4,13 @@
 // float64 loses. Each function that takes measured samples has a version with
 // the suffix U, which also gives the variance of every output.
 //
-// Example: the unit root for k = 1 and n = 4 (the cos and sin of pi/2):
+// Example: the unit root for k = 0 and n = 1 (cos 0 and sin 0):
 //
-//	p, err := xprecfft.Unit(1, 4)
+//	p, err := xprecfft.Unit(0, 1)
 //	if err != nil {
 //		return err
 //	}
-//	fmt.Println(p.Re.Hi(), p.Im.Hi()) // 6.123233995736766e-17 1
+//	fmt.Println(p.Re.Hi(), p.Im.Hi()) // 1 0
 //
 // The module path is ricemath.com/xprec-fft and the package name is xprecfft.
 // It uses the Go standard library only. The caller gives the out and scratch
