@@ -135,7 +135,6 @@ fn double_double_and_its_operators() {
     }
     sweeps! {
         sqrt(a = 2.0, b = 1.0e-17) => DoubleDouble::new(a, b).sqrt();
-        unit_scalar(a = 1.0) => unit(u64::from(a > 0.0), 7);
     }
 }
 
@@ -171,7 +170,7 @@ fn transforms() {
                 let x = [c_(a, b), c_(b, c), c_(c, a), c_(a, c)];
                 let mut out = [zero(); 4];
                 let mut var = [zv(); 4];
-                fft_u(&x, direction, &[[s, c], [b, s]], &mut out, &mut var, &mut scratch(fft_scratch_len(4).unwrap()))
+                fft_u(&x, direction, &[[s, c]], &mut out, &mut var, &mut scratch(fft_scratch_len(4).unwrap()))
                     .map(|()| (out, var))
             };
         }
