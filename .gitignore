@@ -27,3 +27,12 @@ swift/.build/
 kotlin/build/
 vb/**/bin/
 vb/**/obj/
+# Made by tools/parts.py and tools/bibliography.py: only a release has them in git.
+/PROVENANCE.md
+/CHANGELOG.md
+/docs/bibliography/works.toml
+/docs/bibliography/functions.toml
+/docs/missing-citations.txt
+/tools/lint/baseline.txt
+/docs/bibliography/works.bib
+/docs/pages/bibliography.md

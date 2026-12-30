@@ -49,3 +49,28 @@ fi
 12. The Go module `go/` ports the public API with the Go standard library only (no `require`, no `go.sum`); Go rows edit only `go/` (the document row also `docs/go.md` and `README.md`), may add up to 30 new files, keep the Go steps of `tools/gate.sh` green, write a lint exception only as `//nolint:<linter> // reason`, and write `T(x*y) + z` where a product feeds a sum.
 13. The Ada crate `ada/` (`ricemath_xprec_fft`, Ada 2022, generic over `type Real is digits <>`) ports the public API; errors are values, not exceptions; Ada rows edit only `ada/` (the document row also `docs/ada.md` and `README.md`), may add up to 8 new files per row (an Ada package is one spec and one body), keep the Ada steps of `tools/gate.sh` green, and write a lint exception only as `pragma Annotate (GNATcheck, Exempt_On, "<rule>", "<reason>");` or `pragma Warnings (Off, "<text>", Reason => "<reason>");`.
 14. The folders `kotlin/`, `php/`, `swift/` and `vb/` each have their package, their tests, their page and their own `gate.sh`; a task of one language changes only its folder and its generator in `tools/`.
+
+## One file for each writer
+
+Many tasks run side by side, and two tasks never write the same file. The folder NAME.d/ makes the file NAME.EXT:
+`python3 -I tools/parts.py --write` joins `_frame.EXT` and the parts. Run it before you read a joined file or run a tool alone.
+Never commit a joined file and never change a `_frame` file: write your own part. WRITER is the name of your module or language;
+a later task for the same module uses the last part of its own task name. A part that says the same key as the frame replaces it.
+
+| For | Your file |
+|---|---|
+| a source that was read | `PROVENANCE.d/WRITER.KEY.md` (one table row) and `docs/bibliography/works.d/WRITER.KEY.toml` |
+| a remark on the sources | `PROVENANCE.d/WRITER.md` |
+| the change log | `CHANGELOG.d/WRITER.md` (lines that start with `- `) |
+| the register of the functions | `docs/bibliography/functions.d/WRITER.toml` |
+| a function with no source | `docs/missing-citations.d/WRITER.txt` (`name<TAB>reason`; `-name` removes a line of another file) |
+| lint exceptions | `tools/lint/baseline.d/WRITER.txt` (`PATH COUNT`; `-PATH` removes a line) |
+| a gate step | `tools/gate.d/NN-WRITER.sh` |
+| the rules of a language folder | `AGENTS.md` in that folder |
+
+A function cites only works of its own WRITER, of `seed` or of the frame. When another module has the source already, write your
+own file with the same KEY; the join keeps one. src/lib.rs, Cargo.toml, Cargo.lock, README.md, the pages in docs/ and this file have no part: only a
+task whose text names the file changes it, and two such tasks never run at the same time. A task for a new module needs a task
+before it that adds the empty module to src/lib.rs.
+After a merge of the base that stops in a joined file or in a `_frame` file: take the side of the base (a joined file is not in
+git), and put the lines that your branch added into your own part. In src/MODULE.rs of your module take the side of your branch.
