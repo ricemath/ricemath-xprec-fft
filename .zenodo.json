@@ -8,5 +8,12 @@
     {
       "name": "Rice, Kevin J."
     }
+  ],
+  "keywords": [
+    "fft",
+    "double-double",
+    "high-precision",
+    "deconvolution",
+    "no-std"
   ]
 }
