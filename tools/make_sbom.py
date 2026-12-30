@@ -51,9 +51,12 @@ def parts_list(metadata: dict, package: str) -> Data:
 
 def main() -> None:
     """Read the crates from cargo and write the list."""
-    command = ["cargo", "metadata", "--locked", "--format-version", "1"]
-    done = subprocess.run(  # noqa: S603
-        command, cwd=ROOT, capture_output=True, text=True, check=True
+    done = subprocess.run(
+        ["/usr/bin/env", "cargo", "metadata", "--locked", "--format-version", "1"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
     )
     text = json.dumps(parts_list(json.loads(done.stdout), sys.argv[1]), indent=1) + "\n"
     if len(sys.argv) > len(["tool", "package"]):
