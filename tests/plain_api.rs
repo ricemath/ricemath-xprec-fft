@@ -2,6 +2,7 @@
 //! `{:?}` of a float is the shortest text that gives the same bits. The gate runs this test on x86-64 and on
 //! ARM64, so the file also proves the same bits on both. After a wanted change run it with `WRITE_PINS=1`.
 //! The function `amplitude_phase_uncertainty` is in the C and the other ports only; it has no Rust call here.
+//! The operators `+`, `-`, `*`, `/` and `-x` of `DoubleDouble` are the functions add, sub, mul, div and neg.
 
 use core::fmt::Debug;
 use ricemath_xprec_fft::*;
