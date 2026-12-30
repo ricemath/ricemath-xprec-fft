@@ -2,7 +2,7 @@ name: Maven
 
 on:
   push:
-    tags: ['v*']
+    branches: [trial/maven-package]
   workflow_dispatch:
 
 permissions:
