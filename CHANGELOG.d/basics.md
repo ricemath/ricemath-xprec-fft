@@ -1,0 +1,3 @@
+- `tools/check_basics.py` checks the needed files, the one version of all packages, the pins of the workflows, the links and the words of the user pages, and the files of the crate. The gate runs it with its self-test.
+- The releases write a parts list (CycloneDX) and a build proof for the crate file and for the C archives; the C archives have a pkg-config file (`tools/make_sbom.py`, `tools/c_pkg_config.py`).
+- `rust-toolchain.toml` names one exact Rust version. `.zenodo.json` holds the data of the citation.
