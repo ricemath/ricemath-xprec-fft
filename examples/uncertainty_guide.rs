@@ -3,7 +3,7 @@
 use std::io::Write;
 
 use ricemath_xprec_fft::{
-    fft_scratch_len, rfft, rfft_u, ComplexDouble, ComplexVariance, DoubleDouble,
+    ComplexDouble, ComplexVariance, DoubleDouble, fft_scratch_len, rfft, rfft_u,
 };
 
 fn main() {
