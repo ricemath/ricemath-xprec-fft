@@ -68,6 +68,8 @@ a later task for the same module uses the last part of its own task name. A part
 | a gate step | `tools/gate.d/NN-WRITER.sh` |
 | the rules of a language folder | `AGENTS.md` in that folder |
 
+A Rust test that reads a joined file gets the text at run time from `python3 -I tools/parts.py --show NAME` (std::process::Command, current_dir CARGO_MANIFEST_DIR); no `include_str!` and no read_to_string of a joined file, because `cargo test --offline` must pass in a fresh clone where `tools/parts.py --write` never ran. A test that reads files outside of the package gets a line `"!/tests/NAME.rs"` in `include` of Cargo.toml when it cannot pass in the package.
+
 A function cites only works of its own WRITER, of `seed` or of the frame. When another module has the source already, write your
 own file with the same KEY; the join keeps one. src/lib.rs, Cargo.toml, Cargo.lock, README.md, the pages in docs/ and this file have no part: only a
 task whose text names the file changes it, and two such tasks never run at the same time. A task for a new module needs a task
