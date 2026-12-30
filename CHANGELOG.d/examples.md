@@ -1,0 +1,1 @@
+- Added the page `docs/pages/examples.md` with three examples from daily work. The gate runs them and compares their output with the page.

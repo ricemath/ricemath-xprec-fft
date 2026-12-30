@@ -43,7 +43,8 @@ func taylor(x DoubleDouble) (cos, sin DoubleDouble) {
 // Sqrt gives the square root of a number that is not negative, with a relative
 // error of at most 2^-102 (the Rust DoubleDouble::sqrt). It starts from the
 // float64 square root and applies two steps of Newton's method.
-// Error: InvalidInputError named "self" when the number is negative or not finite.
+// Error: InvalidInputError named "self" when the number is negative or not finite;
+// OverflowError for a number near the largest float64.
 func (a DoubleDouble) Sqrt() (DoubleDouble, error) {
 	if !a.IsFinite() {
 		return DoubleDouble{}, &InvalidInputError{Name: "self", Reason: "must be finite"}
@@ -56,7 +57,11 @@ func (a DoubleDouble) Sqrt() (DoubleDouble, error) {
 	}
 	y := FromFloat64(math.Sqrt(a.hi))
 	y = y.Add(a.Sub(y.Mul(y)).Div(y.Add(y)))
-	return y.Add(a.Sub(y.Mul(y)).Div(y.Add(y))), nil
+	y = y.Add(a.Sub(y.Mul(y)).Div(y.Add(y)))
+	if !y.IsFinite() {
+		return DoubleDouble{}, &OverflowError{Function: "sqrt"}
+	}
+	return y, nil
 }
 
 // place puts the pair (c, s) of the first eighth in the octant of the circle.

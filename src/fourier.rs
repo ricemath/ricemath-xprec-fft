@@ -418,21 +418,29 @@ pub fn fft(
 }
 
 /// The checked work of `rfft`.
-fn real_spectrum(x: &[DoubleDouble], out: &mut [ComplexDouble], scratch: &mut [ComplexDouble]) {
+fn real_spectrum(
+    x: &[DoubleDouble],
+    out: &mut [ComplexDouble],
+    scratch: &mut [ComplexDouble],
+) -> Result<(), Error> {
     let n = x.len();
     let Some((input, rest)) = scratch.split_at_mut_checked(n) else {
-        return;
+        return Ok(());
     };
     let Some((full, rest)) = rest.split_at_mut_checked(n) else {
-        return;
+        return Ok(());
     };
     for (slot, &v) in input.iter_mut().zip(x) {
         *slot = real(v);
     }
     transform(input, false, full, rest);
+    if full.iter().any(|v| !v.re.is_finite() || !v.im.is_finite()) {
+        return Err(Error::Overflow { function: "rfft" });
+    }
     for (slot, &v) in out.iter_mut().zip(full.iter()) {
         *slot = v;
     }
+    Ok(())
 }
 
 /// The Fourier transform of real samples. It gives the first half of the spectrum, because the
@@ -477,7 +485,7 @@ pub fn rfft(
     let n = x.len();
     check_len("out", out.len(), n / 2 + 1)?;
     check_scratch(n, scratch)?;
-    real_spectrum(x, out, scratch);
+    real_spectrum(x, out, scratch)?;
     Ok(())
 }
 
@@ -547,6 +555,9 @@ pub fn irfft(
     }
     transform(input, true, full, rest);
     let f = DoubleDouble::ONE / from_usize(n);
+    if full.iter().any(|v| !(v.re * f).is_finite()) {
+        return Err(Error::Overflow { function: "irfft" });
+    }
     for (slot, v) in out.iter_mut().zip(full.iter()) {
         *slot = v.re * f;
     }
@@ -589,12 +600,12 @@ fn variances(
     inverse: bool,
     out: &mut [ComplexVariance],
     scratch: &mut [ComplexDouble],
-) {
+) -> Result<(), Error> {
     let Some((diff, rest)) = scratch.split_at_mut_checked(n) else {
-        return;
+        return Ok(());
     };
     let Some((spec, rest)) = rest.split_at_mut_checked(n) else {
-        return;
+        return Ok(());
     };
     let mut sum = DoubleDouble::ZERO;
     for (j, slot) in diff.iter_mut().enumerate() {
@@ -623,7 +634,13 @@ fn variances(
             im: f(sum - pk.re),
             cov: (pk.im * half * norm).hi(),
         };
+        if !(slot.re.is_finite() && slot.im.is_finite() && slot.cov.is_finite()) {
+            return Err(Error::Overflow {
+                function: "variances",
+            });
+        }
     }
+    Ok(())
 }
 
 /// The same as [`fft`], and it also gives the uncertainty of each output. Use it when the samples
@@ -678,7 +695,7 @@ pub fn fft_u(
     check_scratch(x.len(), scratch)?;
     fft(x, direction, out, scratch)?;
     let inverse = direction == Direction::Inverse;
-    variances(std_dev, x.len(), false, inverse, variance, scratch);
+    variances(std_dev, x.len(), false, inverse, variance, scratch)?;
     Ok(())
 }
 
@@ -726,7 +743,7 @@ pub fn rfft_u(
     check_len("variance", variance.len(), n / 2 + 1)?;
     check_std(std_dev, n)?;
     check_scratch(n, scratch)?;
-    real_spectrum(x, out, scratch);
-    variances(std_dev, n, true, false, variance, scratch);
+    real_spectrum(x, out, scratch)?;
+    variances(std_dev, n, true, false, variance, scratch)?;
     Ok(())
 }

@@ -299,14 +299,20 @@ func Fft(x []ComplexDouble, direction Direction, out, scratch []ComplexDouble) e
 	return nil
 }
 
-func realSpectrum(x []DoubleDouble, out, scratch []ComplexDouble) {
+func realSpectrum(x []DoubleDouble, out, scratch []ComplexDouble) error {
 	n := len(x)
 	input, full, rest := scratch[:n], scratch[n:2*n], scratch[2*n:]
 	for i, v := range x {
 		input[i] = realPart(v)
 	}
 	transform(input, false, full, rest)
+	for _, v := range full {
+		if !v.Re.IsFinite() || !v.Im.IsFinite() {
+			return overflowOf("rfft")
+		}
+	}
 	copy(out, full)
+	return nil
 }
 
 // Rfft writes the first len(x)/2+1 entries of the forward transform of the real
@@ -324,8 +330,7 @@ func Rfft(x []DoubleDouble, out, scratch []ComplexDouble) error {
 	if err := checkScratch(n, scratch); err != nil {
 		return err
 	}
-	realSpectrum(x, out, scratch)
-	return nil
+	return realSpectrum(x, out, scratch)
 }
 
 // Irfft writes the real list of length len(out) whose Rfft is x (the Rust
@@ -363,6 +368,9 @@ func Irfft(x []ComplexDouble, out []DoubleDouble, scratch []ComplexDouble) error
 	f := One().Div(fromInt(n))
 	for i := range out {
 		out[i] = full[i].Re.Mul(f)
+		if !out[i].IsFinite() {
+			return overflowOf("irfft")
+		}
 	}
 	return nil
 }
@@ -397,7 +405,7 @@ func atLeastZero(v float64) float64 {
 }
 
 // variances writes the variances of the outputs of a transform of length n.
-func variances(stdDev [][2]float64, n int, realOnly, inverse bool, out []ComplexVariance, scratch []ComplexDouble) {
+func variances(stdDev [][2]float64, n int, realOnly, inverse bool, out []ComplexVariance, scratch []ComplexDouble) error {
 	diff, spec, rest := scratch[:n], scratch[n:2*n], scratch[2*n:]
 	sum := Zero()
 	for j := range diff {
@@ -424,7 +432,12 @@ func variances(stdDev [][2]float64, n int, realOnly, inverse bool, out []Complex
 			Im:  f(sum.Sub(pk.Re)),
 			Cov: pk.Im.Mul(half).Mul(norm).Hi(),
 		}
+		v := out[k]
+		if math.IsInf(v.Re, 0) || math.IsNaN(v.Re) || math.IsInf(v.Im, 0) || math.IsNaN(v.Im) || math.IsInf(v.Cov, 0) || math.IsNaN(v.Cov) {
+			return overflowOf("variances")
+		}
 	}
+	return nil
 }
 
 // FftU is Fft with the variances of the outputs (the Rust fft_u). The errors of
@@ -451,8 +464,7 @@ func FftU(x []ComplexDouble, direction Direction, stdDev [][2]float64, out []Com
 	if err := Fft(x, direction, out, scratch); err != nil {
 		return err
 	}
-	variances(stdDev, len(x), false, direction == DirectionInverse, variance, scratch)
-	return nil
+	return variances(stdDev, len(x), false, direction == DirectionInverse, variance, scratch)
 }
 
 // RfftU is Rfft with the variances of the outputs (the Rust rfft_u). The
@@ -476,7 +488,8 @@ func RfftU(x []DoubleDouble, stdDev [][2]float64, out []ComplexDouble, variance 
 	if err := checkScratch(n, scratch); err != nil {
 		return err
 	}
-	realSpectrum(x, out, scratch)
-	variances(stdDev, n, true, false, variance, scratch)
-	return nil
+	if err := realSpectrum(x, out, scratch); err != nil {
+		return err
+	}
+	return variances(stdDev, n, true, false, variance, scratch)
 }
