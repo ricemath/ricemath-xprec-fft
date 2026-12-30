@@ -1,0 +1,1 @@
+- `tools/check_language_functions.py` compares each language with the C header and has `--exports` for the compiled library. `docs/language-coverage.md` lists the exceptions, `tools/language_gaps.txt` the functions that are not written yet. The gate runs each complete C program of `docs/c-api.md`.
