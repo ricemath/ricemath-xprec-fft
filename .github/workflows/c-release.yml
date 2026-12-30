@@ -117,6 +117,9 @@ jobs:
           cc -std=c99 -Wall -Wextra -Werror -pedantic -I "$relocated/include" capi/tests/smoke.c -L "$relocated/lib" "-l${LIB_CAPI_FILE}" -Wl,-rpath,"$relocated/lib" "${libs[@]}" -o target/capi-smoke-relocated
           target/capi-smoke-relocated
           mv "target/moved-release-$TARGET" "target/$TARGET/release"
+      - name: Write the pkg-config file
+        if: runner.os != 'Windows'
+        run: python3 -I tools/c_pkg_config.py "$PACKAGE" "$LIB_CAPI_FILE"
       - name: Compile and link the staged Unix libraries
         if: runner.os != 'Windows'
         run: |
@@ -200,6 +203,8 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -225,10 +230,23 @@ jobs:
           test "${#archives[@]}" -eq 5
           sha256sum *.tar.gz *.zip > SHA256SUMS.txt
           sha256sum -c SHA256SUMS.txt
+      - name: Parts list
+        run: python3 -I tools/make_sbom.py ricemath-xprec-fft-capi dist/ricemath-xprec-fft-capi.cdx.json
+      - name: Build proof
+        if: ${{ !github.event.repository.private }}
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: "dist/*.*"
+      - name: Proof of the parts list
+        if: ${{ !github.event.repository.private }}
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: "dist/*.*"
+          sbom-path: dist/ricemath-xprec-fft-capi.cdx.json
       - name: Attach the verified archives to the tag release
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release view "$GITHUB_REF_NAME" || gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --notes 'Prebuilt C libraries. Verify the archives with SHA256SUMS.txt.'
-          gh release upload "$GITHUB_REF_NAME" dist/*.tar.gz dist/*.zip dist/SHA256SUMS.txt --clobber
+          gh release upload "$GITHUB_REF_NAME" dist/*.tar.gz dist/*.zip dist/SHA256SUMS.txt dist/ricemath-xprec-fft-capi.cdx.json --clobber
