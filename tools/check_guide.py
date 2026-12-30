@@ -9,7 +9,7 @@ PAGE = (ROOT / "docs/guide/numbers-with-an-uncertainty.md").read_text()
 
 
 def block(name):
-    m = re.search(r"<!-- output:" + name + r" -->\n```text\n(.*?)```", PAGE, re.S)
+    m = re.search(r"<!-- output:" + name + r" -->\n```text\n(.*?)```", PAGE, re.DOTALL)
     if not m:
         sys.exit("guide: no output block " + name)
     return m.group(1)
