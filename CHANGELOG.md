@@ -41,3 +41,4 @@
 - `java`: Maven artifact `com.ricemath:ricemath-xprec-fft` with the C library of each platform in the jar, and the Maven Central workflow. Not published.
 
 - `spec/`: one spec file for each public function (12 files), checked by `tools/check_specs.py`; `examples/validation_report.rs` writes `docs/validation-report.json`, and the gate makes it again and compares it with `cmp`.
+- `tools/gate_scope.py`: a review (`SKYBUILD_REVIEW_BASE` set) runs only the gate steps of the languages its change touches; the merge gate runs every step.
