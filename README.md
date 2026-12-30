@@ -66,9 +66,7 @@ See [the function pages](docs/pages/functions.md) for each function, with plain-
 
 Version 0.1.0 is the first version. It has the type `DoubleDouble`, the Fourier transforms (`fft`, `rfft`, `irfft`), convolution, the chirp z-transform and deconvolution, each with variances of the outputs. It has ports for C, WebAssembly, Python, Go, R, Java, Fortran, COBOL, C#, Perl, Ada, MATLAB, Octave and Excel. See [CHANGELOG.md](CHANGELOG.md) for the full list.
 
-<!-- bibliography:start -->
-Sources: 15 of 21 public functions are complete, 6 are in the gap list; 17 works are registered, 0 read. See [the bibliography](docs/pages/bibliography.md).
-<!-- bibliography:end -->
+The [bibliography](https://github.com/ricemath/ricemath-xprec-fft/blob/main/docs/pages/bibliography.md) names the source of each function.
 
 ## Limits
 

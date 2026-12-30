@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+<!-- parts -->
 - The GitHub check runs in the shared tool image: `.github/workflows/ci.yml` runs `tools/gate.sh` in the pinned gate image after `gate-setup.sh` fetches the crates of each `Cargo.lock`.
 
 - Verified a `no_std` consumer with `default-features = false` using `cargo check --offline --manifest-path /tmp/xprecfft-no-std-check/Cargo.toml --target thumbv7em-none-eabihf`.

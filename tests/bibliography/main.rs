@@ -160,12 +160,26 @@ fn a_missing_heading_fails() {
 #[test]
 fn a_generated_file_that_differs_fails_and_write_repairs_it() {
     let root = sample("stale");
-    put(&root, "docs/pages/bibliography.md", "old\n");
-    fails_with(&root, &["bibliography.md", "--write"]);
+    let lib = fs::read_to_string(root.join("src/lib.rs")).unwrap();
+    assert!(lib.contains("- Status: "));
+    put(&root, "src/lib.rs", &lib.replace("- Status: ", "- State: "));
+    fails_with(&root, &["lib.rs", "--write"]);
     let (ok, text) = run(&root, "--write");
     assert!(ok, "{text}");
     let (ok, text) = run(&root, "--check");
     assert!(ok, "{text}");
+}
+
+#[test]
+fn check_writes_the_two_files_that_are_not_in_git_and_does_not_compare_them() {
+    let root = sample("made");
+    put(&root, "docs/pages/bibliography.md", "old\n");
+    put(&root, "docs/bibliography/works.bib", "old\n");
+    let (ok, text) = run(&root, "--check");
+    assert!(ok, "{text}");
+    for name in ["docs/pages/bibliography.md", "docs/bibliography/works.bib"] {
+        assert_ne!(fs::read_to_string(root.join(name)).unwrap(), "old\n");
+    }
 }
 
 #[test]
