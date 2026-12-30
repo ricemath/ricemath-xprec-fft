@@ -10,3 +10,4 @@ Guard: read files at run time via CARGO_MANIFEST_DIR; skip with message if folde
 - 2026-12-30T21:51:37Z launcher: no commit for 60 s; 545 s elapsed. Files changed so far: CHANGELOG.d/go-ada-names.md, docs/worker-notes/demand-951f9ed9d4cf40ebb9b26092f075cf0c.md, go/doc.go, go/xprecfft.go, tests/go_ada_names.rs.
 - 2026-12-30T21:52:38Z launcher: no commit for 60 s; 606 s elapsed. Files changed so far: CHANGELOG.d/go-ada-names.md, docs/worker-notes/demand-951f9ed9d4cf40ebb9b26092f075cf0c.md, go/doc.go, go/xprecfft.go, tests/go_ada_names.rs.
 - 2026-12-30T21:53:39Z launcher: no commit for 60 s; 667 s elapsed. Files changed so far: CHANGELOG.d/go-ada-names.md, docs/worker-notes/demand-951f9ed9d4cf40ebb9b26092f075cf0c.md, go/doc.go, go/xprecfft.go, tests/go_ada_names.rs.
+- last: gate GREEN, work committed. Stopping.
