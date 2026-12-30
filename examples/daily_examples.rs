@@ -3,8 +3,8 @@
 use std::io::Write;
 
 use ricemath_xprec_fft::{
-    ComplexDouble, DoubleDouble, convolve, convolve_scratch_len, deconvolve, deconvolve_scratch_len,
-    fft_scratch_len, rfft,
+    ComplexDouble, DoubleDouble, convolve, convolve_scratch_len, deconvolve,
+    deconvolve_scratch_len, fft_scratch_len, rfft,
 };
 
 const ZERO: ComplexDouble = ComplexDouble {
