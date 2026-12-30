@@ -13,10 +13,6 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-COMPILE = (
-    'cc -std=c99 -Wall -Wextra -Werror -pedantic -I "$INC" "$SRC" "$LIB"'
-    ' -ldl -lpthread -lm -o "$BIN"'
-)
 BLOCK = re.compile(r"```c\n(.*?)```\s*Output:\s*```text\n(.*?)```", re.DOTALL)
 
 
@@ -33,14 +29,14 @@ def run(code: str, library: Path, work: Path, index: int) -> str:
         "PATH": os.environ["PATH"],
         "INC": str(ROOT / "capi/include"),
         "SRC": str(source),
-        "LIB": str(library / "libricemath_xprec_fft_capi.a"),
+        "LIBS": f"{library / 'libricemath_xprec_fft_capi.a'} -ldl -lpthread -lm",
         "BIN": str(binary),
     }
     subprocess.run(
         [
             "/bin/sh",
             "-c",
-            COMPILE,
+            'cc -std=c99 -Wall -Wextra -Werror -pedantic -I "$INC" "$SRC" $LIBS -o "$BIN"',
         ],
         env=environ,
         check=True,
