@@ -24,11 +24,24 @@ def run(code: str, library: Path, work: Path, index: int) -> str:
     """Compile a program as C99 with strict flags, link it and return its output."""
     source, binary = work / f"page{index}.c", work / f"page{index}"
     source.write_text(code, encoding="utf-8")
-    command = ["cc", "-std=c99", "-Wall", "-Wextra", "-Werror", "-pedantic"]
-    command += ["-I", str(ROOT / "capi/include"), str(source)]
-    command += [str(library / "libricemath_xprec_fft_capi.a"), "-ldl", "-lpthread", "-lm"]
-    subprocess.run([*command, "-o", str(binary)], check=True)  # noqa: S603
-    return subprocess.run([str(binary)], capture_output=True, text=True, check=True).stdout  # noqa: S603
+    include, archive = str(ROOT / "capi/include"), str(library / "libricemath_xprec_fft_capi.a")
+    subprocess.run(
+        [
+            "/usr/bin/env",
+            "cc",
+            "-std=c99",
+            "-Wall",
+            "-Wextra",
+            "-Werror",
+            "-pedantic",
+            "-I",
+            include,
+        ]
+        + [str(source), archive, "-ldl", "-lpthread", "-lm", "-o", str(binary)],
+        check=True,
+    )
+    done = subprocess.run(["/usr/bin/env", str(binary)], capture_output=True, text=True, check=True)
+    return done.stdout
 
 
 def main() -> None:
