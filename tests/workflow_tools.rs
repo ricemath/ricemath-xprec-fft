@@ -50,7 +50,7 @@ fn jobs(text: &str) -> Vec<(String, String)> {
     out
 }
 
-/// Names of the form LIB_X that appear in a text.
+/// Names of the form `LIB_X` that appear in a text.
 #[cfg(test)]
 fn lib_names(text: &str) -> Vec<String> {
     let bytes = text.as_bytes();
@@ -108,7 +108,10 @@ fn first_pos(job: &str, word: &str) -> Option<usize> {
         })
         .find(|(_, l)| {
             let t = l.trim_start();
-            !t.starts_with('#') && l.split_whitespace().any(|w| w == word)
+            !t.starts_with('#')
+                && !t.starts_with("- name:")
+                && !t.contains(" install ")
+                && l.split_whitespace().any(|w| w == word)
         })
         .map(|(p, _)| p)
 }
