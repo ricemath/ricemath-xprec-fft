@@ -98,12 +98,24 @@ pub unsafe extern "C" fn rm_xprecfft_czt_ratio(
     finish(detail, || {
         let n = i128::from(start.num);
         let d = i128::from(start.den);
-        if d != 0 && n % d == 0 && rust::ExactNumber::to_f64(n / d).is_none() {
+        if d != 0
+            && n % d == 0
+            && u64::try_from((n / d).unsigned_abs())
+                .ok()
+                .and_then(rust::ExactNumber::to_f64)
+                .is_none()
+        {
             return Err(Fault(1, "start", "integer does not fit in f64"));
         }
         let n = i128::from(step.num);
         let d = i128::from(step.den);
-        if d != 0 && n % d == 0 && rust::ExactNumber::to_f64(n / d).is_none() {
+        if d != 0
+            && n % d == 0
+            && u64::try_from((n / d).unsigned_abs())
+                .ok()
+                .and_then(rust::ExactNumber::to_f64)
+                .is_none()
+        {
             return Err(Fault(1, "step", "integer does not fit in f64"));
         }
         disjoint(&[

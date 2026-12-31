@@ -11,11 +11,11 @@ fn register_forms_have_c_exports_and_calls() {
         let fields: Vec<_> = line.split('\t').collect();
         for (column, ending) in [(3, "f32"), (5, "ratio"), (6, "i64")] {
             let name = format!("rm_xprecfft_{}_{ending}(", fields[1]);
-            if fields[column] != "-" {
+            if fields[column] == "-" {
+                assert!(!header.contains(&name), "unexpected export {name}");
+            } else {
                 assert!(header.contains(&name), "missing export {name}");
                 assert!(tests.contains(&name), "missing test call {name}");
-            } else {
-                assert!(!header.contains(&name), "unexpected export {name}");
             }
         }
     }
@@ -40,9 +40,9 @@ fn czt_examples_match_plain_bits() {
     rust::czt(&x, 0.125, 0.25, &mut expected, &mut [ZERO; 64]).unwrap();
     let mut out = [ZERO; 2];
     let mut work = [ZERO; 68];
-    // SAFETY: Each call uses live, aligned, initialized, disjoint arrays of the stated lengths.
-    unsafe {
-        assert_eq!(
+    // SAFETY: Arrays are initialized, live, aligned, disjoint and sized as stated.
+    assert_eq!(
+        unsafe {
             c::rm_xprecfft_czt_f32(
                 x.as_ptr().cast(),
                 2,
@@ -52,12 +52,15 @@ fn czt_examples_match_plain_bits() {
                 2,
                 work.as_mut_ptr().cast(),
                 68,
-                core::ptr::null_mut()
-            ),
-            0
-        );
-        assert_eq!(out, expected);
-        assert_eq!(
+                core::ptr::null_mut(),
+            )
+        },
+        0
+    );
+    assert_eq!(out, expected);
+    // SAFETY: Arrays are initialized, live, aligned, disjoint and sized as stated.
+    assert_eq!(
+        unsafe {
             c::rm_xprecfft_czt_ratio(
                 x.as_ptr().cast(),
                 2,
@@ -67,14 +70,17 @@ fn czt_examples_match_plain_bits() {
                 2,
                 work.as_mut_ptr().cast(),
                 68,
-                core::ptr::null_mut()
-            ),
-            0
-        );
-        assert_eq!(out, expected);
-        // Integer inputs cannot encode the fractional example: use its exact integral counterpart.
-        rust::czt(&x, 0.0, 1.0, &mut expected, &mut [ZERO; 64]).unwrap();
-        assert_eq!(
+                core::ptr::null_mut(),
+            )
+        },
+        0
+    );
+    assert_eq!(out, expected);
+    // Integer inputs cannot encode the fractional example: use its exact integral counterpart.
+    rust::czt(&x, 0.0, 1.0, &mut expected, &mut [ZERO; 64]).unwrap();
+    // SAFETY: Arrays are initialized, live, aligned, disjoint and sized as stated.
+    assert_eq!(
+        unsafe {
             c::rm_xprecfft_czt_i64(
                 x.as_ptr().cast(),
                 2,
@@ -84,12 +90,12 @@ fn czt_examples_match_plain_bits() {
                 2,
                 work.as_mut_ptr().cast(),
                 68,
-                core::ptr::null_mut()
-            ),
-            0
-        );
-        assert_eq!(out, expected);
-    }
+                core::ptr::null_mut(),
+            )
+        },
+        0
+    );
+    assert_eq!(out, expected);
 }
 
 #[test]
@@ -191,7 +197,7 @@ fn f32_overflow_keeps_outputs_unchanged() {
             core::ptr::null_mut(),
         )
     };
-    assert_ne!(status, 0);
+    assert_eq!(status, 3);
     assert_eq!(out, before);
     assert_eq!(factor.to_bits(), 7.0_f32.to_bits());
 }

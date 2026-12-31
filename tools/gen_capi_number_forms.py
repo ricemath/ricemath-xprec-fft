@@ -60,7 +60,8 @@ def generate() -> str:
                         f"        let n = i128::from({p}.num);\n"
                         f"        let d = i128::from({p}.den);\n"
                         "        if d != 0 && n % d == 0\n"
-                        "            && rust::ExactNumber::to_f64(n / d).is_none() {\n"
+                        "            && u64::try_from((n / d).unsigned_abs()).ok()\n"
+                        "                .and_then(rust::ExactNumber::to_f64).is_none() {\n"
                         f'            return Err(Fault(1, "{p}", "integer does not fit in f64"));\n'
                         "        }"
                         for p in params
