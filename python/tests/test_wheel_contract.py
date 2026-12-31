@@ -127,7 +127,7 @@ class WheelContractTests(unittest.TestCase):
             (staged / LIBRARY).write_bytes(content)
             result = subprocess.run(
                 [
-                    "/python",
+                    sys.executable,
                     "-m",
                     "pip",
                     "wheel",
