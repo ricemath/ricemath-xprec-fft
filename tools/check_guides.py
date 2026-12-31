@@ -71,8 +71,8 @@ def python_env(tmp: pathlib.Path) -> dict[str, str]:
     return {"PYTHONPATH": str(tmp / "pkg"), "PATH": "/usr/bin:/bin"}
 
 
-def check(found: list[pathlib.Path], write: bool = False) -> None:
-    """Run every block of every page."""
+def find_rlib() -> tuple[str, list[str]]:
+    """Build the library; return its rlib path and the dependency folders."""
     built = run(["cargo", "build", "--offline", "--locked", "--lib", "--message-format=json"])
     libs: list[str] = []
     rlib = ""
@@ -87,30 +87,38 @@ def check(found: list[pathlib.Path], write: bool = False) -> None:
                     rlib = file
     if not rlib:
         sys.exit("guides: the library has no rlib")
+    return rlib, libs
+
+
+def compare(page: pathlib.Path, lang: str, got: str, write: bool) -> None:
+    """Compare the output of one block with its page; rewrite the page with write."""
+    text = page.read_text()
+    want = parts(text, lang, page.name)[1]
+    if got == want:
+        return
+    if not write:
+        sys.exit(f"guides: the {lang} output of {page.name} differs:\n{got}")
+    marker = f"<!-- output:{lang} -->\n```text\n"
+    page.write_text(text.replace(marker + want, marker + got, 1))
+
+
+def check(found: list[pathlib.Path], write: bool = False) -> None:
+    """Run every block of every page."""
+    rlib, libs = find_rlib()
+    flags = [x for d in sorted(set(libs)) for x in ("-L", f"dependency={d}")]
     with tempfile.TemporaryDirectory() as name:
         tmp = pathlib.Path(name)
         env = python_env(tmp)
         for page in found:
             text = page.read_text()
-            code, want = parts(text, "rust", page.name)
             src = tmp / (page.stem + ".rs")
-            src.write_text(code)
+            src.write_text(parts(text, "rust", page.name)[0])
             exe = tmp / page.stem
             run(["rustc", "--edition", "2024", "-o", str(exe), "--extern", f"{CRATE}={rlib}",
-                 *[x for d in sorted(set(libs)) for x in ("-L", f"dependency={d}")], str(src)])
-            got = run([str(exe)])
-            if write and got != want:
-                text = text.replace("<!-- output:rust -->\n```text\n" + want, "<!-- output:rust -->\n```text\n" + got, 1)
-                page.write_text(text)
-            elif got != want:
-                sys.exit(f"guides: the Rust output of {page.name} differs:\n{got}")
-            code, want = parts(text, "python", page.name)
-            got = run([sys.executable, "-c", code], env)
-            if write and got != want:
-                text = text.replace("<!-- output:python -->\n```text\n" + want, "<!-- output:python -->\n```text\n" + got, 1)
-                page.write_text(text)
-            elif got != want:
-                sys.exit(f"guides: the Python output of {page.name} differs:\n{got}")
+                 *flags, str(src)])
+            compare(page, "rust", run([str(exe)]), write)
+            code = parts(text, "python", page.name)[0]
+            compare(page, "python", run([sys.executable, "-c", code], env), write)
 
 
 def self_test(found: list[pathlib.Path]) -> None:
