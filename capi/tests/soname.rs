@@ -6,47 +6,32 @@ use std::path::PathBuf;
 #[cfg(test)]
 use std::process::Command;
 
-// Finds the already-built shared library for native and emulated Cargo layouts.
+// Finds the already-built shared library in Cargo target layouts.
 #[cfg(test)]
 fn shared_library() -> Option<PathBuf> {
-    if let Some(path) = std::env::var_os("XPRECFFT_SHARED_LIBRARY").map(PathBuf::from) {
-        if path.is_file() {
-            return Some(path);
-        }
-    }
-    let configured = std::env::var_os("CARGO_TARGET_DIR")
+    let target_dir = std::env::var_os("CARGO_TARGET_DIR")
         .filter(|value| !value.is_empty())
-        .map(PathBuf::from);
-    let target_dir = configured.unwrap_or_else(|| {
-        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .parent()
-            .expect("C package has a workspace parent")
-            .join("target")
-    });
-    let mut roots = vec![target_dir.clone()];
-    let target = option_env!("TARGET");
-    if let Some(target) = target {
-        roots.insert(0, target_dir.join(target));
-    }
+        .map(PathBuf::from)
+        .unwrap_or_else(|| {
+            PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                .parent()
+                .expect("C package has a workspace parent")
+                .join("target")
+        });
     let name = "libricemath_xprec_fft_capi.so";
+    let mut roots = Vec::new();
+    if let Some(target) = option_env!("TARGET") {
+        roots.push(target_dir.join(target));
+    }
+    roots.push(target_dir);
     for root in roots {
         for profile in ["release", "debug"] {
-            let direct = root.join(profile).join(name);
-            if direct.is_file() {
-                return Some(direct);
-            }
-            let build = root.join(profile).join("build");
-            if let Ok(packages) = std::fs::read_dir(build) {
-                for package in packages.flatten() {
-                    let path = package.path().join("out").join(name);
-                    if path.is_file() {
-                        return Some(path);
-                    }
-                }
+            let path = root.join(profile).join(name);
+            if path.is_file() {
+                return Some(path);
             }
         }
     }
-    // Cargo may run the test from the package directory with a custom target dir.
     let release = PathBuf::from("release").join(name);
     release.is_file().then_some(release)
 }
