@@ -52,12 +52,13 @@ fn missing_modules_and_targets_are_reported_together() {
     let out = run_probe(
         &text,
         "rustup() { printf '%s\\n' wasm32-unknown-unknown; }; python3() { return 1; }; perl() { return 1; }; Rscript() { return 1; }; node() { return 1; }; php() { return 1; }",
-        "rust:thumbv7em-none-eabihf python:yaml perl:Test2::V0 r:testthat node:typescript php:ffi",
+        "rust:thumbv7em-none-eabihf component:rustfmt python:yaml perl:Test2::V0 r:testthat node:typescript php:ffi",
     );
     assert_eq!(out.status.code(), Some(1));
     let error = String::from_utf8_lossy(&out.stderr);
     for name in [
         "rust:thumbv7em-none-eabihf",
+        "component:rustfmt",
         "python:yaml",
         "perl:Test2::V0",
         "r:testthat",
@@ -155,4 +156,22 @@ fn available_modules_and_targets_pass_the_probe() {
         "{}",
         String::from_utf8_lossy(&out.stderr)
     );
+}
+
+#[test]
+fn language_lint_reports_missing_tools_before_linting() {
+    let Some(_) = gate_text() else { return };
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tools/lint.sh");
+    let text = fs::read_to_string(path).unwrap();
+    let start = text.find("required_tools() {").unwrap();
+    let end = text.find("\ncase \"${1-}\" in").unwrap();
+    let out = Command::new("bash")
+        .args([
+            "-c",
+            &format!("{}\nPATH=; language_tools wasm", &text[start..end]),
+        ])
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(1));
+    assert_eq!(out.stderr, b"MISSING TOOL: node\nMISSING TOOL: tsc\n");
 }

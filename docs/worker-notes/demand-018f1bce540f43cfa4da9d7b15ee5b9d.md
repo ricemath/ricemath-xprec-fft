@@ -8,3 +8,4 @@ The mw-test wrapper adds --collect-only to Cargo and cannot run Rust tests here.
 Focused Cargo tests now pass, including aggregate missing dependencies and all four package gates. Clippy and Ruff pass. Extending the probe edge cases and checking the existing lint-script regression next.
 All eight new probe tests pass. The existing lint-script test exposed Python-dependent command wrappers in its restricted PATH; added the required interpreter and rerun the test. The lint standard and its self-test pass.
 The restricted-PATH lint test also needed launchers in place of symlinks so command wrappers can find their own support files. Its rerun is in progress; the gate probe tests remain green.
+Stopped the wrapper-dependent lint-script run and reverted its setup edits. Kept its new missing-tool assertion. Added a Rust test of the lint dependency probe in isolation. Full gate remains reserved for merge tests.
