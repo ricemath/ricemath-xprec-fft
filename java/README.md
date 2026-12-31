@@ -20,9 +20,7 @@ These steps work today. Run them in a checkout of this repository.
 4. Start Java with the jar on the class path and the system property that names the C library:
    `java --enable-native-access=ALL-UNNAMED -Dricemath.xprec-fft.lib=$PWD/target/release/libricemath_xprec_fft_capi.so -cp ricemath-xprec-fft.jar:. Basic`
 
-### From Maven Central
-
-When the package is on Maven Central, this command installs it:
+Install with Maven:
 
 ```xml
 <dependency>
@@ -32,7 +30,7 @@ When the package is on Maven Central, this command installs it:
 </dependency>
 ```
 
-With Gradle:
+Or install with Gradle:
 
 ```groovy
 implementation 'com.ricemath:ricemath-xprec-fft:0.1.0'

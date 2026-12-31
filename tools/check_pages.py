@@ -31,11 +31,20 @@ PREPARING = "<!-- package: in preparation -->"
 FUNCTIONS = re.compile(r"^## .*function", re.IGNORECASE | re.MULTILINE)
 PARTS = ("**Languages:**", "justanyone.com", "LICENSE-MIT", "LICENSE-APACHE")
 BANNED = re.compile(r"factory-progress|\bdev-0\d\d\b|PLAN\.md|/home/")
-REGISTRY_STATUS = re.compile(r"\bnot\s+(?:yet\s+)?(?:on|in)\s+(?:nuget(?:\.org)?|maven\s+central|npm|cpan|pypi|crates\.io)\b", re.IGNORECASE)
+REGISTRY_STATUS = re.compile(
+    r"\bnot\s+(?:yet\s+)?(?:on|in)\s+"
+    r"(?:nuget(?:\.org)?|maven\s+central|npm|cpan|pypi|crates\.io)\b",
+    re.IGNORECASE,
+)
 INSTALL_COMMANDS = (
+    "cargo add ricemath-xprec-fft",
+    "pip install pyrmathxprecfft",
     "dotnet add package RiceMath.XprecFft",
     "cpanm Math::RiceMath::XprecFft",
     "npm install @ricemath/xprec-fft",
+    "alr with ricemath_xprec_fft",
+    "go get ricemath.com/xprec-fft@v0.1.0",
+    "implementation 'com.ricemath:ricemath-xprec-fft:0.1.0'",
 )
 
 
@@ -67,11 +76,48 @@ def self_test() -> None:
     assert not marked, marked
     full = faults("kotlin/README.md", parts + "\n## Functions\n")
     assert not full, full
-    command_page = faults("csharp/README.md", "\n".join((MARK, *PARTS, "## Release notes", "## Functions", "dotnet add package RiceMath.XprecFft", "If the registry does not have this version, build it from the source:")))
+    command_page = faults(
+        "csharp/README.md",
+        "\n".join(
+            (
+                MARK,
+                *PARTS,
+                "## Release notes",
+                "## Functions",
+                "dotnet add package RiceMath.XprecFft",
+                "If the registry does not have this version, build it from the source:",
+            )
+        ),
+    )
     assert not command_page, command_page
-    absent = faults("csharp/README.md", "\n".join((MARK, *PARTS, "## Release notes", "## Functions", "The package is not on NuGet yet")))
+    absent = faults(
+        "csharp/README.md",
+        "\n".join(
+            (
+                MARK,
+                *PARTS,
+                "## Release notes",
+                "## Functions",
+                "The package is not on NuGet yet",
+            )
+        ),
+    )
     assert any("registry" in line for line in absent), absent
     assert any(line.startswith("csharp/README.md:") for line in absent), absent
+    late_command = faults(
+        "csharp/README.md",
+        "\n".join(
+            (
+                MARK,
+                *PARTS,
+                "## Release notes",
+                "## Functions",
+                "If the registry does not have this version, build it from the source:",
+                "dotnet add package RiceMath.XprecFft",
+            )
+        ),
+    )
+    assert any("install command must come before" in line for line in late_command), late_command
     print("check_pages self-test: ok")
 
 

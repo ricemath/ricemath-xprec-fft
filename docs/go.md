@@ -8,6 +8,8 @@ The Go package `xprecfft` does Fourier transforms, convolutions and deconvolutio
 
 The module path is `ricemath.com/xprec-fft`. The package is `xprecfft`. It needs Go 1.24 or newer and uses the standard library only.
 
+Install with `go get ricemath.com/xprec-fft@v0.1.0`.
+
 If the registry does not have this version, build it from the source. Use it from a clone. Add a `replace` line in your `go.mod`:
 
 ```text

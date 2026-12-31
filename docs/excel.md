@@ -6,7 +6,7 @@ The Excel add-in gives the Fourier functions of this library as Excel custom fun
 
 ## Install
 
-The add-in is not signed. If the registry does not have this version, build it from the source. A native add-in over the C library is not available.
+The add-in is not signed. A native add-in over the C library is not available. Build it from the source with the steps below.
 
 Do these steps by hand on your computer.
 
