@@ -15,6 +15,12 @@ Fourier transforms, convolutions and deconvolutions with about 32 decimal digits
 
 The [Fortran module](fortran/README.md) calls the C library and accepts optional sample uncertainties.
 
+## Number types
+
+Each number function has four input forms. `name` takes `f64`. `name_f32` takes `f32` and rounds once. `name_u` takes measured numbers. `name_ratio` takes integers or exact ratios. The ratio result is exact only when the function has an exact formula; other ratio forms round to `f64`. A 64-bit integer that `f64` cannot hold gives an error. See [the full number-form list](docs/number-forms.tsv).
+
+For example, `czt(..., 0.5, ...)` uses `f64`; `czt_f32(..., 0.5_f32, ...)` uses `f32`; `czt_u(..., 0.5, ...)` accepts measured inputs; and `czt_ratio(..., (1_i64, 2_i64), ...)` accepts an exact ratio. With one input sample `1 + 0i` and one output, each gives `1 + 0i`.
+
 ## Install
 
 ```sh
