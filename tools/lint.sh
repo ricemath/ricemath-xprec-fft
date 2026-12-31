@@ -125,6 +125,31 @@ lint_excel() {
     fi
 }
 
+required_tools() {
+    missing=0
+    for tool in "$@"; do
+        command -v "$tool" >/dev/null 2>&1 || { echo "MISSING TOOL: $tool" >&2; missing=1; }
+    done
+    return "$missing"
+}
+
+language_tools() {
+    case "$1" in
+        capi) required_tools gcc g++ ;;
+        wasm) required_tools node tsc ;;
+        go) required_tools go gofmt gofumpt goimports staticcheck golangci-lint ;;
+        ada) required_tools gnatcheck ;;
+        r) required_tools Rscript ;;
+        java) required_tools javac ;;
+        csharp) required_tools dotnet ;;
+        fortran) required_tools gfortran ;;
+        cobol) required_tools cobc ;;
+        perl) required_tools perlcritic perltidy podchecker ;;
+        matlab) required_tools mh_lint mh_metric mh_style ;;
+        excel) required_tools node tsc ;;
+    esac
+}
+
 case "${1-}" in
     --all | --list) selected=$LANGUAGES ;;
     "") selected=$(changed | cut -d/ -f1 | sort -u) ;;
@@ -133,7 +158,7 @@ esac
 for language in $LANGUAGES; do
     [ -d "$language" ] && printf '%s\n' $selected | grep -qx "$language" || continue
     if [ "${1-}" = --list ]; then echo "$language"; continue; fi
-    (lint_"$language") >"$OUT/$language.txt" 2>&1 || { cat "$OUT/$language.txt"; echo "lint: $language has findings"; touch "$OUT/red"; }
+    (language_tools "$language" && lint_"$language") >"$OUT/$language.txt" 2>&1 || { cat "$OUT/$language.txt"; echo "lint: $language has findings"; touch "$OUT/red"; }
     echo "lint: $language is done"
 done
 test ! -e "$OUT/red"
