@@ -47,6 +47,26 @@ fn installed_commands_pass_the_probe() {
 }
 
 #[test]
+fn aunit_is_found_in_a_project_search_path() {
+    let Some(text) = gate_text() else { return };
+    let folder = std::env::temp_dir().join(format!("gate-aunit-{}", std::process::id()));
+    let project = folder.join("project files");
+    fs::create_dir_all(&project).unwrap();
+    fs::write(project.join("aunit.gpr"), "").unwrap();
+    let setup = format!(
+        "PATH=; GPR_PROJECT_PATH='{}:{}'; HOME='{}'",
+        folder.join("absent").display(),
+        project.display(),
+        folder.display()
+    );
+    let out = run_probe(&text, &setup, "AUnit");
+    fs::remove_dir_all(folder).unwrap();
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    assert_eq!(out.stdout, b"");
+    assert_eq!(out.stderr, b"");
+}
+
+#[test]
 fn missing_modules_and_targets_are_reported_together() {
     let Some(text) = gate_text() else { return };
     let out = run_probe(
