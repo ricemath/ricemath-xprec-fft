@@ -11,13 +11,15 @@ use std::process::Command;
 fn shared_library() -> Option<PathBuf> {
     let target_dir = std::env::var_os("CARGO_TARGET_DIR")
         .filter(|value| !value.is_empty())
-        .map(PathBuf::from)
-        .unwrap_or_else(|| {
-            PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-                .parent()
-                .expect("C package has a workspace parent")
-                .join("target")
-        });
+        .map_or_else(
+            || {
+                PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                    .parent()
+                    .expect("C package has a workspace parent")
+                    .join("target")
+            },
+            PathBuf::from,
+        );
     let name = "libricemath_xprec_fft_capi.so";
     let mut roots = Vec::new();
     if let Some(target) = option_env!("TARGET") {
@@ -45,7 +47,9 @@ fn may_skip_missing_library() -> bool {
 fn required_shared_library() -> Option<PathBuf> {
     let library = shared_library();
     if library.is_none() && may_skip_missing_library() {
-        println!("shared C library is not available for musl or cross target; skipping soname check");
+        println!(
+            "shared C library is not available for musl or cross target; skipping soname check"
+        );
         return None;
     }
     assert!(library.is_some(), "shared C library is missing");

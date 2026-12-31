@@ -201,4 +201,5 @@ jobs:
         run: |
           read -r -a extra <<< "$EXTRA_ARGS"
           export CROSS_CONFIG="$GITHUB_WORKSPACE/$CROSS_CONFIG_FILE"
+          cross build --release --locked --target "$TARGET" -p "$C_LIBRARY_PACKAGE"
           cross test --release --locked --target "$TARGET" -p "$C_LIBRARY_PACKAGE" "${extra[@]}"
