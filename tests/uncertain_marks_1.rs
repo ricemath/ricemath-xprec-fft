@@ -15,12 +15,13 @@ fn no_function_has_the_to_do_mark() {
     for (module, name) in FUNCTIONS {
         let path = root.join(format!("docs/number-forms/{module}.tsv"));
         let text = std::fs::read_to_string(&path).unwrap_or_default();
-        let line = text
-            .lines()
-            .find(|l| l.split('\t').next() == Some(name));
+        let line = text.lines().find(|l| l.split('\t').next() == Some(name));
         let Some(line) = line else {
             panic!("{module}::{name}: line is absent");
         };
-        assert!(!line.contains("to do"), "{module}::{name}: reason has `to do`");
+        assert!(
+            !line.contains("to do"),
+            "{module}::{name}: reason has `to do`"
+        );
     }
 }
