@@ -1,0 +1,1 @@
+| libm 0.2.16, `src/math/hypot.rs` and `LICENSE.txt` | MIT | The files were read to compare spectral norms. The Go norm uses existing exact product pairs and power-of-two scaling. Its sum order follows the Rust dependency. No upstream code was copied. |
