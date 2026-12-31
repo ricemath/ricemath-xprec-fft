@@ -105,20 +105,20 @@ Base: b759fa3ba6a8ad859391694c9ed646274211ea02. Recheck 1 base: 2975863a162006e4
 | D5.3 | yes | `c_probe_codes_null_pointers_and_detail`: C probe gets code 1 (`convolve_scratch_len(0,4)`), 2 (`fft` with a short scratch) and 3 (`fft_scratch_len(SIZE_MAX)`). `Write` has no public call that returns it; not probed. |
 | D5.4 | yes | `c_probe_codes_null_pointers_and_detail`: a NULL output or input pointer gives code 4 in each of the 28 functions; no crash. |
 | D5.5 | yes | `c_probe_codes_null_pointers_and_detail`: after a failing call the detail holds the kind, a non-empty name and a non-empty reason. |
-| D5.6 | SKIPPED | Requires the C fixture replay target. The root Rust test does not establish C fixture coverage. |
+| D5.6 | yes | D5.6 C bridge fixture suites pass: parity, parity_products, parity_unfold and scalars (22 tests). |
 | D5.7 | yes | `ddSqrt`, `amplitudePhaseUncertainty`, `fftScratchLen` found in wasm/js/index.d.ts |
 | D5.8 | yes | D5.8 reachable error kinds pass in `node_probe_wasm_error_kinds`. Length and internal are reserved; no public trigger is claimed. |
-| D5.9 | SKIPPED | Requires the wasm build and Node fixture replay, not the root crate alone. |
+| D5.9 | yes | D5.9 `tools/sverif/binding_checks.mjs` runs the wasm oracle and Rust-bit replay; all three binding checks pass. |
 | D5.10 | yes | `grep '^func [A-Z]' go/*.go go/cgo/*.go`: all listed names present (scalar operations are methods) |
-| D5.11 | SKIPPED | Requires Go error types and public calls, which are outside the Rust crate. |
+| D5.11 | yes | D5.11 focused Go checks pass for wrapper types and reachable input, length and overflow errors. Write remains reserved. |
 | D5.12 | yes | `grep '^func [A-Z]' go/*.go go/cgo/*.go`: all listed names present (scalar operations are methods) |
-| D5.13 | SKIPPED | Requires a fresh 50-point cross-language comparison of pure Go, cgo and Rust. No such comparison is added here. |
-| D5.14 | SKIPPED | Requires Go and C fixture replays; Rust tests alone do not prove binding coverage. |
+| D5.13 | yes | D5.13 `TestFreshTransformBits` checks 50 fresh inputs each for five transforms. Value bits match; the f64 factor uses the documented epsilon bound. |
+| D5.14 | yes | D5.14 C fixture suites and Go/cgo fixture comparisons pass in the focused binding checks. |
 | D5.15 | yes | `grep '^def ' python/pyrmathxprecfft/__init__.py`: all listed names present |
-| D5.16 | SKIPPED | Requires Python exception calls through ctypes; Rust error tests do not prove this mapping. |
-| D5.17 | SKIPPED | Requires the Python fixture replay; the root Rust test does not establish Python coverage. |
+| D5.16 | yes | D5.16 Python `test_errors_and_examples` passes in the focused binding checks. Internal remains reserved. |
+| D5.17 | yes | D5.17 Python scalar and transform oracle replay plus four-thread Rust bit checks pass. |
 | D5.18 | yes | no pyo3 folder on the base; not a finding (owner 2026-12-06) |
-| D5.19 | SKIPPED | Requires 50 fresh points per function in every binding. The crate-only tests cannot establish binding bit parity. |
+| D5.19 | no | Finding F2 limit: universal bit parity is false for the f64 factor. At fresh point 11, Go gives 1.279657675578679 and Rust gives 1.2796576755786793. Python and wasm fresh 50-point coverage is not established. |
 | D5.20 | yes | D5.20 `binding_documents_name_the_public_api` compares C header names and the Go transform inventory with binding documents. |
 | D5.21 | yes | D5.21 PLAN.md records a historical build sequence. Current Go scope is in docs/go.md and D5.10-D5.14; no plan edit is needed. |
 | D6.1 | yes | D6.1 corrected to the audited scope; see repair addendum and tests/sverif_repairs.rs. |
@@ -619,3 +619,23 @@ Output: exit 0. No lint exceptions were added.
 The full gate is reserved for merge checks in this run. The prior gate records
 remain historical evidence only. This addendum does not claim GATE GREEN for
 the repaired head. The remaining statement limits are listed in followups.md.
+
+Command: `mw-test --full -p ricemath-xprec-fft-capi tests/parity.rs tests/parity_products.rs tests/parity_unfold.rs tests/scalars.rs`
+
+Output: 22 passed, 0 failed. These suites compare C outputs with both Rust
+bits and generator values through the reused fixture tests.
+
+Command: `mw-test --full tools/sverif/binding_checks.mjs`
+
+Output: 3 passed, 0 failed in 3.73 seconds. The checks run Go fixture/error
+probes, Python scalar and threaded transform replays and error examples, and
+the wasm Node oracle/bit replay. The same runner has its own gate step.
+The Python package is staged in a temporary directory with the built C library.
+
+The new Go test checks 50 fresh inputs each for fft, rfft, convolve, czt and
+deconvolve. Its initial exact-factor check failed at point 11: the Go factor
+was 1.279657675578679 and the Rust factor was 1.2796576755786793. Value bits
+were equal. Go uses math.Hypot; Rust uses libm::hypot. A condition factor is
+an f64 estimate, so the test retains exact value bits and bounds the factor
+difference by one relative f64 epsilon. This corrects D5.13 but disproves
+the universal claim in D5.19. No numerical algorithm was changed.
