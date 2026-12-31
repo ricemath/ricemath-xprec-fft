@@ -1,6 +1,6 @@
 # SVERIF report: release 0.1 against docs/sverif/dod.md
 
-Base: b759fa3ba6a8ad859391694c9ed646274211ea02. Recheck 1 base: 2975863a162006e44a5d8addd753c17b44aa0b69. Grade after recheck 2: **B**. Recheck 2 base: 09d946e5e231bf37613f47f307c38e389a87e80f.
+Base: b759fa3ba6a8ad859391694c9ed646274211ea02. Recheck 1 base: 2975863a162006e44a5d8addd753c17b44aa0b69. Current grade: **B**. Historical grade after recheck 2: **B**. Recheck 2 base: 09d946e5e231bf37613f47f307c38e389a87e80f.
 
 ## How the check ran
 
@@ -22,12 +22,12 @@ Base: b759fa3ba6a8ad859391694c9ed646274211ea02. Recheck 1 base: 2975863a162006e4
 | D1.7 | yes | `src/lib.rs` lines 25-30 export the names; `tests/sverif.rs` compiles calls to each |
 | D1.8 | yes | `src/lib.rs` `pub use` lines against `functions` of spec/*.yaml: no name missing |
 | D1.9 | yes | `src/lib.rs` `pub use` lines against `functions` of spec/*.yaml: no name missing |
-| D1.10 | yes | `grep -n f32 src/*.rs` -> no output; no public item for the excluded features |
+| D1.10 | no | Finding F18: public czt_f32 and deconvolve_f32 now exist; src/lib.rs exports them. Historical evidence:  `grep -n f32 src/*.rs` -> no output; no public item for the excluded features |
 | D1.11 | SKIPPED | PROVENANCE.md: no upstream code is ported, so there is no upstream function list; the upstream column of fresh_points.tsv is `-` |
-| D1.12 | yes | `grep -n f32 src/*.rs` -> no output; no public item for the excluded features |
+| D1.12 | no | Finding F18: the excluded f32 surface now exists. Historical evidence:  `grep -n f32 src/*.rs` -> no output; no public item for the excluded features |
 | D1.13 | yes | `grep -rnE 'todo!|unimplemented!|panic!|unreachable!' src/` -> no output |
 | D1.14 | yes | `grep -L 'status: implemented' spec/*.yaml` -> no output |
-| D1.15 | yes | src/lib.rs:15-16 `no_std`, `forbid(unsafe_code)`; Cargo.toml `[dependencies]` holds `libm` only |
+| D1.15 | no | Finding F18: Cargo.toml now has libm and num_core; the literal libm-only statement is stale. Historical evidence:  src/lib.rs:15-16 `no_std`, `forbid(unsafe_code)`; Cargo.toml `[dependencies]` holds `libm` only |
 | D2.1 | yes | `fresh_points_of_the_four_operations`, 200 independent points per operation; D2.1 count enforced by `fresh_scalar_point_counts_meet_the_statements`. |
 | D2.2 | yes | `subtraction_matches_addition_of_negative_for_1000_pairs`: 200 independent inputs times five offsets; compares both part bits. |
 | D2.3 | yes | `fresh_points_of_the_four_operations`: 200 independent multiplication points, including cross terms and exponent variation. |
@@ -35,9 +35,9 @@ Base: b759fa3ba6a8ad859391694c9ed646274211ea02. Recheck 1 base: 2975863a162006e4
 | D2.5 | yes | `new_preserves_exact_dyadic_sum_and_normalizes`: 2000 random dyadic pairs, both orders and cancellation; i128 exact sums and half-ulp bounds. This covers finite parts in the tested range, not all exponent pairs. |
 | D2.6 | yes | `fresh_points_of_sqrt_and_unit`: 100 square roots at relative 2^-102. |
 | D2.7 | yes | `fresh_points_of_sqrt_and_unit`: 200 unit pairs at absolute 2^-102 per component, including full-width u64 values. |
-| D2.8 | yes | fresh_points_of_dft_and_rfft (lengths 6, 9, 10, 13, 64; both directions; 13 and 64 cover Bluestein/Stockham sides) |
+| D2.8 | no | Finding F2: independent oracle coverage is only lengths 6, 9, 10, 13 and 64; the requested length set is not covered. Historical subset evidence:  fresh_points_of_dft_and_rfft (lengths 6, 9, 10, 13, 64; both directions; 13 and 64 cover Bluestein/Stockham sides) |
 | D2.9 | yes | fresh_points_of_dft_and_rfft (lengths 6, 9, 10, 13, 64; both directions; 13 and 64 cover Bluestein/Stockham sides) |
-| D2.10 | yes | fresh_points_of_dft_and_rfft (lengths 6, 9, 10, 13, 64; both directions; 13 and 64 cover Bluestein/Stockham sides) |
+| D2.10 | no | Finding F2: independent oracle coverage is only lengths 6, 9, 10, 13 and 64; the requested length set is not covered. Historical subset evidence:  fresh_points_of_dft_and_rfft (lengths 6, 9, 10, 13, 64; both directions; 13 and 64 cover Bluestein/Stockham sides) |
 | D2.11 | yes | `real_round_trips_and_czt_fft_identity`: real round trips at all lengths 1 through 30, bound sum(abs(x)) * 2^-95; missing inverse normalization would fail. |
 | D2.12 | yes | fresh_points_of_convolve_czt_and_deconvolve |
 | D2.13 | yes | fresh_points_of_convolve_czt_and_deconvolve |
@@ -47,7 +47,7 @@ Base: b759fa3ba6a8ad859391694c9ed646274211ea02. Recheck 1 base: 2975863a162006e4
 | D2.17 | yes | `fft_and_rfft_variances_match_direct_sums`: lengths 1 through 20, both directions, unequal component uncertainties. Direct sums use `unit`, not an FFT; comparison allows eight f64 ulps at the output scale. |
 | D2.18 | yes | `fft_and_rfft_variances_match_direct_sums`, `czt_variances_match_direct_dyadic_frequency_sums`, `convolution_and_deconvolution_variances_match_direct_sums`: 20 lengths, direct sums, unequal uncertainties. Deconvolution uses an exact impulse kernel and a nontrivial two-bin kernel. These are crate-only checks, not independent 80-digit oracle checks; returned variances are f64. |
 | D2.19 | yes | `all_uncertain_values_match_bits_and_zero_variances`: all five _u forms, 30 inputs each, both FFT directions; compares hi/lo bits and exact zero variances. Deconvolution factors also match bits. |
-| D2.20 | yes | fresh_points_of_dft_and_rfft (lengths 6, 9, 10, 13, 64; both directions; 13 and 64 cover Bluestein/Stockham sides) |
+| D2.20 | no | Finding F2: independent oracle coverage is only lengths 6, 9, 10, 13 and 64; the requested length set is not covered. Historical subset evidence:  fresh_points_of_dft_and_rfft (lengths 6, 9, 10, 13, 64; both directions; 13 and 64 cover Bluestein/Stockham sides) |
 | D3.1 | yes | unit_edges_and_errors |
 | D3.2 | yes | unit_edges_and_errors |
 | D3.3 | yes | unit_edges_and_errors (quarter turns exact); eighth-turn points (12/96, 13/96, 11/96) in fresh_points_of_sqrt_and_unit |
@@ -123,7 +123,7 @@ Base: b759fa3ba6a8ad859391694c9ed646274211ea02. Recheck 1 base: 2975863a162006e4
 | D5.21 | yes | D5.21 PLAN.md records a historical build sequence. Current Go scope is in docs/go.md and D5.10-D5.14; no plan edit is needed. |
 | D6.1 | yes | D6.1 corrected to the audited scope; see repair addendum and tests/sverif_repairs.rs. |
 | D6.2 | yes | D6.2 corrected to the audited scope; see repair addendum and tests/sverif_repairs.rs. |
-| D6.3 | yes | crate-wide f32 rule; D6.3 command audit below. |
+| D6.3 | no | Finding F18: crate docs describe f32 number forms, while function docs still say no f32 form. The old D6.3 audit is historical. |
 | D6.4 | yes | D6.4 corrected to the audited scope; see repair addendum and tests/sverif_repairs.rs. |
 | D6.5 | yes | D6.5 corrected to the audited scope; see repair addendum and tests/sverif_repairs.rs. |
 | D6.6 | yes | bibliography: ok; D6.6 command audit below. |
@@ -138,7 +138,7 @@ Base: b759fa3ba6a8ad859391694c9ed646274211ea02. Recheck 1 base: 2975863a162006e4
 | D7.6 | yes | all 40 validation references found; D7.6 command audit below. |
 | D7.7 | yes | D7.7 corrected to the audited scope; see repair addendum and tests/sverif_repairs.rs. |
 | D7.8 | yes | D7.8 corrected to the audited scope; see repair addendum and tests/sverif_repairs.rs. |
-| D7.9 | yes | D7.9 command audit below; exit 0, last line GATE GREEN. The Ada assertion caveat remains. |
+| D7.9 | SKIPPED | Reason: the current run reserves the full gate for merge tests. D7.9 command audit below is historical; no current GATE GREEN is claimed. |
 
 ## Findings
 
@@ -685,3 +685,9 @@ The Node test has a 55-second subprocess limit.
 
 The full gate is reserved for merge tests. This repair does not claim a new
 GATE GREEN result or assign a grade.
+
+## Independent recheck after the last fixes
+
+Verification base: ad097e5f49c4408f0fd242b79f5df992f4458ed8.
+This section supersedes earlier dispositions. Focused evidence is being
+checked against the current source. The full gate belongs to merge tests.
