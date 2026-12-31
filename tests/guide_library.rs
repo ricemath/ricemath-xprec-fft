@@ -14,7 +14,7 @@ fn guide_stages_the_platform_library_and_reports_a_missing_library() -> Result<(
         .args([
             "-I",
             "-c",
-            r#"
+            r"
 import importlib.util
 import pathlib
 import sys
@@ -56,7 +56,7 @@ with tempfile.TemporaryDirectory() as folder:
             assert name in str(error), str(error)
         else:
             raise AssertionError('missing platform library was accepted')
-"#,
+",
         ])
         .current_dir(env!("CARGO_MANIFEST_DIR"))
         .output()
