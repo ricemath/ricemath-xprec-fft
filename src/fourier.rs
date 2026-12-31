@@ -504,6 +504,8 @@ pub fn rfft(
 /// # Errors
 /// `Error::InvalidInput` named `out` when `out` is empty; `x` when it is not finite;
 /// `Error::Length` named `x` or `scratch` for a wrong length.
+/// These input checks leave `out` unchanged. If the internal inverse transform
+/// overflows, it returns `Error::Overflow` before copying results into `out`.
 ///
 /// # Examples
 /// ```
