@@ -9,9 +9,13 @@ It needs .NET 10 and no other package.
 
 ## Install
 
-### From the source
+### From NuGet
 
-These steps work today. Run them in a checkout of this repository.
+```sh
+dotnet add package RiceMath.XprecFft
+```
+
+If the registry does not have this version, build it from the source: run these steps in a checkout of this repository.
 
 1. Build the C library: `cargo build --release -p ricemath-xprec-fft-capi`
 2. Build the assembly: `dotnet build csharp/src/RiceMath.XprecFft.csproj`
@@ -21,8 +25,6 @@ These steps work today. Run them in a checkout of this repository.
    `export RICEMATH_XPREC_FFT_LIB=$PWD/target/release/libricemath_xprec_fft_capi.so`.
 
 ### From NuGet
-
-The workflow builds and tests the package. It is not on nuget.org yet. After an upload, this command installs it:
 
 ```
 dotnet add package RiceMath.XprecFft

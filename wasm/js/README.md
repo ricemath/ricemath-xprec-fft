@@ -9,14 +9,17 @@ Results have the same bits on every platform.
 
 ## Install
 
-The package is not published yet. Build it in the repository:
+```sh
+npm install @ricemath/xprec-fft
+```
+
+If the registry does not have this version, build it from the source:
 
 ```sh
 cargo build --release --target wasm32-unknown-unknown -p ricemath-xprec-fft-wasm
 cp target/wasm32-unknown-unknown/release/ricemath_xprec_fft_wasm.wasm wasm/js/xprec_fft.wasm
 ```
 
-When it is published, `npm install @ricemath/xprec-fft` gives the same files.
 
 ## Number layout
 
@@ -102,7 +105,7 @@ Licence: MIT OR Apache-2.0.
 
 ## Release notes
 
-Version 0.1.0 adds the WebAssembly package `@ricemath/xprec-fft` with a JavaScript module, types and a Node replay of the fixtures. It is not published.
+Version 0.1.0 adds the WebAssembly package `@ricemath/xprec-fft` with a JavaScript module, types and a Node replay of the fixtures..
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.

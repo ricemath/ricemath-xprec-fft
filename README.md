@@ -15,6 +15,12 @@ Fourier transforms, convolutions and deconvolutions with about 32 decimal digits
 
 The [Fortran module](fortran/README.md) calls the C library and accepts optional sample uncertainties.
 
+## Number types
+
+Each number function has four input forms. `name` takes `f64`. `name_f32` takes `f32` and rounds once. `name_u` takes measured numbers. `name_ratio` takes integers or exact ratios. The ratio result is exact only when the function has an exact formula; other ratio forms round to `f64`. A 64-bit integer that `f64` cannot hold gives an error. See [the full number-form list](docs/number-forms.tsv).
+
+For example, `czt(..., 0.5, ...)` uses `f64`; `czt_f32(..., 0.5_f32, ...)` uses `f32`; `czt_u(..., 0.5, ...)` accepts measured inputs; and `czt_ratio(..., (1_i64, 2_i64), ...)` accepts an exact ratio. With one input sample `1 + 0i` and one output, each gives `1 + 0i`.
+
 ## Install
 
 ```sh
@@ -29,7 +35,7 @@ ricemath-xprec-fft = { version = "0.1.0", default-features = false }
 
 The `std` feature is an empty marker; this crate uses `no_std` with or without it.
 
-There is no release yet: the package is not published. Use the source of this repository until a release is out.
+If the registry does not have this version, build it from the source: run `cargo build --release -p ricemath-xprec-fft` in this repository.
 
 ## Quick start
 
@@ -95,7 +101,7 @@ A pure Go port of every function is in `go/` (package `xprecfft`, standard libra
 A native Ada 2022 port of every function is in `ada/` (crate `ricemath_xprec_fft`); see [docs/ada.md](docs/ada.md).
 
 - The MATLAB and Octave functions (`ricemath.xprecfft`, one MEX gateway over the C library) are in `matlab/`; see [docs/matlab.md](docs/matlab.md).
-- The Perl module `Math::RiceMath::XprecFft` (FFI::Platypus over the C library, not on CPAN) is in `perl/`; see [docs/perl.md](docs/perl.md).
+- The Perl module `Math::RiceMath::XprecFft` (FFI::Platypus over the C library) is in `perl/`; see [docs/perl.md](docs/perl.md).
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
