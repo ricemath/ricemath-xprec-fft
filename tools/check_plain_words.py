@@ -73,7 +73,7 @@ def plain_text(body: str) -> str:
 def sections(text: str) -> list[tuple[list[str], str]]:
     """Return (names of the heading, text In plain words) of each function section."""
     out, names, body, fence = [], [], [], False
-    for line in [*text.splitlines(), "# end"]:
+    for line in (*text.splitlines(), "# end"):
         if line.lstrip().startswith(("```", "~~~")):
             fence = not fence
         if fence or not re.match(r"#{1,5}[ \t]", line):
@@ -138,7 +138,7 @@ def self_test() -> None:
         (root / "src/lib.rs").write_text(source)
         page = root / "docs/pages/plain-words/a.md"
         page.write_text(good)
-        assert faults(root) == [], faults(root)
+        assert not faults(root), faults(root)
         for word, text in cases.items():
             page.write_text(text)
             assert any(word in line for line in faults(root)), word
