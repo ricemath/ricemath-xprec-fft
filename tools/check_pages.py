@@ -54,7 +54,16 @@ def faults(label: str, text: str) -> list[str]:
     out += [f"{label}: not for a user page: {m}" for m in sorted(set(BANNED.findall(text)))]
     if REGISTRY_STATUS.search(text):
         out.append(f"{label}: says a package is absent from a registry")
-    source = text.find("If the registry does not have this version, build it from the source")
+    source_positions = [
+        text.find(marker)
+        for marker in (
+            "If the registry does not have this version, build it from the source",
+            "### Build from the source",
+            "### Build from source",
+        )
+        if text.find(marker) >= 0
+    ]
+    source = min(source_positions, default=-1)
     for command in INSTALL_COMMANDS:
         pos = text.find(command)
         if pos >= 0 and (source < 0 or pos > source):
