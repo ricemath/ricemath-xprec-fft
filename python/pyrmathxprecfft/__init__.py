@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, TypeAlias
 from . import _native as _n
 from ._errors import XprecFftError as XprecFftError
 from ._errors import XprecFftOverflowError as XprecFftOverflowError
-from ._number_forms import phase_arguments
+from ._number_forms import phase_arguments as _phase_arguments
 
 if TYPE_CHECKING:
     from ._number_dispatch import Phase
@@ -192,11 +192,13 @@ def czt(
     """Transform x at start+k*step turns per sample for count bins.
 
     Outputs have sample units. Independent errors give exact variances.
+    Integers and Fraction select the ratio form; floats keep their bits.
+    Two loaded numpy.float32 scalars select f32. Bool is refused.
     Invalid x, start, step, count or std_dev raises XprecFftError.
     >>> czt([1+0j], 0.0, 0.25, 1)
     [[1.0, 0.0, 0.0, 0.0]]
     """
-    ending, phases = phase_arguments(start, step, measured=std_dev is not None)
+    ending, phases = _phase_arguments(start, step, measured=std_dev is not None)
     return _transform("czt" + ending, x, (count, _length("czt", len(x), count)), phases, std_dev)
 
 

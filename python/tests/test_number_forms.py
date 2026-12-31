@@ -11,6 +11,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from fractions import Fraction
 from pathlib import Path
+from unittest.mock import patch
 
 import pyrmathxprecfft as api
 
@@ -48,11 +49,23 @@ class NumberFormsTests(unittest.TestCase):
             check=True,
         )
 
+    def test_import_does_not_load_numpy(self) -> None:
+        """Given a fresh interpreter, importing and using the package leaves numpy unloaded."""
+        code = (
+            "import sys; import pyrmathxprecfft as p; "
+            "assert 'numpy' not in sys.modules; "
+            "p.czt([1+0j], 0, 1, 1); "
+            "assert 'numpy' not in sys.modules"
+        )
+        subprocess.run(["/python", "-c", code], executable=sys.executable, check=True)
+
     def test_czt_register_example(self) -> None:
         """Given the listed two-sample example, all scalar forms keep plain bits."""
         x = [1 + 0j] * 2
         plain = api.czt(x, 0.125, 0.25, 2)
-        assert api.czt(x, Fraction(1, 8), Fraction(1, 4), 2) == plain
+        with patch.object(api, "_call", wraps=vars(api)["_call"]) as calls:
+            assert api.czt(x, Fraction(1, 8), Fraction(1, 4), 2) == plain
+            assert calls.call_args_list[-1].args[0] == "czt_ratio"
         assert api.czt(x, 0, 1, 2) == api.czt(x, 0.0, 1.0, 2)
         assert api.czt(x, 0, 0.25, 2) == api.czt(x, 0.0, 0.25, 2)
         assert api.czt(x, Fraction(1, 8), 0.25, 2) == plain
@@ -81,7 +94,11 @@ class NumberFormsTests(unittest.TestCase):
         x = [1 + 0j] * 2
         for start, step in ((0.125, 0.25), (0.1, 0.2)):
             a, b = numpy.float32(start), numpy.float32(step)
-            assert api.czt(x, a, b, 2) == api.czt(x, float(a), float(b), 2)
+            with patch.object(api, "_call", wraps=vars(api)["_call"]) as calls:
+                single = api.czt(x, a, b, 2)
+                assert calls.call_args_list[-1].args[0] == "czt_f32"
+            assert single == api.czt(x, float(a), float(b), 2)
+            assert api.czt(x, a, b, 2, std_dev=0.0)[0] == single
         with numpy.errstate(over="ignore"):
             overflow = numpy.float32(1e40)
         assert math.isinf(float(overflow))

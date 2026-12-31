@@ -65,7 +65,7 @@ For the scalar `start` and `step` inputs of `czt`, the name stays the same.
 Two Python floats use the plain form. Their bits do not change.
 An `int` or `fractions.Fraction` selects the rounded ratio form.
 An integer which a float cannot hold exactly is an error. This includes
-`2**53 + 1`. Ratio components must fit signed 64-bit integers.
+`2**53 + 1`. In the ratio form, components must fit signed 64-bit integers.
 A float beside an int or Fraction uses the plain form after these checks.
 Fractions with a non-unit denominator round once to a float.
 `bool` is not a real scalar for these forms.

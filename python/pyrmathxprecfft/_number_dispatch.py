@@ -55,18 +55,18 @@ def select_phases(
     values: tuple[Phase, Phase], available: Sequence[str], *, measured: bool
 ) -> tuple[str, list[object]]:
     """Select a declared form, checking each scalar before C can convert it."""
-    name = "start"
     numpy = sys.modules.get("numpy")
     candidate = getattr(numpy, "float32", None)
-    single = candidate if isinstance(candidate, type) else type(None)
+    single = candidate if isinstance(candidate, type) else ()
     for name, value in zip(("start", "step"), values, strict=True):
         if isinstance(value, bool) or not isinstance(value, (int, float, Fraction, single)):
             raise _refused(name, "must be float, int, Fraction or numpy.float32")
+        if isinstance(value, single) and not math.isfinite(float(value)):
+            raise _refused(name, "the value is outside the finite f32 range")
+    name = "start"
     if all(isinstance(value, single) for value in values):
         if "f32" not in available:
             raise _refused(name, "f32 form is not available")
-        if not all(math.isfinite(float(value)) for value in values):
-            raise _refused(name, "the value is outside the finite f32 range")
         return "" if measured else "_f32", [float(value) for value in values]
     rounded: list[object] = [
         _rounded(value, name) for name, value in zip(("start", "step"), values, strict=True)
