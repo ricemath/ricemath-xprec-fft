@@ -51,13 +51,17 @@ class NumberFormsTests(unittest.TestCase):
 
     def test_import_does_not_load_numpy(self) -> None:
         """Given a fresh interpreter, importing and using the package leaves numpy unloaded."""
-        code = (
-            "import sys; import pyrmathxprecfft as p; "
-            "assert 'numpy' not in sys.modules; "
-            "p.czt([1+0j], 0, 1, 1); "
-            "assert 'numpy' not in sys.modules"
+        subprocess.run(
+            [
+                "/python", "-c",
+                "import sys; import pyrmathxprecfft as p; "
+                "assert 'numpy' not in sys.modules; "
+                "p.czt([1+0j], 0, 1, 1); "
+                "assert 'numpy' not in sys.modules",
+            ],
+            executable=sys.executable,
+            check=True,
         )
-        subprocess.run(["/python", "-c", code], executable=sys.executable, check=True)
 
     def test_czt_register_example(self) -> None:
         """Given the listed two-sample example, all scalar forms keep plain bits."""
