@@ -1,0 +1,7 @@
+[libm016]
+kind = "code"
+authors = ["The rust-lang/libm contributors"]
+title = "libm 0.2.16, hypot"
+url = "https://github.com/rust-lang/libm"
+licence = "MIT"
+read = "direct"

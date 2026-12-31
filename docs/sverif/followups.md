@@ -25,8 +25,11 @@ Scalar coverage is repaired and passes. Remaining limits are:
   Python scratch lengths include the Rust C boundary's staging reserve;
   its real uncertainty outputs use the Rust square roots of the variances.
   `TestFreshTransformBits` now compares the f64 factor bits without epsilon.
-  It passes here without an arithmetic change. This closes only this task's
-  D5.19 gap; the other limits of F2 remain open.
+  Its first strict run failed at point 11: Go `3ff4797a53aaf90e`, Rust
+  `3ff4797a53aaf90f`. The Go norm now uses scaled exact product pairs and
+  sums their low parts before their high parts. The strict check passes.
+  `TestSpectrumMagnitudeScaling` also checks subnormal and large norms.
+  This closes only this task's D5.19 gap; other limits of F2 remain open.
 - D6.8: a path-prefix scan is partial evidence only. There is no complete
   inventory of prohibited names with which to prove the universal claim.
 
