@@ -3,3 +3,4 @@ Add a focused regression before repairing the missing native library in the test
 Run focused checks through mw-test; leave the full gate to merge tests.
 The retained failure comes from Python binding verification; checking native staging and child-process imports before repair.
 Found the guide staging bug: a glob can select Cargo dependency metadata (.d) instead of the shared library. Added a platform-selection regression and started it before changing the helper.
+The new regression failed on the original helper (Windows staging chose a dylib). Replaced the glob with the exact platform library name; running repair and numerical suites.
