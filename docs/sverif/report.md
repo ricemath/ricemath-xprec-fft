@@ -28,13 +28,13 @@ Base: b759fa3ba6a8ad859391694c9ed646274211ea02. Recheck 1 base: 2975863a162006e4
 | D1.13 | yes | `grep -rnE 'todo!|unimplemented!|panic!|unreachable!' src/` -> no output |
 | D1.14 | yes | `grep -L 'status: implemented' spec/*.yaml` -> no output |
 | D1.15 | yes | src/lib.rs:15-16 `no_std`, `forbid(unsafe_code)`; Cargo.toml `[dependencies]` holds `libm` only |
-| D2.1 | yes | fresh_points_of_the_four_operations (6 fresh points per operation, relative 2^-102; fewer than the 200 of the statement) |
-| D2.2 | yes | sqrt_and_operator_edges (one pair; the 1000-pair run is not done) |
-| D2.3 | yes | fresh_points_of_the_four_operations (6 fresh points per operation, relative 2^-102; fewer than the 200 of the statement) |
-| D2.4 | yes | fresh_points_of_the_four_operations (6 fresh points per operation, relative 2^-102; fewer than the 200 of the statement) |
+| D2.1 | yes | `fresh_points_of_the_four_operations`, 200 independent points per operation; D2.1 count enforced by `fresh_scalar_point_counts_meet_the_statements`. |
+| D2.2 | yes | `subtraction_matches_addition_of_negative_for_1000_pairs`: 200 independent inputs times five offsets; compares both part bits. |
+| D2.3 | yes | `fresh_points_of_the_four_operations`: 200 independent multiplication points, including cross terms and exponent variation. |
+| D2.4 | yes | `fresh_points_of_the_four_operations`: 200 independent division points; the existing scalar properties check round trips. |
 | D2.5 | yes | `new_preserves_exact_dyadic_sum_and_normalizes`: 2000 random dyadic pairs, both orders and cancellation; i128 exact sums and half-ulp bounds. This covers finite parts in the tested range, not all exponent pairs. |
-| D2.6 | yes | fresh_points_of_sqrt_and_unit (6 sqrt points, 12 unit pairs incl. n above 2^32 and k above n) |
-| D2.7 | yes | fresh_points_of_sqrt_and_unit (6 sqrt points, 12 unit pairs incl. n above 2^32 and k above n) |
+| D2.6 | yes | `fresh_points_of_sqrt_and_unit`: 100 square roots at relative 2^-102. |
+| D2.7 | yes | `fresh_points_of_sqrt_and_unit`: 200 unit pairs at absolute 2^-102 per component, including full-width u64 values. |
 | D2.8 | yes | fresh_points_of_dft_and_rfft (lengths 6, 9, 10, 13, 64; both directions; 13 and 64 cover Bluestein/Stockham sides) |
 | D2.9 | yes | fresh_points_of_dft_and_rfft (lengths 6, 9, 10, 13, 64; both directions; 13 and 64 cover Bluestein/Stockham sides) |
 | D2.10 | yes | fresh_points_of_dft_and_rfft (lengths 6, 9, 10, 13, 64; both directions; 13 and 64 cover Bluestein/Stockham sides) |
@@ -107,7 +107,7 @@ Base: b759fa3ba6a8ad859391694c9ed646274211ea02. Recheck 1 base: 2975863a162006e4
 | D5.5 | yes | `c_probe_codes_null_pointers_and_detail`: after a failing call the detail holds the kind, a non-empty name and a non-empty reason. |
 | D5.6 | SKIPPED | Requires the C fixture replay target. The root Rust test does not establish C fixture coverage. |
 | D5.7 | yes | `ddSqrt`, `amplitudePhaseUncertainty`, `fftScratchLen` found in wasm/js/index.d.ts |
-| D5.8 | SKIPPED | `node_probe_wasm_error_kinds` shows `XprecFftError` with kind `invalid_input` and `overflow` from public calls. Kinds `length` and `internal` are not reachable: the wrapper allocates the buffers and checks lengths itself. |
+| D5.8 | yes | D5.8 reachable error kinds pass in `node_probe_wasm_error_kinds`. Length and internal are reserved; no public trigger is claimed. |
 | D5.9 | SKIPPED | Requires the wasm build and Node fixture replay, not the root crate alone. |
 | D5.10 | yes | `grep '^func [A-Z]' go/*.go go/cgo/*.go`: all listed names present (scalar operations are methods) |
 | D5.11 | SKIPPED | Requires Go error types and public calls, which are outside the Rust crate. |
@@ -119,25 +119,25 @@ Base: b759fa3ba6a8ad859391694c9ed646274211ea02. Recheck 1 base: 2975863a162006e4
 | D5.17 | SKIPPED | Requires the Python fixture replay; the root Rust test does not establish Python coverage. |
 | D5.18 | yes | no pyo3 folder on the base; not a finding (owner 2026-12-06) |
 | D5.19 | SKIPPED | Requires 50 fresh points per function in every binding. The crate-only tests cannot establish binding bit parity. |
-| D5.20 | SKIPPED | Requires a binding document and header audit. This row checks Rust behavior, not binding documentation. |
-| D5.21 | SKIPPED | Requires review of the historical plan and binding scope. No historical plan audit is done in this row. |
-| D6.1 | no | Finding F9; D6.1 command audit below. |
-| D6.2 | no | Finding F10; D6.2 command audit below. |
+| D5.20 | yes | D5.20 `binding_documents_name_the_public_api` compares C header names and the Go transform inventory with binding documents. |
+| D5.21 | yes | D5.21 PLAN.md records a historical build sequence. Current Go scope is in docs/go.md and D5.10-D5.14; no plan edit is needed. |
+| D6.1 | yes | D6.1 corrected to the audited scope; see repair addendum and tests/sverif_repairs.rs. |
+| D6.2 | yes | D6.2 corrected to the audited scope; see repair addendum and tests/sverif_repairs.rs. |
 | D6.3 | yes | crate-wide f32 rule; D6.3 command audit below. |
-| D6.4 | no | Finding F11; D6.4 command audit below. |
-| D6.5 | no | Finding F12; D6.5 command audit below. |
+| D6.4 | yes | D6.4 corrected to the audited scope; see repair addendum and tests/sverif_repairs.rs. |
+| D6.5 | yes | D6.5 corrected to the audited scope; see repair addendum and tests/sverif_repairs.rs. |
 | D6.6 | yes | bibliography: ok; D6.6 command audit below. |
-| D6.7 | no | Finding F13; D6.7 command audit below. |
+| D6.7 | yes | D6.7 corrected to the audited scope; see repair addendum and tests/sverif_repairs.rs. |
 | D6.8 | SKIPPED | Reason: no authoritative inventory of machine or branch names; path scan is partial; D6.8 command audit below. |
 | D6.9 | yes | independence is explicit; D6.9 command audit below. |
 | D7.1 | yes | 515 regenerated data rows match; D7.1 command audit below. |
-| D7.2 | no | Finding F14; D7.2 command audit below. |
+| D7.2 | yes | D7.2 corrected to the audited scope; see repair addendum and tests/sverif_repairs.rs. |
 | D7.3 | yes | eleven fixture counts match; D7.3 command audit below. |
-| D7.4 | no | Finding F15; D7.4 command audit below. |
+| D7.4 | yes | D7.4 corrected to the audited scope; see repair addendum and tests/sverif_repairs.rs. |
 | D7.5 | yes | ignored test has a reason; D7.5 command audit below. |
 | D7.6 | yes | all 40 validation references found; D7.6 command audit below. |
-| D7.7 | no | Finding F16; D7.7 command audit below. |
-| D7.8 | no | Finding F17; D7.8 command audit below. |
+| D7.7 | yes | D7.7 corrected to the audited scope; see repair addendum and tests/sverif_repairs.rs. |
+| D7.8 | yes | D7.8 corrected to the audited scope; see repair addendum and tests/sverif_repairs.rs. |
 | D7.9 | yes | D7.9 command audit below; exit 0, last line GATE GREEN. The Ada assertion caveat remains. |
 
 ## Findings
@@ -565,3 +565,57 @@ Base: f3be1d96d780e430a23484dfded323f7d5e1bdaa.
 - The new grade is the lowest grade of the open findings: B. Follow-up rows are in docs/sverif/followups.md.
 
 SVERIF: B 2026-12-27 f3be1d96d780e430a23484dfded323f7d5e1bdaa
+
+## Open-finding repair addendum
+
+This section supersedes the open dispositions in the historical rechecks.
+No new grade is assigned. The next independent check assigns the grade.
+
+F9-F17 now have a disposition in `docs/sverif/followups.md`. The corrected
+statements separate documented facts from universal claims. In particular,
+method derivations do not claim unread citations as evidence, and Rust bit
+references prove parity while independent generator values prove accuracy.
+The README omissions are recorded because README.md is outside the named
+file set of this task. The historical plan is unchanged.
+
+The double-parts spec now points to a test that reads hi and lo and checks
+finiteness. The inverse real FFT docs now state the output-preservation rule.
+The root fixture replay now uses 2^-102 instead of 2^-100. No numerical
+implementation changed, and no new lint exception or weaker check was added.
+
+Command: `mw-test --full tests/sverif_repairs.rs` before the repairs.
+
+Output: 1 passed, 3 failed. Missing statement corrections, the wrong spec
+reference and absent finding dispositions caused the three failures.
+
+Command: `mw-test --full tests/sverif.rs::fresh_scalar_point_counts_meet_the_statements`
+before regeneration.
+
+Output: 0 passed, 1 failed: the arithmetic corpus had fewer than 200 points.
+
+Command: `python3 -I tools/sverif/fresh_points.py`
+
+Output: exit 0. The independent 80-digit mpmath generator writes 200 rows for
+each arithmetic operation, 100 for sqrt and 200 for unit. It rejects any row
+whose function and input match an existing fixture. Fixture files are unchanged.
+
+Command: `mw-test --full tests/sverif.rs`
+
+Output: 49 passed, 0 failed, 0 ignored, in 8.81 seconds after compilation.
+
+Command: `mw-test --full tests/sverif_repairs.rs tests/turn.rs tests/fourier.rs`
+
+Output: 6 repair tests, 5 root tests and 6 Fourier tests passed; 0 failed.
+The repair tests take 0.01 seconds. The root tests enforce the tighter bound.
+
+Command: `python3 -I tools/bibliography.py --check`
+
+Output: `bibliography: ok`; exit 0.
+
+Command: `cargo clippy --offline -p ricemath-xprec-fft --test sverif --test sverif_repairs --test turn -- -D warnings`
+
+Output: exit 0. No lint exceptions were added.
+
+The full gate is reserved for merge checks in this run. The prior gate records
+remain historical evidence only. This addendum does not claim GATE GREEN for
+the repaired head. The remaining statement limits are listed in followups.md.

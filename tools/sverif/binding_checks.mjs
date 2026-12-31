@@ -24,8 +24,13 @@ test('Go fixture parity and reachable error contracts', () => {
 
 test('Python oracle replay, exception classes and Rust bit parity', () => {
   const output = run('python3', ['-c', `
-import sys, unittest
-sys.path[:0] = ['python', 'python/tests']
+import atexit, pathlib, shutil, sys, tempfile, unittest
+temporary = tempfile.TemporaryDirectory()
+atexit.register(temporary.cleanup)
+package = pathlib.Path(temporary.name) / 'pyrmathxprecfft'
+shutil.copytree('python/pyrmathxprecfft', package)
+shutil.copy('target/release/libricemath_xprec_fft_capi.so', package)
+sys.path[:0] = [temporary.name, 'python/tests']
 import test_package
 names = ['test_scalar_fixtures', 'test_fixtures_and_threads', 'test_errors_and_examples']
 suite = unittest.TestSuite(test_package.PackageTests(name) for name in names)
