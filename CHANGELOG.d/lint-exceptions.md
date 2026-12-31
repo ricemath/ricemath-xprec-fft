@@ -1,0 +1,2 @@
+- Remove the two lint exceptions in `examples/validation_report.rs` and delete its line from the lint baseline.
+- Stage the exact platform shared library for guide checks. Ignore Cargo dependency and static library files.
