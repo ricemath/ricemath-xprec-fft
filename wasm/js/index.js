@@ -19,6 +19,8 @@
  * @property {() => number} rm_err_reason_len
  */
 
+import { numberForms } from './number_forms.js';
+
 const KINDS = /** @type {const} */ ({ 1: 'invalid_input', 2: 'length', 3: 'overflow' });
 
 /** The error of every function: the kind, the name of the argument and the reason. */
@@ -291,7 +293,7 @@ function build(ex) {
    */
   const shape = (r, withStd) => (withStd ? r : r.value);
 
-  return {
+  const api = {
     ddNew: (/** @type {number} */ hi, /** @type {number} */ lo) => unary(20, [hi, lo]),
     ddFrom: (/** @type {number} */ v) => unary(21, [v, 0]),
     ddHi: (/** @type {ArrayLike<number>} */ v) => flat(v, 2, 'value')[0] ?? 0,
@@ -449,6 +451,9 @@ function build(ex) {
       return { amplitude: out[0] ?? Number.NaN, phase: out[1] ?? Number.NaN };
     },
   };
+  const fail = (/** @type {ErrorKind} */ kind, /** @type {string} */ name, /** @type {string} */ reason) =>
+    new XprecFftError(kind, name, reason);
+  return { ...api, ...numberForms(api, fail) };
 }
 
 /**

@@ -1,3 +1,6 @@
+import type { NumberForms } from './number_forms.js';
+export type { NumberForms, Ratio } from './number_forms.js';
+
 /** The kind of an error. */
 export type ErrorKind = 'invalid_input' | 'length' | 'overflow' | 'internal';
 
@@ -51,7 +54,7 @@ export interface PolarUncertainty {
 }
 
 /** The functions of one wasm instance. */
-export interface XprecFft {
+export interface XprecFft extends NumberForms {
   ddNew(hi: number, lo: number): number[];
   ddFrom(value: number): number[];
   ddHi(value: Numbers): number;
