@@ -50,6 +50,12 @@ Deconvolution gives a second example. The list `h = [3, 1, 0, 1]` smears the lis
 
 ![A double-double number is the sum of two f64 numbers: a large part hi and a very small part lo.](../images/double-double.svg)
 
+## Number types
+
+Each number function has four input forms. `name` takes `f64`. `name_f32` takes `f32` and rounds once. `name_u` takes measured numbers. `name_ratio` takes integers or exact ratios. The ratio result is exact only when the function has an exact formula; other ratio forms round to `f64`. A 64-bit integer that `f64` cannot hold gives an error. See [the full number-form list](../number-forms.tsv).
+
+For example, `czt(..., 0.5, ...)` uses `f64`; `czt_f32(..., 0.5_f32, ...)` uses `f32`; `czt_u(..., 0.5, ...)` accepts measured inputs; and `czt_ratio(..., (1_i64, 2_i64), ...)` accepts an exact ratio. With one input sample `1 + 0i` and one output, each gives `1 + 0i`.
+
 ## Words to know
 
 - **<abbr title="A way to write a number with a fixed count of significant digits and an exponent.">Floating-point</abbr> number:** see [floating-point arithmetic](https://en.wikipedia.org/wiki/Floating-point_arithmetic). An `f64` is the [double-precision format](https://en.wikipedia.org/wiki/Double-precision_floating-point_format), about 16 decimal digits.

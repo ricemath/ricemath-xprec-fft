@@ -1,0 +1,1173 @@
+{
+ "library": "pyrmathxprecfft",
+ "groups": [
+  {
+   "id": "numbers",
+   "title": "Numbers with about 32 digits and their arithmetic"
+  },
+  {
+   "id": "fourier",
+   "title": "Fourier transforms of samples"
+  },
+  {
+   "id": "products",
+   "title": "Convolution and chirp z-transform"
+  },
+  {
+   "id": "deconvolution",
+   "title": "Undoing a smearing filter"
+  },
+  {
+   "id": "workspace",
+   "title": "Size of the work space of a transform"
+  },
+  {
+   "id": "uncertainty",
+   "title": "Uncertainty of a complex value"
+  }
+ ],
+ "functions": [
+  {
+   "function": "add",
+   "summary": "Sum of two numbers with about 32 digits",
+   "other_names": [
+    "sum",
+    "plus",
+    "addition",
+    "SUM",
+    "IMSUM"
+   ],
+   "group": "numbers",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "a",
+     "unit": "unit of a",
+     "meaning": "first term"
+    },
+    {
+     "name": "b",
+     "unit": "unit of a",
+     "meaning": "second term, in the same unit"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "sum",
+     "unit": "unit of a",
+     "meaning": "a + b as the pair [hi, lo]"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "a": 1.0,
+     "b": 2.0
+    },
+    "result": [
+     3.0,
+     0.0
+    ]
+   },
+   "source": "definition"
+  },
+  {
+   "function": "amplitude_phase_uncertainty",
+   "summary": "Uncertainty of the size and the angle of a complex value from its variances",
+   "other_names": [
+    "error of amplitude",
+    "error of phase",
+    "polar uncertainty",
+    "error propagation",
+    "magnitude error"
+   ],
+   "group": "uncertainty",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "value",
+     "unit": "sample unit",
+     "meaning": "the complex value"
+    },
+    {
+     "name": "variance",
+     "unit": "sample unit squared",
+     "meaning": "[var_re, var_im, covariance] of the value"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "amplitude",
+     "unit": "sample unit",
+     "meaning": "standard uncertainty of the amplitude"
+    },
+    {
+     "name": "phase",
+     "unit": "radian",
+     "meaning": "standard uncertainty of the phase"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "value": [
+      3.0,
+      0.0,
+      4.0,
+      0.0
+     ],
+     "variance": [
+      0.01,
+      0.01,
+      0.0
+     ]
+    },
+    "result": [
+     0.1,
+     0.02
+    ]
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "convolve",
+   "summary": "Mix of two lists where each output is a sum of products, as a smearing filter makes",
+   "other_names": [
+    "convolution",
+    "CONVOLVE",
+    "smoothing",
+    "filter a signal",
+    "polynomial product",
+    "blur"
+   ],
+   "group": "products",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "a",
+     "unit": "sample unit of a",
+     "meaning": "first list of real samples"
+    },
+    {
+     "name": "b",
+     "unit": "sample unit of b",
+     "meaning": "second list of real samples"
+    },
+    {
+     "name": "std_dev",
+     "unit": "sample unit of a and of b",
+     "meaning": "optional standard uncertainties of a and of b"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "samples",
+     "unit": "unit of a times unit of b",
+     "meaning": "len(a)+len(b)-1 values [hi, lo]"
+    }
+   ],
+   "forms": [
+    "convolve_u"
+   ],
+   "example": {
+    "arguments": {
+     "a": [
+      1.0,
+      2.0
+     ],
+     "b": [
+      3.0,
+      4.0
+     ]
+    },
+    "result": [
+     [
+      3.0,
+      0.0
+     ],
+     [
+      10.0,
+      0.0
+     ],
+     [
+      8.0,
+      0.0
+     ]
+    ]
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "convolve_scratch_len",
+   "summary": "Work space for a convolution of two lists, in complex elements",
+   "other_names": [
+    "convolution buffer size",
+    "convolve workspace",
+    "scratch size for convolution"
+   ],
+   "group": "workspace",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "n",
+     "unit": "1",
+     "meaning": "length of the first list"
+    },
+    {
+     "name": "m",
+     "unit": "1",
+     "meaning": "length of the second list"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "length",
+     "unit": "complex elements",
+     "meaning": "size of the work space"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "n": 4,
+     "m": 4
+    },
+    "result": 70
+   },
+   "source": "definition"
+  },
+  {
+   "function": "czt",
+   "summary": "Spectrum at the frequencies you choose, not only on the usual grid",
+   "other_names": [
+    "chirp z-transform",
+    "CZT",
+    "zoom FFT",
+    "partial spectrum",
+    "spectrum at chosen frequencies",
+    "Bluestein"
+   ],
+   "group": "products",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "x",
+     "unit": "sample unit",
+     "meaning": "complex samples"
+    },
+    {
+     "name": "start",
+     "unit": "turns per sample",
+     "meaning": "first frequency"
+    },
+    {
+     "name": "step",
+     "unit": "turns per sample",
+     "meaning": "distance between two frequencies"
+    },
+    {
+     "name": "count",
+     "unit": "1",
+     "meaning": "number of frequencies"
+    },
+    {
+     "name": "std_dev",
+     "unit": "sample unit",
+     "meaning": "optional standard uncertainties of the samples"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "spectrum",
+     "unit": "sample unit",
+     "meaning": "count complex values [re_hi, re_lo, im_hi, im_lo]"
+    }
+   ],
+   "forms": [
+    "czt_u"
+   ],
+   "example": {
+    "arguments": {
+     "x": [
+      1.0,
+      2.0,
+      3.0,
+      4.0
+     ],
+     "start": 0.0,
+     "step": 0.25,
+     "count": 4
+    },
+    "result": [
+     [
+      10.0,
+      2.465190328815662e-31,
+      9.244463733058732e-33,
+      0.0
+     ],
+     [
+      -2.0,
+      -4.930380657631324e-32,
+      2.0,
+      4.930380657631324e-32
+     ],
+     [
+      -2.0,
+      -1.4482993181792014e-31,
+      4.622231866529366e-33,
+      0.0
+     ],
+     [
+      -2.0,
+      -3.724220480271167e-32,
+      -2.0,
+      -6.136540834991481e-32
+     ]
+    ]
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "czt_scratch_len",
+   "summary": "Work space for a chirp z-transform, in complex elements",
+   "other_names": [
+    "CZT buffer size",
+    "chirp workspace",
+    "scratch size for czt"
+   ],
+   "group": "workspace",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "n",
+     "unit": "1",
+     "meaning": "number of samples"
+    },
+    {
+     "name": "count",
+     "unit": "1",
+     "meaning": "number of frequencies"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "length",
+     "unit": "complex elements",
+     "meaning": "size of the work space"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "n": 4,
+     "count": 4
+    },
+    "result": 120
+   },
+   "source": "definition"
+  },
+  {
+   "function": "deconvolve",
+   "summary": "Original samples recovered from a smeared list and the known smearing filter",
+   "other_names": [
+    "deconvolution",
+    "undo a blur",
+    "inverse filter",
+    "unsmear",
+    "remove the instrument response"
+   ],
+   "group": "deconvolution",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "y",
+     "unit": "sample unit of y",
+     "meaning": "the smeared samples"
+    },
+    {
+     "name": "h",
+     "unit": "sample unit of h",
+     "meaning": "the filter, known exactly"
+    },
+    {
+     "name": "std_dev",
+     "unit": "sample unit of y",
+     "meaning": "optional standard uncertainties of y"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "samples",
+     "unit": "unit of y divided by unit of h",
+     "meaning": "the recovered samples [hi, lo]"
+    },
+    {
+     "name": "factor",
+     "unit": "1",
+     "meaning": "ratio of the largest to the smallest spectral value of h"
+    }
+   ],
+   "forms": [
+    "deconvolve_u"
+   ],
+   "example": {
+    "arguments": {
+     "y": [
+      4.0,
+      4.0,
+      1.0,
+      1.0
+     ],
+     "h": [
+      3.0,
+      1.0,
+      0.0,
+      1.0
+     ]
+    },
+    "result": [
+     [
+      [
+       1.0,
+       0.0
+      ],
+      [
+       1.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0
+      ]
+     ],
+     5.0
+    ]
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "deconvolve_scratch_len",
+   "summary": "Work space for a deconvolution of n samples, in complex elements",
+   "other_names": [
+    "deconvolution buffer size",
+    "unsmear workspace",
+    "scratch size for deconvolution"
+   ],
+   "group": "workspace",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "n",
+     "unit": "1",
+     "meaning": "number of samples"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "length",
+     "unit": "complex elements",
+     "meaning": "size of the work space"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "n": 4
+    },
+    "result": 40
+   },
+   "source": "definition"
+  },
+  {
+   "function": "div",
+   "summary": "Quotient of two numbers with about 32 digits",
+   "other_names": [
+    "divide",
+    "division",
+    "ratio",
+    "QUOTIENT",
+    "IMDIV"
+   ],
+   "group": "numbers",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "a",
+     "unit": "unit of a",
+     "meaning": "dividend"
+    },
+    {
+     "name": "b",
+     "unit": "unit of b",
+     "meaning": "divisor"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "quotient",
+     "unit": "unit of a divided by unit of b",
+     "meaning": "a / b as the pair [hi, lo]"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "a": 1.0,
+     "b": 3.0
+    },
+    "result": [
+     0.3333333333333333,
+     1.850371707708594e-17
+    ]
+   },
+   "source": "definition"
+  },
+  {
+   "function": "fft",
+   "summary": "Frequency amplitudes of a list of complex samples, or the way back",
+   "other_names": [
+    "DFT",
+    "FFT",
+    "fast Fourier transform",
+    "discrete Fourier transform",
+    "spectrum",
+    "IFFT",
+    "Fourier"
+   ],
+   "group": "fourier",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "x",
+     "unit": "sample unit",
+     "meaning": "complex samples, any length"
+    },
+    {
+     "name": "direction",
+     "unit": "1",
+     "meaning": "-1 forward, 1 inverse with division by n"
+    },
+    {
+     "name": "std_dev",
+     "unit": "sample unit",
+     "meaning": "optional standard uncertainties of the samples"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "spectrum",
+     "unit": "sample unit",
+     "meaning": "complex values [re_hi, re_lo, im_hi, im_lo]"
+    }
+   ],
+   "forms": [
+    "fft_u"
+   ],
+   "example": {
+    "arguments": {
+     "x": [
+      1.0,
+      2.0,
+      3.0,
+      4.0
+     ]
+    },
+    "result": [
+     [
+      10.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     [
+      -2.0,
+      0.0,
+      2.0,
+      0.0
+     ],
+     [
+      -2.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     [
+      -2.0,
+      0.0,
+      -2.0,
+      0.0
+     ]
+    ]
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "fft_scratch_len",
+   "summary": "Work space for a Fourier transform of n samples, in complex elements",
+   "other_names": [
+    "FFT buffer size",
+    "transform workspace",
+    "scratch size for fft"
+   ],
+   "group": "workspace",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "n",
+     "unit": "1",
+     "meaning": "number of samples"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "length",
+     "unit": "complex elements",
+     "meaning": "size of the work space"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "n": 4
+    },
+    "result": 24
+   },
+   "source": "definition"
+  },
+  {
+   "function": "from_float",
+   "summary": "Number with about 32 digits that equals an ordinary float",
+   "other_names": [
+    "convert a float",
+    "widen",
+    "promote to double-double",
+    "cast"
+   ],
+   "group": "numbers",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "value",
+     "unit": "any",
+     "meaning": "an ordinary float"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "number",
+     "unit": "unit of value",
+     "meaning": "the pair [hi, lo] with lo = 0"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "value": 0.1
+    },
+    "result": [
+     0.1,
+     0.0
+    ]
+   },
+   "source": "definition"
+  },
+  {
+   "function": "hi",
+   "summary": "Large part of a number with about 32 digits",
+   "other_names": [
+    "high part",
+    "leading part",
+    "round to float",
+    "head"
+   ],
+   "group": "numbers",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "value",
+     "unit": "any",
+     "meaning": "a number with about 32 digits"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "high",
+     "unit": "unit of value",
+     "meaning": "the ordinary float nearest to the value"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "value": [
+      1.0,
+      1e-20
+     ]
+    },
+    "result": 1.0
+   },
+   "source": "definition"
+  },
+  {
+   "function": "irfft",
+   "summary": "Real samples rebuilt from the half spectrum of a real signal",
+   "other_names": [
+    "inverse real FFT",
+    "IRFFT",
+    "inverse transform",
+    "back to time",
+    "inverse Fourier"
+   ],
+   "group": "fourier",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "x",
+     "unit": "sample unit",
+     "meaning": "the n//2+1 bins of a real spectrum"
+    },
+    {
+     "name": "n",
+     "unit": "1",
+     "meaning": "number of real samples to return"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "samples",
+     "unit": "sample unit",
+     "meaning": "n real values [hi, lo], with the factor 1/n"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "x": [
+      10.0,
+      [
+       -2.0,
+       0.0,
+       2.0,
+       0.0
+      ],
+      -2.0
+     ],
+     "n": 4
+    },
+    "result": [
+     [
+      1.0,
+      0.0
+     ],
+     [
+      2.0,
+      0.0
+     ],
+     [
+      3.0,
+      0.0
+     ],
+     [
+      4.0,
+      0.0
+     ]
+    ]
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "is_finite",
+   "summary": "Yes or no: is a number with about 32 digits a real number, not infinity or NaN",
+   "other_names": [
+    "ISNUMBER",
+    "check for infinity",
+    "isfinite",
+    "valid number test",
+    "not NaN"
+   ],
+   "group": "numbers",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "value",
+     "unit": "any",
+     "meaning": "a number with about 32 digits"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "finite",
+     "unit": "1",
+     "meaning": "true when the number is finite"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "value": 1.0
+    },
+    "result": true
+   },
+   "source": "definition"
+  },
+  {
+   "function": "lo",
+   "summary": "Small correction part of a number with about 32 digits",
+   "other_names": [
+    "low part",
+    "trailing part",
+    "rounding remainder",
+    "tail"
+   ],
+   "group": "numbers",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "value",
+     "unit": "any",
+     "meaning": "a number with about 32 digits"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "low",
+     "unit": "unit of value",
+     "meaning": "what the large part leaves out"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "value": [
+      1.0,
+      1e-20
+     ]
+    },
+    "result": 1e-20
+   },
+   "source": "definition"
+  },
+  {
+   "function": "mul",
+   "summary": "Product of two numbers with about 32 digits",
+   "other_names": [
+    "multiply",
+    "multiplication",
+    "times",
+    "PRODUCT",
+    "IMPRODUCT"
+   ],
+   "group": "numbers",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "a",
+     "unit": "unit of a",
+     "meaning": "first factor"
+    },
+    {
+     "name": "b",
+     "unit": "unit of b",
+     "meaning": "second factor"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "product",
+     "unit": "unit of a times unit of b",
+     "meaning": "a * b as the pair [hi, lo]"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "a": 1.5,
+     "b": 2.0
+    },
+    "result": [
+     3.0,
+     0.0
+    ]
+   },
+   "source": "definition"
+  },
+  {
+   "function": "neg",
+   "summary": "Number with about 32 digits that has the opposite sign",
+   "other_names": [
+    "negate",
+    "negative",
+    "change sign",
+    "opposite",
+    "unary minus"
+   ],
+   "group": "numbers",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "value",
+     "unit": "any",
+     "meaning": "a number with about 32 digits"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "negated",
+     "unit": "unit of value",
+     "meaning": "-value as the pair [hi, lo]"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "value": 2.5
+    },
+    "result": [
+     -2.5,
+     -0.0
+    ]
+   },
+   "source": "definition"
+  },
+  {
+   "function": "new",
+   "summary": "Number with about 32 digits built from its large part and its small part",
+   "other_names": [
+    "construct",
+    "double-double from two floats",
+    "make from hi and lo",
+    "pair of floats"
+   ],
+   "group": "numbers",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "hi",
+     "unit": "any",
+     "meaning": "the large part"
+    },
+    {
+     "name": "lo",
+     "unit": "unit of hi",
+     "meaning": "the small part"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "number",
+     "unit": "unit of hi",
+     "meaning": "hi + lo in normal form [hi, lo]"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "hi": 1.0,
+     "lo": 1e-20
+    },
+    "result": [
+     1.0,
+     1e-20
+    ]
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "rfft",
+   "summary": "Frequency amplitudes of a list of real samples, half spectrum only",
+   "other_names": [
+    "real FFT",
+    "RFFT",
+    "real DFT",
+    "spectrum of a real signal",
+    "Fourier of real data"
+   ],
+   "group": "fourier",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "x",
+     "unit": "sample unit",
+     "meaning": "real samples"
+    },
+    {
+     "name": "std_dev",
+     "unit": "sample unit",
+     "meaning": "optional standard uncertainties of the samples"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "spectrum",
+     "unit": "sample unit",
+     "meaning": "n//2+1 complex values [re_hi, re_lo, im_hi, im_lo]"
+    }
+   ],
+   "forms": [
+    "rfft_u"
+   ],
+   "example": {
+    "arguments": {
+     "x": [
+      1.0,
+      2.0,
+      3.0,
+      4.0
+     ]
+    },
+    "result": [
+     [
+      10.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     [
+      -2.0,
+      0.0,
+      2.0,
+      0.0
+     ],
+     [
+      -2.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    ]
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "sqrt",
+   "summary": "Square root of a number with about 32 digits",
+   "other_names": [
+    "root",
+    "square root",
+    "SQRT",
+    "IMSQRT"
+   ],
+   "group": "numbers",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "value",
+     "unit": "any unit u",
+     "meaning": "a number not below zero"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "root",
+     "unit": "square root of u",
+     "meaning": "the pair [hi, lo]"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "value": 2.0
+    },
+    "result": [
+     1.4142135623730951,
+     -9.667293313452912e-17
+    ]
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "sub",
+   "summary": "Difference of two numbers with about 32 digits",
+   "other_names": [
+    "subtract",
+    "subtraction",
+    "minus",
+    "difference",
+    "IMSUB"
+   ],
+   "group": "numbers",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "a",
+     "unit": "unit of a",
+     "meaning": "number to subtract from"
+    },
+    {
+     "name": "b",
+     "unit": "unit of a",
+     "meaning": "number to subtract, in the same unit"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "difference",
+     "unit": "unit of a",
+     "meaning": "a - b as the pair [hi, lo]"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "a": 1.0,
+     "b": 2.0
+    },
+    "result": [
+     -1.0,
+     0.0
+    ]
+   },
+   "source": "definition"
+  },
+  {
+   "function": "unit",
+   "summary": "Cosine and sine of an angle of k out of n full turns, a root of unity",
+   "other_names": [
+    "root of unity",
+    "twiddle factor",
+    "point on the unit circle",
+    "cos and sin of 2 pi k/n",
+    "phase factor"
+   ],
+   "group": "numbers",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "k",
+     "unit": "1",
+     "meaning": "number of steps"
+    },
+    {
+     "name": "n",
+     "unit": "1",
+     "meaning": "steps in a full turn"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "point",
+     "unit": "1",
+     "meaning": "cos and sin of 2*pi*k/n as [re_hi, re_lo, im_hi, im_lo]"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "k": 1,
+     "n": 8
+    },
+    "result": [
+     0.7071067811865476,
+     -4.833646656726456e-17,
+     0.7071067811865476,
+     -4.833646656726456e-17
+    ]
+   },
+   "source": "derivation"
+  }
+ ]
+}

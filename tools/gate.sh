@@ -87,7 +87,7 @@ step "Python package: offline build, fixtures, threads and wheel"
 cargo build --offline --locked $J --release -p ricemath-xprec-fft-capi
 PY_LIBRARY=$(python3 -c 'import sys; print(("" if sys.platform == "win32" else "lib") + "ricemath_xprec_fft_capi" + (".dll" if sys.platform == "win32" else ".dylib" if sys.platform == "darwin" else ".so"))')
 mkdir -p target/python-package/pyrmathxprecfft/_lib
-cp python/pyrmathxprecfft/*.py python/pyrmathxprecfft/py.typed target/python-package/pyrmathxprecfft/
+cp python/pyrmathxprecfft/*.py python/pyrmathxprecfft/py.typed python/pyrmathxprecfft/assistant.json target/python-package/pyrmathxprecfft/
 cp "target/release/$PY_LIBRARY" target/python-package/pyrmathxprecfft/_lib/
 cp LICENSE-MIT LICENSE-APACHE NOTICE python/
 cp LICENSE-MIT LICENSE-APACHE NOTICE target/python-package/pyrmathxprecfft/
