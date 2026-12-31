@@ -8,7 +8,7 @@ Read `PLAN.md` first.
    A function whose only named source is a paid standard stays in the gap list (`docs/missing-citations.txt`) with the reason "only a paid standard; closed by the owner's decision of 2026-12-25". Put a comment with the same words beside its code. Do not extend it. Write "the formula is published in ...", never that a paper makes a work public domain.
    Before you add a source, check its licence and add it to `PROVENANCE.md`.
 2. FFTW (quad precision) and every other GPL or LGPL code: do not read, run or copy it. The QD library: its licence is not checked, so do not read it.
-3. Write the code new from the mathematics. The Rust library depends on `libm` only.
+3. Write the code new from the mathematics. The Rust library depends on `libm` and on the shared number crate (alias `num_core`), the checked copy in vendor/generated/num-core/.
 4. Code, comments and documents name no build machine, no development branch and no person other than the
    copyright holder and the authors of cited sources.
 

@@ -22,6 +22,10 @@ std = []
 # are bit-identical on every platform). No dev-dependency.
 [dependencies]
 libm = "=0.2.16"
+num_core = { package = "ricemath-core", version = "0.1.3" }
+
+[patch.crates-io]
+ricemath-core = { path = "vendor/generated/num-core" }
 
 [lints]
 workspace = true

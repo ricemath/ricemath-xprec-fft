@@ -282,7 +282,7 @@ func rustFunctions(t *testing.T) []string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	skip := map[string]bool{"Error": true, "ComplexDouble": true, "ComplexVariance": true, "Direction": true, "DoubleDouble": true}
+	skip := map[string]bool{"Error": true, "ComplexDouble": true, "ComplexVariance": true, "Direction": true, "DoubleDouble": true, "ExactNumber": true, "Fraction": true}
 	var names []string
 	for _, line := range strings.Split(string(text), "\n") {
 		rest, ok := strings.CutPrefix(strings.TrimSpace(line), "pub use ")

@@ -2,6 +2,8 @@
 //!
 //! The crate has no `f32` form and computes in [`DoubleDouble`].
 //!
+//! The `_f32` forms take `f32`. The `_ratio` forms take integers and exact ratios ([`ExactNumber`]).
+//!
 //! For a system without the standard library, use this dependency line in `Cargo.toml`:
 //!
 //! ```toml
@@ -28,6 +30,7 @@
 mod double;
 mod error;
 mod fourier;
+mod number;
 mod products;
 mod turn;
 mod unfold;
@@ -35,6 +38,7 @@ mod unfold;
 pub use double::DoubleDouble;
 pub use error::Error;
 pub use fourier::{ComplexVariance, Direction, fft, fft_scratch_len, fft_u, irfft, rfft, rfft_u};
+pub use number::{ExactNumber, Fraction};
 pub use products::{convolve, convolve_scratch_len, convolve_u, czt, czt_scratch_len, czt_u};
 pub use turn::{ComplexDouble, unit};
 pub use unfold::{deconvolve, deconvolve_scratch_len, deconvolve_u};
