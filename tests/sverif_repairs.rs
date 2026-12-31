@@ -149,7 +149,10 @@ fn guide_python_package_stages_the_platform_shared_library() {
     }
     // Given mixed Cargo outputs, when guides stage Python, then only the platform library is used.
     let result = std::process::Command::new("python3")
-        .args(["-I", "-c", r#"
+        .args([
+            "-I",
+            "-c",
+            r#"
 import pathlib, runpy, tempfile
 from unittest.mock import patch
 
@@ -176,7 +179,8 @@ with tempfile.TemporaryDirectory() as folder:
         staged = list((package / '_lib').iterdir())
         assert [path.name for path in staged] == [library], staged
         assert staged[0].read_bytes() == b'platform shared library'
-"#])
+"#,
+        ])
         .output()
         .unwrap();
     assert!(
