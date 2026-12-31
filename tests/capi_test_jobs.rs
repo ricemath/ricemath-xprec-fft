@@ -105,13 +105,24 @@ fn every_job_builds_the_c_library_before_running_its_tests() {
         let body = job_section(WORKFLOW, name);
         let build = body
             .find("cargo build --release --locked -j 2 -p \"$C_LIBRARY_PACKAGE\"")
-            .or_else(|| body.find("cross build --release --locked --target \"$TARGET\" -p \"$C_LIBRARY_PACKAGE\""))
+            .or_else(|| {
+                body.find(
+                    "cross build --release --locked --target \"$TARGET\" -p \"$C_LIBRARY_PACKAGE\"",
+                )
+            })
             .unwrap_or_else(|| panic!("{name} does not build the C library"));
         let test = body
             .find("cargo test --release --locked -j 2 -p \"$C_LIBRARY_PACKAGE\"")
-            .or_else(|| body.find("cross test --release --locked --target \"$TARGET\" -p \"$C_LIBRARY_PACKAGE\""))
+            .or_else(|| {
+                body.find(
+                    "cross test --release --locked --target \"$TARGET\" -p \"$C_LIBRARY_PACKAGE\"",
+                )
+            })
             .unwrap_or_else(|| panic!("{name} does not test the C library"));
-        assert!(build < test, "{name} tests the C library before building it");
+        assert!(
+            build < test,
+            "{name} tests the C library before building it"
+        );
     }
 }
 

@@ -21,11 +21,10 @@ fn shared_library() -> Option<PathBuf> {
             PathBuf::from,
         );
     let name = "libricemath_xprec_fft_capi.so";
-    let mut roots = Vec::new();
+    let mut roots = vec![target_dir.clone()];
     if let Some(target) = option_env!("TARGET") {
         roots.push(target_dir.join(target));
     }
-    roots.push(target_dir);
     for root in roots {
         for profile in ["release", "debug"] {
             let path = root.join(profile).join(name);
