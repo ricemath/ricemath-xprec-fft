@@ -39,17 +39,18 @@ OUT
 
 | Name | Unit | Range | Outside the range |
 |---|---|---|---|
-| `DoubleDouble::from(f64)` | any | finite `f64` | the result is not finite; `is_finite` says so |
-| `sqrt` | any | not negative | an error |
+| `from(x)` | any | an `f64` | none: the low part is 0 |
+| `new(hi, lo)` | any | `hi` and `lo` are `f64` values | read the doc comment of `new` |
+| `sqrt` | any | not negative | `Error::InvalidInput` |
 
 ## Errors
 
-- `sqrt` of a negative number gives an error. Check the sign first.
+- `sqrt` of a negative number gives `Error::InvalidInput`. Check the sign first.
 - A result that does not fit is not finite. Test it with `is_finite`.
 
 ## Pitfalls
 
-- Write `DoubleDouble::from(1e-20)`, not a longer literal. A literal is an `f64` and has 17 digits at most. Use `DoubleDouble::new(hi, lo)` for more.
+- A literal in Rust code is an `f64`. It has 17 digits at most. Use `DoubleDouble::new(hi, lo)` for more.
 - `hi()` is an `f64`. It drops the low part. Use `lo()` to read it.
 - There is no `f32` form.
 - In Python a value is `[hi, lo]`.
