@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Gate of the PHP package: declarations, build, replay, errors, loader, coverage, page and example.
 set -euo pipefail
-command -v php >/dev/null 2>&1 || { echo "SKIPPED: PHP: php is not installed, nothing was tested"; exit 0; }
+command -v php >/dev/null 2>&1 || { echo "MISSING TOOL: php" >&2; exit 1; }
 cd "$(dirname "$(readlink -f "$0")")/.."
 php -r 'exit(PHP_VERSION_ID >= 80200 ? 0 : 1);' || { echo "ERROR: PHP: PHP 8.2 or later is needed, found $(php -r 'echo PHP_VERSION;')"; exit 1; }
-php -r 'exit(extension_loaded("ffi") ? 0 : 1);' || { echo "ERROR: PHP: the extension ffi is not loaded"; exit 1; }
+php -r 'exit(extension_loaded("ffi") ? 0 : 1);' || { echo "MISSING TOOL: php:ffi" >&2; exit 1; }
 OUT=target/php
 rm -rf "$OUT"
 mkdir -p "$OUT/example"

@@ -49,4 +49,5 @@ case $out in *"lint: wasm has findings"*) ;; *) echo "FAIL: language not named: 
 rm "$T/red" "$T/bin/node"
 if run >"$T/missing.txt" 2>&1; then echo "FAIL: a missing tool exits 0"; exit 1; fi
 grep -q 'lint: wasm has findings' "$T/missing.txt" || { echo "FAIL: missing tool not reported"; exit 1; }
+grep -q 'MISSING TOOL: node' "$T/missing.txt" || { echo "FAIL: missing tool not named"; exit 1; }
 echo "lint script test: passed"

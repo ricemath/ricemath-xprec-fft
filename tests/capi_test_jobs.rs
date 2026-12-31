@@ -100,6 +100,33 @@ fn capi_test_files() -> Result<Vec<String>, Box<dyn Error>> {
 }
 
 #[test]
+fn every_job_builds_the_c_library_before_running_its_tests() {
+    for name in JOBS {
+        let body = job_section(WORKFLOW, name);
+        let build = body
+            .find("cargo build --release --locked -j 2 -p \"$C_LIBRARY_PACKAGE\"")
+            .or_else(|| {
+                body.find(
+                    "cross build --release --locked --target \"$TARGET\" -p \"$C_LIBRARY_PACKAGE\"",
+                )
+            })
+            .unwrap_or_else(|| panic!("{name} does not build the C library"));
+        let test = body
+            .find("cargo test --release --locked -j 2 -p \"$C_LIBRARY_PACKAGE\"")
+            .or_else(|| {
+                body.find(
+                    "cross test --release --locked --target \"$TARGET\" -p \"$C_LIBRARY_PACKAGE\"",
+                )
+            })
+            .unwrap_or_else(|| panic!("{name} does not test the C library"));
+        assert!(
+            build < test,
+            "{name} tests the C library before building it"
+        );
+    }
+}
+
+#[test]
 fn every_capi_test_file_runs_in_each_job_or_is_excepted() -> TestResult {
     let files = capi_test_files()?;
     assert!(!files.is_empty(), "no test files in capi/tests");

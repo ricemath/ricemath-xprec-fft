@@ -163,7 +163,11 @@ Lengths in this table exclude the `rm_xprecfft_` prefix.
 | `irfft` | Complex half spectrum `x` | Real `out`; `x_len = out_len / 2 + 1`. |
 | `convolve` | Real `a`, `b` | Real `out`, length `a_len + b_len - 1`. |
 | `czt` | Complex `x`, `start`, `step` in cycles per sample | Complex `out`, with the requested output count. |
+| `czt_f32` | As `czt`, with `float` start and step | Same double-double buffers and output count as `czt`. |
+| `czt_ratio` | As `czt`, with `rm_ratio` start and step | Nonintegral ratios round once to `double`; zero denominators and integers that do not fit are invalid. |
+| `czt_i64` | As `czt`, with `int64_t` start and step | Integers must fit in `double` without loss; sample buffers keep their double-double layout. |
 | `deconvolve` | Real `y`, exact real kernel `h`, same length | Real `out`, same length; `factor` gives the largest over the smallest spectral magnitude of `h`. |
+| `deconvolve_f32` | As `deconvolve`, with a required `float *` factor | Same double-double sample buffers; factor rounds once to `float`. Overflow leaves results unchanged. |
 | `fft_u`, `rfft_u`, `czt_u` | As the value function, plus `std_dev` | Same value bits; complex variances and covariance in `variance`. |
 | `convolve_u` | As `convolve`, plus `std_dev_a`, `std_dev_b` | Same value bits; real output variances in `variance`. |
 | `deconvolve_u` | As `deconvolve`, plus `std_dev` for `y` | Same value and factor bits; real output variances in `variance`. |
