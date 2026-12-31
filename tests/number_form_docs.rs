@@ -114,3 +114,52 @@ fn comment_parser_keeps_each_functions_own_docs() {
     assert!(docs.get("beta").is_some_and(|text| !text.contains("beta_f32")));
     assert_eq!(docs.get("beta_f32").map(String::as_str), Some(""));
 }
+
+#[test]
+fn scope_documents_name_available_forms_and_exclusions() -> TestResult {
+    // Given the scope text, when checked against exports, then forms and exclusions agree.
+    let root = repository_root()?;
+    let Some(exports) = repository_text(&root.join("src/lib.rs"))? else {
+        return Ok(());
+    };
+    for file in ["README.md", "PLAN.md"] {
+        if let Some(text) = repository_text(&root.join(file))? {
+            let limits = text.split("## Limits").nth(1).unwrap().split("\n## ").next().unwrap();
+            assert!(!limits.contains("No f32 form."));
+            for form in ["czt_f32", "deconvolve_f32", "czt_ratio"] {
+                assert!(exports.contains(form), "missing export {form}");
+                assert!(limits.contains(form), "{file} must name {form}");
+            }
+            for excluded in ["No arbitrary precision", "no quad-double", "constants of `ricemath-expmath` are not used"] {
+                assert!(limits.contains(excluded), "{file} must keep {excluded}");
+            }
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn crate_dependencies_and_source_limits_match_the_statement() -> TestResult {
+    // Given the manifest and src/, when checked, then both dependencies and source limits hold.
+    let root = repository_root()?;
+    let Some(manifest) = repository_text(&root.join("Cargo.toml"))? else {
+        return Ok(());
+    };
+    let dependencies = manifest.split("[dependencies]").nth(1).unwrap().split('[').next().unwrap();
+    let names: Vec<_> = dependencies.lines().filter_map(|line| line.split_once('=').map(|(name, _)| name.trim())).collect();
+    assert_eq!(names, ["libm", "num_core"]);
+    assert!(dependencies.contains("package = \"ricemath-core\""));
+    if let Some(text) = repository_text(&root.join("src/lib.rs"))? {
+        assert!(text.contains("#![no_std]"));
+        assert!(text.contains("#![forbid(unsafe_code)]"));
+    }
+    for path in source_files(&root.join("src"))? {
+        if let Some(text) = repository_text(&path)? {
+            let production = text.split("#[cfg(test)]").next().unwrap();
+            for forbidden in ["Vec<", "vec!", "Box<", "alloc::", "unsafe {"] {
+                assert!(!production.contains(forbidden), "{} contains {forbidden}", path.display());
+            }
+        }
+    }
+    Ok(())
+}
