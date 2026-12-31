@@ -6,3 +6,4 @@ Found late skips for Rust targets, Perl modules, Excel tools and four package ga
 Added the aggregate dependency probe and replaced tool skips; mw-test file-only invocation failed because it passed a pytest option to cargo, so switched to its command form.
 The mw-test wrapper adds --collect-only to Cargo and cannot run Rust tests here. Running the same focused Cargo targets directly; added strict repository-mode checks to package-optional tests.
 Focused Cargo tests now pass, including aggregate missing dependencies and all four package gates. Clippy and Ruff pass. Extending the probe edge cases and checking the existing lint-script regression next.
+All eight new probe tests pass. The existing lint-script test exposed Python-dependent command wrappers in its restricted PATH; added the required interpreter and rerun the test. The lint standard and its self-test pass.

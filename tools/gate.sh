@@ -9,12 +9,15 @@ export RICEMATH_JS_TOOLS="$JS_TOOLS"
 export PATH="$JS_TOOLS/node_modules/.bin:$HOME/.local/rlang/bin:$HOME/.local/bin:$HOME/.cargo/bin:$PATH:$HOME/perl5/bin:$HOME/.local/go/bin:$HOME/go/bin:$HOME/.local/opt/gnatcheck/gate-bin"
 export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
 export RICEMATH_REPO_TESTS=1
-cd "${0%/*}/.."
+case "$0" in
+  */*) cd "${0%/*}/.." ;;
+  *) cd .. ;;
+esac
 
 # Each argument is a command or a dependency with its runtime as a prefix.
 # Report all absent tools in one pass. No build runs before this returns.
 require_tools() {
-  local tool available installed d
+  local tool available installed d compiler
   local missing=0
   for tool in "$@"; do
     available=0
@@ -35,6 +38,11 @@ require_tools() {
       node:*)
         if command -v node >/dev/null 2>&1 && node --input-type=module -e 'import {createRequire} from "node:module"; import {resolve} from "node:path"; createRequire(resolve(process.env.RICEMATH_JS_TOOLS, "package.json")).resolve(process.argv[1]);' "${tool#node:}/package.json" >/dev/null 2>&1; then available=1; fi ;;
       php:*) if command -v php >/dev/null 2>&1 && php -r "exit(extension_loaded('${tool#php:}') ? 0 : 1);" >/dev/null 2>&1; then available=1; fi ;;
+      kotlin:stdlib)
+        if command -v kotlinc >/dev/null 2>&1; then
+          compiler=$(readlink -f "$(command -v kotlinc)")
+          if [ -f "${compiler%/*}/../lib/kotlin-stdlib.jar" ]; then available=1; fi
+        fi ;;
       AUnit)
         for d in ${GPR_PROJECT_PATH:-} /usr/share/gpr /usr/local/share/gpr "$HOME/.local/share/gpr"; do
           if [ -f "$d/aunit.gpr" ]; then available=1; fi
@@ -63,7 +71,7 @@ require_tools bash sh python3 cargo rustc rustup gcc g++ cc ld as ar clang-tidy 
   rust:wasm32-unknown-unknown rust:thumbv7em-none-eabihf rust:x86_64-pc-windows-gnu \
   component:rustfmt component:clippy python:yaml perl:FFI::Platypus=2.00 perl:Test2::V0 \
   r:testthat r:codetools node:typescript-eslint node:typescript node:eslint node:prettier \
-  node:@types/node php:ffi AUnit || exit 1
+  node:@types/node php:ffi kotlin:stdlib AUnit || exit 1
 
 # A review names the base commit of the change: the steps of the languages that the change does not
 # touch are left out first. When a step of this shorter gate fails, the whole gate decides.
@@ -349,8 +357,8 @@ step "Excel: tsc --strict --noEmit"
 if have tsc; then
   require_tools node:@types/node || exit 1
   tsc --noEmit --strict --erasableSyntaxOnly --allowImportingTsExtensions --verbatimModuleSyntax \
-      --noUncheckedIndexedAccess --target ES2022 --module ESNext --moduleResolution Bundler \
-      --skipLibCheck --lib ES2022,DOM --types node --typeRoots "$JS_TOOLS/node_modules/@types" \
+    --noUncheckedIndexedAccess --target ES2022 --module ESNext --moduleResolution Bundler \
+    --skipLibCheck --lib ES2022,DOM --types node --typeRoots "$JS_TOOLS/node_modules/@types" \
     excel/tests/*.test.ts
 fi
 
