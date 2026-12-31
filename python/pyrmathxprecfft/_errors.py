@@ -13,4 +13,3 @@ class XprecFftError(ValueError):
 
 class XprecFftOverflowError(XprecFftError, OverflowError):
     """An integer or length that does not fit the C interface."""
-

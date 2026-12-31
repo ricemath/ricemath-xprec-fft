@@ -2,6 +2,7 @@
 
 import csv
 import importlib
+import inspect
 import math
 import struct
 import subprocess
@@ -39,6 +40,10 @@ class NumberFormsTests(unittest.TestCase):
         with (ROOT / "docs/number-forms.tsv").open() as stream:
             rows = list(csv.DictReader(stream, delimiter="\t"))
         for row in rows:
+            function = getattr(api, row["function"])
+            assert callable(function)
+            if row["uncertain"] != "-":
+                assert "std_dev" in inspect.signature(function).parameters
             for form in ("f32", "ratio", "integer"):
                 if row[form] != "-":
                     key = f"{row['function']}:{form}"

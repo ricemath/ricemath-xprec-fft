@@ -20,7 +20,10 @@ test('Python number forms and existing fixture bits', { timeout: 55000 }, () => 
   if (!source) throw new Error('Build the C library offline before this focused test.');
   cpSync(source, join(packagePath, '_lib', library));
   const env = { ...process.env, PYTHONPATH: stage };
-  for (const file of ['test_number_forms.py', 'test_package.py']) {
+  for (const file of [
+    'test_number_forms.py', 'test_package.py', 'test_assistant.py',
+    'test_wheel_contract.py', 'test_installed_wheel.py',
+  ]) {
     execFileSync('python3', [
       '-m', 'unittest', 'discover', '-s', 'python/tests', '-p', file, '-v',
     ], { cwd: root, env, encoding: 'utf8', timeout: 50000, stdio: 'inherit' });
