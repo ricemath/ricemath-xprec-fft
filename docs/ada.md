@@ -22,7 +22,7 @@ Use Alire:
 alr with ricemath_xprec_fft
 ```
 
-The crate is not published yet. Use it from a clone. In your own crate, add a pin:
+If the registry does not have this version, build it from the source. Use it from a clone. In your own crate, add a pin:
 
 ```sh
 alr with ricemath_xprec_fft --use=../ricemath-xprec-fft/ada
@@ -916,7 +916,7 @@ The error bounds are those of the Rust code: 2^-102 for the four operations and 
 
 ## Release notes
 
-The Ada crate is not published. Parts 1 to 5 are done: the numbers, the transforms, the products and unfolding, and this document with its example.
+Parts 1 to 5 are done: the numbers, the transforms, the products and unfolding, and this document with its example.
 
 ## Help
 

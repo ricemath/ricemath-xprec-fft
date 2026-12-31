@@ -12,8 +12,7 @@ Start the JVM with `--enable-native-access=ALL-UNNAMED`.
 
 ## Install
 
-This package is not on a package index. Build it from the source folder with `javac` and `kotlinc`.
-Run these steps in a checkout of this repository.
+Build it from the source folder with `javac` and `kotlinc`. Run these steps in a checkout of this repository.
 
 1. Build the C library: `cargo build --release -p ricemath-xprec-fft-capi`
 2. Compile the Java classes: `javac --release 22 -d build/java $(find java/src/main/java -name '*.java')`

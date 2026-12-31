@@ -35,7 +35,7 @@ ricemath-xprec-fft = { version = "0.1.0", default-features = false }
 
 The `std` feature is an empty marker; this crate uses `no_std` with or without it.
 
-There is no release yet: the package is not published. Use the source of this repository until a release is out.
+If the registry does not have this version, build it from the source: run `cargo build --release -p ricemath-xprec-fft` in this repository.
 
 ## Quick start
 
@@ -101,7 +101,7 @@ A pure Go port of every function is in `go/` (package `xprecfft`, standard libra
 A native Ada 2022 port of every function is in `ada/` (crate `ricemath_xprec_fft`); see [docs/ada.md](docs/ada.md).
 
 - The MATLAB and Octave functions (`ricemath.xprecfft`, one MEX gateway over the C library) are in `matlab/`; see [docs/matlab.md](docs/matlab.md).
-- The Perl module `Math::RiceMath::XprecFft` (FFI::Platypus over the C library, not on CPAN) is in `perl/`; see [docs/perl.md](docs/perl.md).
+- The Perl module `Math::RiceMath::XprecFft` (FFI::Platypus over the C library) is in `perl/`; see [docs/perl.md](docs/perl.md).
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.

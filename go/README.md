@@ -6,7 +6,7 @@ The Go package `xprecfft` gives every function of the library. It uses the Go st
 
 ## Install
 
-This package is not published. Copy the `go/` folder of the repository into your module, or use a `replace` line that points to it.
+If the registry does not have this version, build it from the source. Copy the `go/` folder of the repository into your module, or use a `replace` line that points to it.
 
 ## Quick start
 

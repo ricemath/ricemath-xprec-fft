@@ -6,7 +6,7 @@ The Excel add-in gives the Fourier functions of this library as Excel custom fun
 
 ## Install
 
-The add-in is not signed. Nothing is published: there is no AppSource entry and no npm package. A native add-in over the C library is not available yet.
+The add-in is not signed. A native add-in over the C library is not available. Build it from the source with the steps below.
 
 Do these steps by hand on your computer.
 
@@ -144,7 +144,7 @@ See [language coverage](language-coverage.md) for the functions that this langua
 
 ## Release notes
 
-Version 0.1.0 adds the Excel custom functions over the WebAssembly wrapper. Nothing is published.
+Version 0.1.0 adds the Excel custom functions over the WebAssembly wrapper.
 
 ## Technical notes
 
