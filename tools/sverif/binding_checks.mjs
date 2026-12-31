@@ -17,7 +17,7 @@ function run(program, args, options = {}) {
 
 test('Go fixture parity and reachable error contracts', () => {
   const output = run('go', ['test', '-count=1', '-run',
-    'Test(Errors|Replay.*|FftReplay.*|CgoAndPureGoAgreeOnEveryFixtureRow|FreshTransformBits|ScratchLengthsAgreeOnErrors|InvalidTransformInputGivesTheSameErrorTypeAndName|InvalidProductInputGivesTheSameErrorTypeAndName)$',
+    'Test(SpectrumMagnitudeScaling|Errors|Replay.*|FftReplay.*|CgoAndPureGoAgreeOnEveryFixtureRow|FreshTransformBits|ScratchLengthsAgreeOnErrors|InvalidTransformInputGivesTheSameErrorTypeAndName|InvalidProductInputGivesTheSameErrorTypeAndName)$',
     '.', './cgo'], { cwd: 'go', env: { ...process.env, CGO_ENABLED: '1' } });
   assert.match(output, /ok\s+ricemath.com\/xprec-fft/);
 });
