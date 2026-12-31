@@ -82,7 +82,7 @@ fn gate_preflight_runs_before_any_step_with_an_empty_path() {
         .unwrap();
     assert_eq!(out.status.code(), Some(1));
     let error = String::from_utf8_lossy(&out.stderr);
-    for tool in ["cargo", "python3", "node", "go", "kotlinc", "swift"] {
+    for tool in ["cargo", "python3", "node", "go", "kotlinc", "swift", "maturin", "readelf"] {
         assert!(
             error.contains(&format!("MISSING TOOL: {tool}\n")),
             "{error}"
@@ -190,4 +190,16 @@ fn gate_requires_maturin_command_without_its_python_module() {
     let out = run_probe(&text, "PATH=", "maturin");
     assert_eq!(out.status.code(), Some(1));
     assert_eq!(out.stderr, b"MISSING TOOL: maturin\n");
+}
+
+#[test]
+fn python_wheel_check_has_an_offline_frontend_without_a_build_module() {
+    let Some(text) = gate_text() else { return };
+    assert!(text.contains("python:pip"));
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let script = fs::read_to_string(root.join("python/tests/test_wheel_contract.py")).unwrap();
+    let frontend = script.split("def test_build_frontend_uses_staged_library").nth(1).unwrap();
+    assert!(!frontend.contains("find_spec(\"build\")"));
+    assert!(frontend.contains("\"--no-build-isolation\""));
+    assert!(frontend.contains("\"--no-index\""));
 }

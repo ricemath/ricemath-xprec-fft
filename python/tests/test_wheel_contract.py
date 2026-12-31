@@ -118,8 +118,6 @@ class WheelContractTests(unittest.TestCase):
 
     def test_build_frontend_uses_staged_library(self) -> None:
         """Given the build tool, when it builds offline, then it packs the staged file."""
-        if importlib.util.find_spec("build") is None:
-            self.skipTest("the optional Python build frontend is not installed")
         with tempfile.TemporaryDirectory() as folder:
             source = Path(folder) / "python"
             shutil.copytree(ROOT / "python", source, ignore=shutil.ignore_patterns("__pycache__"))
@@ -128,7 +126,18 @@ class WheelContractTests(unittest.TestCase):
             content = b"staged platform library"
             (staged / LIBRARY).write_bytes(content)
             result = subprocess.run(
-                ["/python", "-m", "build", "--wheel", "--no-isolation"],
+                [
+                    "/python",
+                    "-m",
+                    "pip",
+                    "wheel",
+                    "--no-build-isolation",
+                    "--no-deps",
+                    "--no-index",
+                    "--wheel-dir",
+                    "dist",
+                    ".",
+                ],
                 executable=sys.executable,
                 cwd=source,
                 env=os.environ | {"PATH": "", "PIP_NO_INDEX": "1"},

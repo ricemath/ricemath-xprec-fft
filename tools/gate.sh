@@ -62,14 +62,14 @@ require_tools() {
 }
 
 require_tools bash sh python3 cargo rustc rustup gcc g++ cc ld as ar clang-tidy cppcheck \
-  node tsc eslint prettier ruff mypy R Rscript java javac jar javadoc dotnet gfortran fpm cobc \
+  node tsc eslint prettier ruff mypy maturin R Rscript java javac jar javadoc dotnet gfortran fpm cobc \
   x86_64-w64-mingw32-gcc wine perl prove perlcritic perltidy podchecker \
   mkoctfile octave mh_style mh_lint mh_metric go gofmt gofumpt goimports staticcheck golangci-lint \
-  gnat gprbuild gnatformat gnatcheck gnatprove kotlinc php swift pkg-config nm \
+  gnat gprbuild gnatformat gnatcheck gnatprove kotlinc php swift pkg-config nm readelf \
   git find sort grep sed head tail dirname readlink mkdir cp cmp ln chmod cat env mktemp \
   rm cut touch tee diff uname \
   rust:wasm32-unknown-unknown rust:thumbv7em-none-eabihf rust:x86_64-pc-windows-gnu \
-  component:rustfmt component:clippy python:yaml perl:FFI::Platypus=2.00 perl:Test2::V0 \
+  component:rustfmt component:clippy python:yaml python:pip perl:FFI::Platypus=2.00 perl:Test2::V0 \
   r:testthat r:codetools node:typescript-eslint node:typescript node:eslint node:prettier \
   node:@types/node php:ffi kotlin:stdlib AUnit || exit 1
 
