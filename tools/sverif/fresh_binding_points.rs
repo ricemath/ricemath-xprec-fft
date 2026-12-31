@@ -76,7 +76,15 @@ fn lengths(out: &mut impl std::io::Write, i: u32) -> Res<()> {
         ("czt_scratch_len", format!("[{n},{m}]"), czt_scratch_len(n, m)?),
         ("deconvolve_scratch_len", format!("[{n}]"), deconvolve_scratch_len(n)?),
     ] {
-        same(out, name, &args, &[f64::from(u32::try_from(result)?)])?;
+        // The C boundary reserves two complex slots per output to stage values and variances.
+        // wasm calls the Rust slice API without this C staging reserve.
+        let count = match name {
+            "convolve_scratch_len" => n + m - 1,
+            "czt_scratch_len" => m,
+            _ => n,
+        };
+        emit(out, name, &args, &[f64::from(u32::try_from(result)?)],
+            &[f64::from(u32::try_from(result + 2 * count)?)])?;
     }
     Ok(())
 }
