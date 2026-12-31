@@ -22,7 +22,10 @@ fn main() {
 
 <!-- output:rust -->
 ```text
-OUT
+out[0]: re = 4.0 im = -0.0
+out[1]: re = 0.0 im = -0.0
+out[2]: re = -0.0 im = 0.0
+out[3]: re = -0.0 im = -0.0
 ```
 
 The same call in Python:
@@ -36,7 +39,10 @@ for k, v in enumerate(fft.czt([1 + 0j] * 4, 0.0, 0.25, 4)):
 
 <!-- output:python -->
 ```text
-OUT
+out[0]: re = 4.0 im = -0.0
+out[1]: re = 0.0 im = -0.0
+out[2]: re = -0.0 im = 0.0
+out[3]: re = -0.0 im = -0.0
 ```
 
 ## Inputs

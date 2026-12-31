@@ -23,7 +23,11 @@ fn main() {
 
 <!-- output:rust -->
 ```text
-OUT
+x[0] = 1.0
+x[1] = 1.0
+x[2] = 0.0
+x[3] = 0.0
+factor at least 1: true
 ```
 
 The same call in Python:
@@ -39,7 +43,11 @@ print("factor at least 1:", factor >= 1.0)
 
 <!-- output:python -->
 ```text
-OUT
+x[0] = 1.0
+x[1] = 1.0
+x[2] = 0.0
+x[3] = 0.0
+factor at least 1: True
 ```
 
 ## Inputs

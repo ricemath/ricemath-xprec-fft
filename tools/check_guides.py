@@ -5,6 +5,7 @@ that starts with the marker `<!-- output:rust -->` or `<!-- output:python -->`.
 The page with an uncertainty has its own checker (tools/check_guide.py).
 """
 
+import json
 import pathlib
 import re
 import shutil
@@ -70,11 +71,22 @@ def python_env(tmp: pathlib.Path) -> dict[str, str]:
     return {"PYTHONPATH": str(tmp / "pkg"), "PATH": "/usr/bin:/bin"}
 
 
-def check(found: list[pathlib.Path], expect_fail: bool = False) -> None:
+def check(found: list[pathlib.Path], write: bool = False) -> None:
     """Run every block of every page."""
-    run(["cargo", "build", "--offline", "--locked", "--lib"])
-    deps = ROOT / "target/debug/deps"
-    rlib = ROOT / f"target/debug/lib{CRATE}.rlib"
+    built = run(["cargo", "build", "--offline", "--locked", "--lib", "--message-format=json"])
+    libs: list[str] = []
+    rlib = ""
+    for line in built.splitlines():
+        note = json.loads(line)
+        if note.get("reason") != "compiler-artifact":
+            continue
+        for file in note["filenames"]:
+            if file.endswith(".rlib"):
+                libs.append(str(pathlib.Path(file).parent))
+                if note["target"]["name"] == CRATE:
+                    rlib = file
+    if not rlib:
+        sys.exit("guides: the library has no rlib")
     with tempfile.TemporaryDirectory() as name:
         tmp = pathlib.Path(name)
         env = python_env(tmp)
@@ -85,13 +97,19 @@ def check(found: list[pathlib.Path], expect_fail: bool = False) -> None:
             src.write_text(code)
             exe = tmp / page.stem
             run(["rustc", "--edition", "2024", "-o", str(exe), "--extern", f"{CRATE}={rlib}",
-                 "-L", f"dependency={deps}", str(src)])
+                 *[x for d in sorted(set(libs)) for x in ("-L", f"dependency={d}")], str(src)])
             got = run([str(exe)])
-            if got != want:
+            if write and got != want:
+                text = text.replace("<!-- output:rust -->\n```text\n" + want, "<!-- output:rust -->\n```text\n" + got, 1)
+                page.write_text(text)
+            elif got != want:
                 sys.exit(f"guides: the Rust output of {page.name} differs:\n{got}")
             code, want = parts(text, "python", page.name)
-            got = run([sys.executable, "-I", "-c", code], env)
-            if got != want:
+            got = run([sys.executable, "-c", code], env)
+            if write and got != want:
+                text = text.replace("<!-- output:python -->\n```text\n" + want, "<!-- output:python -->\n```text\n" + got, 1)
+                page.write_text(text)
+            elif got != want:
                 sys.exit(f"guides: the Python output of {page.name} differs:\n{got}")
 
 
@@ -117,7 +135,7 @@ if __name__ == "__main__":
         sys.exit(0)
     task_pages = pages()
     check_index(task_pages)
-    check(task_pages)
+    check(task_pages, "--write" in sys.argv)
     if "--self-test" in sys.argv:
         self_test(task_pages)
     print("guides: examples match their pages")

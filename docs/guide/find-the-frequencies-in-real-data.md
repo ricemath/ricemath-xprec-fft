@@ -21,7 +21,9 @@ fn main() {
 
 <!-- output:rust -->
 ```text
-OUT
+bin 0: re = 0 im = 0
+bin 1: re = 2 im = 0
+bin 2: re = 0 im = 0
 ```
 
 The same call in Python:
@@ -35,7 +37,9 @@ for k, v in enumerate(fft.rfft([1.0, 0.0, -1.0, 0.0])):
 
 <!-- output:python -->
 ```text
-OUT
+bin 0: re = 0.0 im = 0.0
+bin 1: re = 2.0 im = 0.0
+bin 2: re = 0.0 im = 0.0
 ```
 
 ## Inputs

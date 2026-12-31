@@ -20,7 +20,10 @@ fn main() {
 
 <!-- output:rust -->
 ```text
-OUT
+out[0] = 3
+out[1] = 10
+out[2] = 13
+out[3] = 10
 ```
 
 The same call in Python:
@@ -34,7 +37,10 @@ for k, v in enumerate(fft.convolve([1.0, 2.0], [3.0, 4.0, 5.0])):
 
 <!-- output:python -->
 ```text
-OUT
+out[0] = 3.0
+out[1] = 10.0
+out[2] = 13.0
+out[3] = 10.0
 ```
 
 ## Inputs

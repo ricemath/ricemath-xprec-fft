@@ -17,7 +17,8 @@ fn main() {
 
 <!-- output:rust -->
 ```text
-OUT
+1e-20
+0e0
 ```
 
 The same call in Python:
@@ -32,7 +33,8 @@ print(fft.hi(fft.sub(x, 1.0)))
 
 <!-- output:python -->
 ```text
-OUT
+[1.0, 1e-20]
+1e-20
 ```
 
 ## Inputs
