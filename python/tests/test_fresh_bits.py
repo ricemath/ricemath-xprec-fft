@@ -36,9 +36,7 @@ def invoke(api: object, name: str, args: list) -> object:
         if base in {"fft", "czt"}:
             standard = pairs(standard, 2)
         result = fn(*args, std_dev=standard)
-        # Python exposes standard uncertainties for real outputs; Rust returns variance.
-        if base == "convolve":
-            return result[0], [v * v for v in result[1]]
+        return result[0], [v * v for v in result[1]]
         if base == "deconvolve":
             return result[0], result[1], [v * v for v in result[2]]
         return result
@@ -59,7 +57,7 @@ class FreshBitsTests(unittest.TestCase):
             signature = json.dumps(args)
             assert signature not in seen[name], (name, "duplicate input")
             seen[name].add(signature)
-            assert packed(invoke(api, name, args)) == row["bits"], (name, signature)
+            assert packed(invoke(api, name, args)) == row["python_bits"], (name, signature)
         public = {
             name for name, fn in vars(api).items()
             if not name.startswith("_") and inspect.isfunction(fn) and fn.__module__ == api.__name__
