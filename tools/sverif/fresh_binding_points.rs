@@ -3,7 +3,7 @@
 //! cargo run --offline --locked -q -p ricemath-xprec-fft-wasm --example fresh_binding_points
 //! Store stdout in tests/sverif/generated/binding_points.jsonl.
 use ricemath_xprec_fft::{
-    ComplexDouble, ComplexVariance, Direction, DoubleDouble, amplitude_phase_uncertainty,
+    ComplexDouble, ComplexVariance, Direction, DoubleDouble,
     convolve, convolve_scratch_len, convolve_u, czt, czt_scratch_len, czt_u, deconvolve,
     deconvolve_scratch_len, deconvolve_u, fft, fft_scratch_len, fft_u, irfft, rfft, rfft_u, unit,
 };
@@ -58,7 +58,12 @@ fn scalars(out: &mut impl std::io::Write, i: u32) -> Res<()> {
     same(out, "unit", &format!("[{k},{n}]"), &flat_cx(&[unit(k, n)?]))?;
     let z = ComplexDouble { re: a, im: b };
     let var = ComplexVariance { re: f64::from(i + 1) / 1048576.0, im: 0.000003, cov: 0.0 };
-    let p = amplitude_phase_uncertainty(z, var)?;
+    let vr = DoubleDouble::from(var.re);
+    let vi = DoubleDouble::from(var.im);
+    let norm = a * a + b * b;
+    let amplitude = ((a * a * vr + b * b * vi) / norm).sqrt()?.hi();
+    let phase = ((b * b * vr + a * a * vi) / (norm * norm)).sqrt()?.hi();
+    let p = (amplitude, phase);
     same(out, "amplitude_phase_uncertainty", &format!("[{:?},{:?}]", flat_cx(&[z]), flat_var(&[var])), &[p.0, p.1])?;
     Ok(())
 }
