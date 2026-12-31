@@ -1,0 +1,1 @@
+- Remove the obsolete JavaScript number-form coverage exceptions. Document integer inputs through `cztRatio`.

@@ -48,10 +48,7 @@ The list is empty today.
 | wasm | sub | the name is `ddSub` |
 | wasm | div | the name is `ddDiv` |
 | wasm | neg | the name is `ddNeg` |
-| wasm | czt_f32 | the forms of this language come with its own task. |
-| wasm | czt_ratio | the forms of this language come with its own task. |
-| wasm | czt_i64 | the forms of this language come with its own task. |
-| wasm | deconvolve_f32 | the forms of this language come with its own task. |
+| wasm | czt_i64 | `cztRatio` accepts `bigint` integer arguments. There is no separate integer function. |
 | python | czt_f32 | the forms of this language come with its own task. |
 | python | czt_ratio | the forms of this language come with its own task. |
 | python | czt_i64 | the forms of this language come with its own task. |
