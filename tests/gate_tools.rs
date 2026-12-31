@@ -175,3 +175,19 @@ fn language_lint_reports_missing_tools_before_linting() {
     assert_eq!(out.status.code(), Some(1));
     assert_eq!(out.stderr, b"MISSING TOOL: node\nMISSING TOOL: tsc\n");
 }
+
+#[test]
+fn gate_requires_maturin_command_without_its_python_module() {
+    let Some(text) = gate_text() else { return };
+    let list = text.split("\nrequire_tools bash ").nth(1).unwrap();
+    let list = list.split("|| exit 1").next().unwrap();
+    assert!(list.split_whitespace().any(|tool| tool == "maturin"));
+    assert!(!list.contains("python:maturin"));
+    assert!(!list.contains("python:build"));
+    let out = run_probe(&text, "PATH=; maturin() { :; }", "maturin");
+    assert!(out.status.success());
+    assert!(out.stderr.is_empty());
+    let out = run_probe(&text, "PATH=", "maturin");
+    assert_eq!(out.status.code(), Some(1));
+    assert_eq!(out.stderr, b"MISSING TOOL: maturin\n");
+}
