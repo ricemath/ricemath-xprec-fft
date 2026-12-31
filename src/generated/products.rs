@@ -37,4 +37,12 @@ pub fn czt_ratio(
 mod tests {
     use super::*;
 
+    #[test]
+    fn czt_forms() {
+        let single = czt_f32(&[crate::ComplexDouble { re: crate::DoubleDouble::ONE, im: crate::DoubleDouble::ZERO }; 2], number::rounded(0.125), number::rounded(0.25), &mut [crate::ComplexDouble { re: crate::DoubleDouble::ZERO, im: crate::DoubleDouble::ZERO }; 2], &mut [crate::ComplexDouble { re: crate::DoubleDouble::ZERO, im: crate::DoubleDouble::ZERO }; 64]);
+        assert_eq!(single, super::super::czt(&[crate::ComplexDouble { re: crate::DoubleDouble::ONE, im: crate::DoubleDouble::ZERO }; 2], f64::from(number::rounded(0.125)), f64::from(number::rounded(0.25)), &mut [crate::ComplexDouble { re: crate::DoubleDouble::ZERO, im: crate::DoubleDouble::ZERO }; 2], &mut [crate::ComplexDouble { re: crate::DoubleDouble::ZERO, im: crate::DoubleDouble::ZERO }; 64]));
+        assert_eq!(czt_ratio(&[crate::ComplexDouble { re: crate::DoubleDouble::ONE, im: crate::DoubleDouble::ZERO }; 2], (1, 8), (1, 4), &mut [crate::ComplexDouble { re: crate::DoubleDouble::ZERO, im: crate::DoubleDouble::ZERO }; 2], &mut [crate::ComplexDouble { re: crate::DoubleDouble::ZERO, im: crate::DoubleDouble::ZERO }; 64]), super::super::czt(&[crate::ComplexDouble { re: crate::DoubleDouble::ONE, im: crate::DoubleDouble::ZERO }; 2], 0.125, 0.25, &mut [crate::ComplexDouble { re: crate::DoubleDouble::ZERO, im: crate::DoubleDouble::ZERO }; 2], &mut [crate::ComplexDouble { re: crate::DoubleDouble::ZERO, im: crate::DoubleDouble::ZERO }; 64]));
+        let big = czt_ratio(&[crate::ComplexDouble { re: crate::DoubleDouble::ONE, im: crate::DoubleDouble::ZERO }; 2], 9_007_199_254_740_993_i64, (1, 4), &mut [crate::ComplexDouble { re: crate::DoubleDouble::ZERO, im: crate::DoubleDouble::ZERO }; 2], &mut [crate::ComplexDouble { re: crate::DoubleDouble::ZERO, im: crate::DoubleDouble::ZERO }; 64]);
+        assert_eq!(big.err(), Some(number::refused("start")));
+    }
 }

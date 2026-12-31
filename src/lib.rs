@@ -1,6 +1,6 @@
 //! Fourier transform, convolution, chirp z-transform and deconvolution with about 32 decimal digits, in pairs of f64 numbers, for work where f64 loses all digits. With uncertainties. `no_std`, no allocation, bit-identical on every platform through libm.
 //!
-//! The crate has no `f32` form and computes in [`DoubleDouble`].
+//! Sample buffers use [`DoubleDouble`]. Number forms convert scalar parameters or results.
 //!
 //! The `_f32` forms take `f32`. The `_ratio` forms take integers and exact ratios ([`ExactNumber`]).
 //!
@@ -39,6 +39,6 @@ pub use double::DoubleDouble;
 pub use error::Error;
 pub use fourier::{ComplexVariance, Direction, fft, fft_scratch_len, fft_u, irfft, rfft, rfft_u};
 pub use number::{ExactNumber, Fraction};
-pub use products::{convolve, convolve_scratch_len, convolve_u, czt, czt_scratch_len, czt_u};
+pub use products::{convolve, convolve_scratch_len, convolve_u, czt, czt_f32, czt_ratio, czt_scratch_len, czt_u};
 pub use turn::{ComplexDouble, unit};
-pub use unfold::{deconvolve, deconvolve_scratch_len, deconvolve_u};
+pub use unfold::{deconvolve, deconvolve_f32, deconvolve_scratch_len, deconvolve_u};

@@ -1,5 +1,5 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
-fft_scratch_len	-	-	-	-	-			no real number
-fft	-	-	yes	-	-			no real number
-rfft	-	-	yes	-	-			no real number
-irfft	-	-	-	-	-			no real number
+fft_scratch_len	-	-	-	-	-			f64, f32, uncertain, ratio, integer: buffer length uses counts only
+fft	-	-	yes	-	-			f64, f32, ratio, integer: generator does not convert ComplexDouble sample buffers
+rfft	-	-	yes	-	-			f64, f32, ratio, integer: generator does not convert DoubleDouble sample buffers
+irfft	-	-	-	-	-			f64, f32, ratio, integer: generator does not convert complex and double-double buffers; uncertain: to do
