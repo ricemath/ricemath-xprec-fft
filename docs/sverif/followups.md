@@ -1,64 +1,78 @@
-# Verification repairs
+# Open verification follow-ups
 
-Earlier report sections record historical checks. The repair addendum gives the
-current scope. No new grade is assigned here.
+Independent recheck: 2026-12-31.
+Base: ad097e5f49c4408f0fd242b79f5df992f4458ed8.
+Grade: B. Only the three sections below require further work or retain limits.
+The report holds the command outputs. A passing regression does not close a
+coverage gap or a documentation omission.
+
+### F2 (grade B)
+
+Scalar coverage is repaired and passes. Remaining limits are:
+
+- D1.11: no upstream port exists. There is no upstream inventory to compare.
+- D2.8, D2.10 and D2.20: independent fresh FFT lengths are only 6, 9, 10,
+  13 and 64. Add the requested independent oracle lengths before marking
+  these statements yes. Round trips do not replace oracle comparisons.
+- D5.8 and D5.16: reachable errors pass. Reserved error codes have no
+  natural public trigger; do not invent one or claim full public coverage.
+- D5.19: the Go/C suite checks five transforms on 50 fresh inputs each.
+  Python and wasm replays do not establish 50 fresh points per function.
+  The Go test allows an epsilon difference in the f64 condition factor.
+  Its historical point-11 difference is not proof of exact factor parity.
+- D6.8: a path-prefix scan is partial evidence only. There is no complete
+  inventory of prohibited names with which to prove the universal claim.
+
+Evidence: `mw-test --full tests/sverif.rs` and the focused binding checks
+pass. In-memory regeneration matches all 1125 fresh data rows. Neither
+result closes the limits above. D7.9 is reserved for merge tests; it is not
+claimed as a fresh gate pass or assigned a separate numerical grade.
+
+The source gaps remain visible: DoubleDouble::new, fft, fft_u, czt, czt_u
+and unit. `python3 -I tools/bibliography.py --check` passes, but that checks
+the register only. No unread source or prohibited source closes a gap.
+No outside source was needed to determine the current dispositions.
+
+### F13 (grade B)
+
+The README Functions section omits these exports:
+`Error`, `ComplexVariance`, `ExactNumber`, `Fraction`, `czt_f32`,
+`czt_ratio`, `ComplexDouble`, `unit`, and `deconvolve_f32`.
+
+Evidence: the D6.7 export-comparison script produces this list against the
+current source. D6.7 now records four historical omissions, but a record of
+an omission does not repair it. README.md is outside this recheck's named
+edit set. A separate documentation task must reconcile that inventory.
+
+### F18 (grade B)
+
+The report and public documentation disagree on number forms and dependencies.
+`src/lib.rs` describes f32 forms and exports `czt_f32` and `deconvolve_f32`.
+Function docs and PLAN.md still say no f32 form. Cargo.toml depends on
+both `libm` and `num_core`, while D1.15 says libm only.
+
+Evidence: read `src/lib.rs`, the public function doc blocks and Cargo.toml.
+D1.10, D1.12, D1.15 and D6.3 are marked no in the report. Reconcile the
+statements and documentation through an authorized task. Do not alter the
+fixed plan in this recheck. The implementation is unchanged.
+
+## Repair regression dispositions
+
+These rows retain the audit trail required by the existing
+`every_open_finding_has_a_disposition_and_evidence` regression. Closed rows
+below are not new follow-up tasks. The current report table assigns status
+and grade. The word repaired alone is not proof.
 
 | Finding | Disposition and proof |
 |---|---|
-| F2 | repaired for scalar coverage: `fresh_scalar_point_counts_meet_the_statements` requires 200 points per operation and unit, and 100 for sqrt. `subtraction_matches_addition_of_negative_for_1000_pairs` checks 1000 pairs. Binding dispositions and remaining limits are below. |
-| F9 | repaired: D6.1 distinguishes item documentation from method-level units, ranges and citations. `verification_statements_distinguish_oracle_and_parity_checks` protects the audit corrections. Missing-doc lint alone proves no semantic claim. |
-| F10 | repaired: D6.2 permits shared accessor examples. `double_parts_example_reads_both_parts_and_finiteness` checks both parts and finite and nonfinite values. |
-| F11 | repaired: `src/fourier.rs` now states the irfft output-preservation rule. `irfft_rejected_inputs_preserve_output` checks validation and overflow. |
-| F12 | repaired: D6.5 separates derived complete methods from unread see-also citations. `python3 -I tools/bibliography.py --check` checks the method register; no source is claimed read. |
-| F13 | repaired disposition: D6.7 lists the four omitted names. README.md is outside this task's named file set, so its omissions cannot be repaired here. `src/lib.rs` and the function register remain the API inventory. |
-| F14 | repaired: D7.2 describes paired values, integer deconvolution samples and scalar metadata separately. `verification_statements_distinguish_oracle_and_parity_checks` checks the corrected statement. |
-| F15 | repaired: `tests/turn.rs` now uses the spec bound 2^-102 for sqrt and unit fixture replay. D7.4 distinguishes replay bounds from accumulated property error. `sqrt_replays_the_fixtures` and `unit_replays_the_fixtures` prove the stricter bounds. |
-| F16 | repaired: `spec/double_parts.yaml` now references `double_parts_example_reads_both_parts_and_finiteness`. `spec_references_the_double_parts_property` prevents the old incorrect reference. |
-| F17 | repaired: D7.8 distinguishes independent oracle accuracy from Rust bit parity. `verification_statements_distinguish_oracle_and_parity_checks` prevents the universal ban on parity references. |
-| R1 | repaired: the retained gate failure came from guide package staging. `guide_python_package_stages_the_platform_shared_library` checks Linux, macOS and Windows names among mixed Cargo outputs. `mw-test --full tools/sverif/guide_checks.mjs` runs the real guide examples and rejects wrong output. |
-
-The guide helper now selects the exact shared-library filename for the current
-platform. Its former glob could select Cargo dependency metadata or another
-platform's library. The staged package then lacked its required native library.
-The new regression failed before the repair and passes after it. The full
-guide check also passes. This is focused evidence, not a full-gate result.
-
-## Remaining statement limits
-
-- D1.11: no upstream port exists. An upstream function comparison cannot be
-  closed in this repository. Original implementations and oracle checks apply.
-- D2.8-D2.10 and D2.20: independent fresh FFT lengths remain 6, 9, 10, 13 and
-  64. Property tests cover many more lengths. This is not independent oracle
-  coverage of every requested length; no universal accuracy claim is made.
-- D5.6 and D5.14: the C bridge reuses the Rust fixture suites in
-  `capi/tests/parity.rs`, `parity_products.rs` and `parity_unfold.rs`.
-  Pure Go and cgo also replay generator values. Focused results are in the report.
-- D5.8: `node_probe_wasm_error_kinds` checks reachable invalid-input and
-  overflow calls. Length and internal are reserved error kinds; normal wrappers
-  allocate valid buffer lengths. No public trigger is invented for reserved codes.
-- D5.9: `wasm/js/test/replay.mjs` checks generator values and Rust bits.
-- D5.11: `TestErrors` checks all Go error wrappers. Public scratch and input
-  tests reach invalid input, length and overflow. Write is a reserved variant.
-- D5.13 and D5.19: fixture parity and uncertainty probes exist, but `TestFreshTransformBits` checks 50 new points each for fft, rfft,
-  convolve, czt and deconvolve in pure Go and through C into Rust. Value bits
-  agree. At point 11 the f64 condition factor differs by one ulp because Go
-  uses math.Hypot and Rust uses libm::hypot. The test records this difference
-  and bounds factor differences by one relative f64 epsilon. Thus universal
-  bit parity, including factors, is false and cannot be closed as written.
-  Python and wasm replays check existing fixtures, not 50 fresh points per
-  function. A universal cross-language claim is not made.
-- D5.16 and D5.17: Python `test_errors_and_examples`, `test_scalar_fixtures`
-  and `test_fixtures_and_threads` check exceptions and oracle replays. Reserved
-  internal errors have no natural public trigger.
-- D5.20: binding inventories are audited by `binding_documents_name_the_public_api`.
-- D5.21: PLAN.md is a historical sequence, not a current binding inventory.
-  It cannot be edited in this task. D5.10-D5.17 describe the present bindings.
-- D6.8: no authoritative inventory of prohibited host or branch names exists
-  here. A path-prefix scan cannot prove the universal statement. No prohibited
-  name is added by the repairs.
-- Optional tooling: cargo-public-api and the Python build frontend are not
-  prerequisites for these focused checks. Coverage and the full gate run in
-  merge checks. No grade is inferred from a skipped tool.
-
-No numerical regression is ignored. The existing ignored timing benchmark
-keeps its timing-only purpose; it is not evidence for a repaired finding.
+| F2 | partly repaired; still open at B for the limits above. `fresh_scalar_point_counts_meet_the_statements` passes; 1125 fresh data rows regenerate exactly. |
+| F9 | repaired by the D6.1 statement correction. The missing-doc build `cargo doc --offline --locked --no-deps -p ricemath-xprec-fft` passes with missing docs denied; method pages were read. |
+| F10 | repaired under D6.2's shared-example rule. `double_parts_example_reads_both_parts_and_finiteness` passes for both parts and finite/nonfinite values. |
+| F11 | repaired: irfft states its output rule and `irfft_rejected_inputs_preserve_output` passes. |
+| F12 | repaired as a statement/register mismatch. The sqrt derivation was read and `python3 -I tools/bibliography.py --check` passes. Unread sources remain unread. |
+| F13 | not repaired; open at B. The `src/lib.rs` export comparison still finds README omissions. Recording them is not a fix. |
+| F14 | repaired by the D7.2 format correction; `tools/oracle/gen_fixtures.py` regenerates all 515 rows in memory without a write. |
+| F15 | repaired: `sqrt_replays_the_fixtures` and `unit_replays_the_fixtures` pass at 2^-102. |
+| F16 | repaired: `spec_references_the_double_parts_property` and the referenced accessor test pass. |
+| F17 | repaired by the D7.8 distinction between oracle accuracy and bit parity; `tools/sverif/binding_checks.mjs` passes all three binding checks. |
+| R1 | repaired: `guide_python_package_stages_the_platform_shared_library` and `tools/sverif/guide_checks.mjs` pass. The platform-file regression and wrong-output self-test both run. |
