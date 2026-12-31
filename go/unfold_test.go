@@ -275,7 +275,7 @@ var goFunctions = map[string]any{
 	"deconvolve_u":           DeconvolveU,
 }
 
-// rustFunctions reads the function names of the pub use lines of lib.rs.
+// rustFunctions reads the hand-written function exports of lib.rs.
 func rustFunctions(t *testing.T) []string {
 	t.Helper()
 	text, err := os.ReadFile("../src/lib.rs")
@@ -288,15 +288,22 @@ func rustFunctions(t *testing.T) []string {
 func parseRustFunctions(text string) []string {
 	skip := map[string]bool{"Error": true, "ComplexDouble": true, "ComplexVariance": true, "Direction": true, "DoubleDouble": true, "ExactNumber": true, "Fraction": true}
 	var names []string
+	var statement string
 	for _, line := range strings.Split(text, "\n") {
-		rest, ok := strings.CutPrefix(strings.TrimSpace(line), "pub use ")
-		if !ok {
+		line = strings.TrimSpace(line)
+		if statement == "" && !strings.HasPrefix(line, "pub use ") {
 			continue
 		}
-		_, items, _ := strings.Cut(rest, "::")
+		statement += " " + line
+		if !strings.Contains(line, ";") {
+			continue
+		}
+		_, items, _ := strings.Cut(statement, "::")
+		statement = ""
 		items = strings.NewReplacer("{", "", "}", "", ";", "").Replace(items)
 		for _, name := range strings.Split(items, ",") {
-			if name = strings.TrimSpace(name); name != "" && !skip[name] {
+			if name = strings.TrimSpace(name); name != "" && !skip[name] &&
+				!strings.HasSuffix(name, "_f32") && !strings.HasSuffix(name, "_ratio") {
 				names = append(names, name)
 			}
 		}
