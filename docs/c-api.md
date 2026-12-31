@@ -204,6 +204,21 @@ Platforms:
 - macOS x86_64 and aarch64 (`.tar.gz`)
 - Windows x86_64 and aarch64 (`.zip`)
 
+Archives:
+
+| Archive name ends with | Processor | Use |
+|---|---|---|
+| the target name (for example `x86_64-unknown-linux-gnu`) | any processor of the platform | Normal. Recommended. |
+| `-x86-64-v3` | x86-64 with AVX2, BMI2 and FMA (Linux and Windows) | Only when your processor has level v3. |
+| `-x86-64-v4` | x86-64 with AVX-512 (Linux and Windows) | Only when your processor has level v4. |
+
+The level builds give the same result bits as the normal build. The build turns off fused multiply-add, so no result bit can change.
+A release text names each archive that was built but not run, because the build machine had no support for its level.
+
+To see the level of your processor on Linux, run `grep -o -w -E 'avx2|bmi2|fma|avx512f|avx512bw|avx512cd|avx512dq|avx512vl' /proc/cpuinfo | sort -u`.
+Level v3 needs `avx2`, `bmi2` and `fma`. Level v4 also needs the five `avx512` names.
+On Windows, run `[System.Runtime.Intrinsics.X86.Avx512BW]::IsSupported` in PowerShell 7. For level v3 use `Avx2`.
+
 Each archive holds `include/ricemath_xprec_fft.h`, the shared and the static library in `lib/`, and the licence files.
 
 To download and link an archive:
