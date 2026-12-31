@@ -1,0 +1,1 @@
+- `wasm/js/number_forms.js` adds `cztF32`, `cztRatio` and `deconvolveF32` to the JavaScript package. `tools/gen_wasm_number_forms.py` writes them from `docs/number-forms.tsv`. A ratio part above 2^53 is an error.

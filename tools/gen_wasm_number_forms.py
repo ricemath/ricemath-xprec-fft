@@ -97,7 +97,9 @@ def rows() -> list[dict[str, str]]:
     """Read the list: one dictionary for each function."""
     lines = LIST.read_text(encoding="utf-8").splitlines()
     names = lines[0].split("\t")
-    return [dict(zip(names, line.split("\t"), strict=False)) for line in lines[1:] if line]
+    return [
+        dict(zip(names, line.split("\t"), strict=False)) for line in lines[1:] if line
+    ]
 
 
 def forms(row: dict[str, str], kind: str) -> bool:
@@ -108,7 +110,10 @@ def forms(row: dict[str, str], kind: str) -> bool:
 def call(binding: Binding, convert: str) -> tuple[str, str]:
     """Return the argument list and the call of the plain function."""
     args = [*binding.args, "options"]
-    values = [f"{convert}({a}, '{a}', fail)" if a in binding.reals else a for a in binding.args]
+    values = [
+        f"{convert}({a}, '{a}', fail)" if a in binding.reals else a
+        for a in binding.args
+    ]
     return ", ".join(args), ", ".join([*values, "options"])
 
 
@@ -140,9 +145,17 @@ def build() -> tuple[str, str]:
                 )
             else:
                 body.append(f"    {method}: ({params}) => api.{camel(name)}({values}),")
-            ts = [f"{a}: " + ("Ratio" if kind == "ratio" and a in binding.reals
-                              else "number" if a in binding.reals else TYPES[a])
-                  for a in binding.args]
+            ts = [
+                f"{a}: "
+                + (
+                    "Ratio"
+                    if kind == "ratio" and a in binding.reals
+                    else "number"
+                    if a in binding.reals
+                    else TYPES[a]
+                )
+                for a in binding.args
+            ]
             ts.append(f"options?: {binding.options}")
             types.append(f"  {method}({', '.join(ts)}): {binding.returns};")
     js = (
@@ -152,7 +165,9 @@ def build() -> tuple[str, str]:
         "/**\n * @param {any} api\n"
         " * @param {(kind: any, argument: string, reason: string) => Error} fail\n"
         " * @returns {any}\n */\n"
-        "export function numberForms(api, fail) {\n  return {\n" + "\n".join(body) + "\n  };\n}\n"
+        "export function numberForms(api, fail) {\n  return {\n"
+        + "\n".join(body)
+        + "\n  };\n}\n"
     )
     dts = (
         f"// {MARK}\n"
@@ -176,7 +191,10 @@ def main(argv: list[str]) -> int:
         DTS.write_text(dts, encoding="utf-8")
         return 0
     if argv == ["--check"]:
-        same = JS.read_text(encoding="utf-8") == js and DTS.read_text(encoding="utf-8") == dts
+        same = (
+            JS.read_text(encoding="utf-8") == js
+            and DTS.read_text(encoding="utf-8") == dts
+        )
         if not same:
             print("gen_wasm_number_forms: files are not current; run --write")
         return 0 if same else 1
