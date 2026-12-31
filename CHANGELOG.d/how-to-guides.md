@@ -1,0 +1,1 @@
+- New guides in `docs/guide/`: five task pages with a Rust and a Python example and `docs/guide/index.md` ("Which function do I need?"). `tools/check_guides.py` runs the examples in the gate and fails when an output differs.

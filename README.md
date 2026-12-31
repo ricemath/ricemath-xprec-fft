@@ -59,6 +59,8 @@ See [the function pages](docs/pages/functions.md) for each function, with plain-
 
 See [numbers with an uncertainty](docs/guide/numbers-with-an-uncertainty.md) for the calls that take a standard deviation.
 
+See [the guides](docs/guide/index.md) for the common tasks, with examples in Rust and Python.
+
 - type `DoubleDouble` with `+`, `-`, `*` and `/`
 - `fft`, `rfft`, `irfft`, `fft_u`, `rfft_u`, `fft_scratch_len`, `Direction`: Fourier transforms of any length, with variances of the outputs
 - `convolve`, `convolve_u`, `convolve_scratch_len`, `czt`, `czt_u`, `czt_scratch_len`: convolution and chirp z-transform, with variances of the outputs
