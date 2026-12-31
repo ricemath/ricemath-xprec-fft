@@ -1,0 +1,1 @@
+- The Go package has its own `go/doc.go` with the package comment: what it calculates, one short example and where the functions are listed. The module path `ricemath.com/xprec-fft` and the Ada crate name `ricemath_xprec_fft` are fixed; `tests/go_ada_names.rs` checks them and skips when `go/` or `ada/` is not in the copy.
