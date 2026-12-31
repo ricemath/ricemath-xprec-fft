@@ -40,17 +40,42 @@ def invoke(api: object, name: str, args: list) -> object:
     return fn(*args)
 
 
+def fixture_inputs() -> set[str]:
+    """Reject input tuples already present in the oracle fixtures."""
+    rows = (ROOT / "tests/fixtures/values.tsv").read_text().splitlines()[2:]
+    return {
+        ",".join(
+            sorted(
+                packed(
+                    [
+                        float(v)
+                        for v in line.split("\t")[1].replace(";", ",").replace("|", ",").split(",")
+                    ]
+                ).split(",")
+            )
+        )
+        for line in rows
+    }
+
+
 class FreshBitsTests(unittest.TestCase):
     """The gate must exercise 50 distinct fresh points of every public function."""
 
     def test_fresh_public_function_bits(self) -> None:
         """Given fresh inputs, each Python value has the Rust value bits."""
+        data = ROOT / "tests/sverif/generated/binding_points.jsonl"
+        self.check_points(data.read_text().splitlines())
+
+    def check_points(self, lines: list[str]) -> None:
+        """Run actual binding calls and require a full set of distinct inputs."""
         api = importlib.import_module("pyrmathxprecfft")
         seen = defaultdict(set)
-        data = ROOT / "tests/sverif/generated/binding_points.jsonl"
-        for line in data.read_text().splitlines():
+        fixtures = fixture_inputs()
+        for line in lines:
             row = json.loads(line)
             name, args = row["function"], row["args"]
+            fingerprint = ",".join(sorted(packed(args).split(",")))
+            assert fingerprint not in fixtures, (name, "fixture input")
             signature = json.dumps(args)
             assert signature not in seen[name], (name, "duplicate input")
             seen[name].add(signature)
@@ -64,3 +89,20 @@ class FreshBitsTests(unittest.TestCase):
             f"{n}_u" for n in ("fft", "rfft", "czt", "convolve", "deconvolve")
         }
         assert all(len(points) >= 50 for points in seen.values()), dict(seen)
+
+    def test_short_function_fails(self) -> None:
+        """Given only 49 points of one function, the binding check fails."""
+        data = ROOT / "tests/sverif/generated/binding_points.jsonl"
+        lines = data.read_text().splitlines()
+        with self.assertRaises(AssertionError):
+            self.check_points(lines[1:])
+
+    def test_changed_output_bit_fails(self) -> None:
+        """Given a changed expected bit, the binding check fails."""
+        data = ROOT / "tests/sverif/generated/binding_points.jsonl"
+        lines = data.read_text().splitlines()
+        row = json.loads(lines[0])
+        row["python_bits"] = "0000000000000000,0000000000000000"
+        lines[0] = json.dumps(row)
+        with self.assertRaises(AssertionError):
+            self.check_points(lines)

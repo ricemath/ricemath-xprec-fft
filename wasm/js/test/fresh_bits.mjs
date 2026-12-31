@@ -2,19 +2,23 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-export function freshBits(api, root, hex) {
+export function freshBits(api, root, hex, lines = readFileSync(`${root}/tests/sverif/generated/binding_points.jsonl`, 'utf8').trim().split('\n')) {
+  const fingerprint = (values) => hex(values.flat(Infinity)).split(',').sort().join(',');
+  const fixtures = new Set(readFileSync(`${root}/tests/fixtures/values.tsv`, 'utf8').trim().split('\n').slice(2)
+    .map((line) => fingerprint(line.split('\t')[1].split(/[;,|]/).map(Number))));
   const special = {
     new: 'ddNew', from_float: 'ddFrom', hi: 'ddHi', lo: 'ddLo', is_finite: 'ddIsFinite',
     add: 'ddAdd', sub: 'ddSub', mul: 'ddMul', div: 'ddDiv', neg: 'ddNeg', sqrt: 'ddSqrt',
   };
   const camel = (name) => name.replace(/_(\w)/g, (_, c) => c.toUpperCase());
   const seen = new Map();
-  for (const line of readFileSync(`${root}/tests/sverif/generated/binding_points.jsonl`, 'utf8').trim().split('\n')) {
+  for (const line of lines) {
     const row = JSON.parse(line);
     const name = row.function;
     const base = name.replace(/_u$/, '');
     const args = row.args;
     const signature = JSON.stringify(args);
+    assert.ok(!fixtures.has(fingerprint(args)), `${name}: fixture input`);
     if (!seen.has(name)) seen.set(name, new Set());
     assert.ok(!seen.get(name).has(signature), `${name}: duplicate input`);
     seen.get(name).add(signature);
@@ -22,10 +26,6 @@ export function freshBits(api, root, hex) {
     if (name.endsWith('_u')) {
       const std = args.pop();
       args.push(base === 'convolve' ? { stdDevA: std[0], stdDevB: std[1] } : { stdDev: std });
-      if (base === 'rfft') {
-        // The wasm rfft accepts one uncertainty per real sample.
-        args[args.length - 1].stdDev = std;
-      }
     }
     let result = api[special[base] ?? camel(base)](...args);
     if (result.value) {

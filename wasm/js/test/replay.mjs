@@ -180,3 +180,10 @@ assert.ok(names.size >= 20 && compared >= 60, `too few checks: ${names.size} ${c
 process.stdout.write(`wasm replay ok: ${compared} bit comparisons, ${names.size} functions\n`);
 
 freshBits(api, root, hex);
+
+// Missing fresh points and a changed result bit must both be rejected.
+const freshLines = readFileSync(`${root}/tests/sverif/generated/binding_points.jsonl`, 'utf8').trim().split('\n');
+assert.throws(() => freshBits(api, root, hex, freshLines.slice(1)), /fresh points/);
+const changed = JSON.parse(freshLines[0]);
+changed.bits = '0000000000000000,0000000000000000';
+assert.throws(() => freshBits(api, root, hex, [JSON.stringify(changed), ...freshLines.slice(1)]), /new:/);
