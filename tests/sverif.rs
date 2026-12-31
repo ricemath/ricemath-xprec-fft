@@ -798,6 +798,8 @@ fn multiplication_underflow_has_measurable_integer_error() {
 
 #[test]
 fn real_round_trips_and_czt_fft_identity() {
+    // Time limit: checked only on fast hosts; emulated hosts are slow.
+    #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
     let started = std::time::Instant::now();
     for n in 1..=30 {
         let x: Vec<_> = samples(n).iter().map(|v| v.re).collect();
@@ -821,11 +823,15 @@ fn real_round_trips_and_czt_fft_identity() {
             close_complex(*a, b, signal_size(&x) * eps(94));
         }
     }
+    // Time limit: checked only on fast hosts; emulated hosts are slow.
+    #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
     assert!(started.elapsed().as_secs_f64() < 5.0);
 }
 
 #[cfg(test)]
 fn check_fft_round_trips(lengths: impl Iterator<Item = usize>) {
+    // Time limit: checked only on fast hosts; emulated hosts are slow.
+    #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
     let started = std::time::Instant::now();
     for n in lengths {
         let x = samples(n);
@@ -835,6 +841,8 @@ fn check_fft_round_trips(lengths: impl Iterator<Item = usize>) {
             close_complex(*a, b, tolerance);
         }
     }
+    // Time limit: checked only on fast hosts; emulated hosts are slow.
+    #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
     assert!(started.elapsed().as_secs_f64() < 5.0);
 }
 
@@ -870,6 +878,8 @@ fn fft_round_trips_large_lengths() {
 
 #[test]
 fn fft_parseval_linearity_shift_and_real_symmetry() {
+    // Time limit: checked only on fast hosts; emulated hosts are slow.
+    #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
     let started = std::time::Instant::now();
     for n in (1..=64).chain([97]) {
         let x = samples(n);
@@ -922,11 +932,15 @@ fn fft_parseval_linearity_shift_and_real_symmetry() {
             );
         }
     }
+    // Time limit: checked only on fast hosts; emulated hosts are slow.
+    #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
     assert!(started.elapsed().as_secs_f64() < 5.0);
 }
 
 #[test]
 fn fft_real_symmetry_and_half_spectrum() {
+    // Time limit: checked only on fast hosts; emulated hosts are slow.
+    #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
     let started = std::time::Instant::now();
     for n in (1..=64).chain([97]) {
         let x = samples(n);
@@ -965,6 +979,8 @@ fn fft_real_symmetry_and_half_spectrum() {
             close_complex(*a, b, as_f64(n) * eps(95));
         }
     }
+    // Time limit: checked only on fast hosts; emulated hosts are slow.
+    #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
     assert!(started.elapsed().as_secs_f64() < 5.0);
 }
 
@@ -1118,6 +1134,8 @@ fn zero_variance() -> ComplexVariance {
 
 #[test]
 fn all_uncertain_values_match_bits_and_zero_variances() {
+    // Time limit: checked only on fast hosts; emulated hosts are slow.
+    #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
     let started = std::time::Instant::now();
     for n in 1..=30 {
         let x = samples(n);
@@ -1159,6 +1177,8 @@ fn all_uncertain_values_match_bits_and_zero_variances() {
         check_uncertain_complex(&out, &expected, &variance);
         check_uncertain_real(&real);
     }
+    // Time limit: checked only on fast hosts; emulated hosts are slow.
+    #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
     assert!(started.elapsed().as_secs_f64() < 5.0);
 }
 
@@ -1677,11 +1697,15 @@ fn c_probe_codes_null_pointers_and_detail() {
         .status()
         .expect("cc runs");
     assert!(cc.success(), "probe compiles");
+    // Time limit: checked only on fast hosts; emulated hosts are slow.
+    #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
     let started = std::time::Instant::now();
     let run = Command::new(&exe).output().expect("probe runs");
     let text = String::from_utf8_lossy(&run.stdout);
     assert!(run.status.success(), "probe failed: {text}");
     assert!(text.contains("PROBE OK"), "{text}");
+    // Time limit: checked only on fast hosts; emulated hosts are slow.
+    #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
     assert!(started.elapsed().as_secs() < 5, "probe is slow");
 }
 
@@ -1731,6 +1755,8 @@ fn node_probe_wasm_error_kinds() {
     assert!(build.success(), "wasm build");
     let script = format!("{target}/probe.mjs");
     std::fs::write(&script, NODE_PROBE).expect("write probe");
+    // Time limit: checked only on fast hosts; emulated hosts are slow.
+    #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
     let started = std::time::Instant::now();
     let run = Command::new("node")
         .arg(&script)
@@ -1753,6 +1779,8 @@ fn node_probe_wasm_error_kinds() {
     assert!(text.contains("\"overflow\":\"overflow\""), "{text}");
     assert!(text.contains("\"empty_fft\":\"invalid_input\""), "{text}");
     assert!(text.contains("\"nan_fft\":\"invalid_input\""), "{text}");
+    // Time limit: checked only on fast hosts; emulated hosts are slow.
+    #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
     assert!(started.elapsed().as_secs() < 5, "probe is slow");
 }
 
