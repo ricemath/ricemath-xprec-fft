@@ -12,7 +12,10 @@ from fractions import Fraction
 from typing import TypeAlias
 
 from . import _native as _n
-from ._number_forms import czt as czt
+from ._errors import XprecFftError as XprecFftError
+from ._errors import XprecFftOverflowError as XprecFftOverflowError
+from ._number_dispatch import Phase
+from ._number_forms import phase_arguments
 
 Real: TypeAlias = int | float | Fraction | Sequence[float]
 Complex: TypeAlias = complex | Real
@@ -22,21 +25,6 @@ Values: TypeAlias = list[list[float]]
 Transform: TypeAlias = Values | tuple[Values, Values]
 RealTransform: TypeAlias = Values | tuple[Values, list[float]]
 Deconvolved: TypeAlias = tuple[Values, float] | tuple[Values, float, list[float]]
-
-
-class XprecFftError(ValueError):
-    """A C or Python input error with kind, name and reason."""
-
-    def __init__(self, kind: str, name: str, reason: str) -> None:
-        """Store the C error fields and a readable message."""
-        self.kind = kind
-        self.name = name
-        self.reason = reason
-        super().__init__(f"{kind}: {name}: {reason}")
-
-
-class XprecFftOverflowError(XprecFftError, OverflowError):
-    """An integer or length that does not fit the C interface."""
 
 
 def _call(name: str, *args: object) -> None:
@@ -128,7 +116,6 @@ def _transform(
     shape: tuple[int, int],
     extra: Sequence[object],
     std_dev: ComplexStandard | None,
-    ending: str = "",
 ) -> Transform:
     count, work = shape
     real, inverse = name == "rfft", name == "irfft"
@@ -147,7 +134,7 @@ def _transform(
     args.extend([output, count])
     if std_dev is not None:
         args.extend([variance, count])
-    _call(name + ("_u" if std_dev is not None else ending), *args, scratch, work)
+    _call(name + ("_u" if std_dev is not None else ""), *args, scratch, work)
     values = [_real(v) if isinstance(v, _n.Double) else _complex(v) for v in output]
     if std_dev is None:
         return values
@@ -191,6 +178,24 @@ def irfft(x: Sequence[Complex], n: int) -> Values:
     result = _transform("irfft", x, (n, _length("fft", n)), [], None)
     assert isinstance(result, list)
     return result
+
+
+def czt(
+    x: Sequence[Complex],
+    start: Phase,
+    step: Phase,
+    count: int,
+    std_dev: ComplexStandard | None = None,
+) -> Transform:
+    """Transform x at start+k*step turns per sample for count bins.
+
+    Outputs have sample units. Independent errors give exact variances.
+    Invalid x, start, step, count or std_dev raises XprecFftError.
+    >>> czt([1+0j], 0.0, 0.25, 1)
+    [[1.0, 0.0, 0.0, 0.0]]
+    """
+    ending, phases = phase_arguments(start, step, measured=std_dev is not None)
+    return _transform("czt" + ending, x, (count, _length("czt", len(x), count)), phases, std_dev)
 
 
 def convolve(
@@ -241,7 +246,7 @@ def _products(
     args.extend([out, count])
     if std_dev is not None:
         args.extend([variance, count])
-    _call(name + ("_u" if std_dev is not None else ending), *args, scratch, work)
+    _call(name + ("_u" if std_dev is not None else ""), *args, scratch, work)
     values = [_real(v) for v in out]
     if std_dev is None:
         return values

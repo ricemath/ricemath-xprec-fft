@@ -6,15 +6,8 @@ import ctypes as ct
 import sys
 from pathlib import Path
 
+from ._number_dispatch import Ratio
 from ._number_forms import SIGNATURES
-
-
-class Ratio(ct.Structure):
-    """An exact ratio with signed 64-bit components."""
-
-    num: int
-    den: int
-    _fields_ = [("num", ct.c_int64), ("den", ct.c_int64)]
 
 
 class Double(ct.Structure):

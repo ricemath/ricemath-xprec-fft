@@ -2,51 +2,72 @@
 
 from __future__ import annotations
 
+import ctypes as ct
 import math
 import sys
+from collections.abc import Sequence
 from fractions import Fraction
 from typing import SupportsFloat, TypeAlias
+
+from ._errors import XprecFftError
 
 Phase: TypeAlias = int | float | Fraction | SupportsFloat
 
 
-def _rounded(value: Phase, name: str) -> float:
-    from . import XprecFftError
+class Ratio(ct.Structure):
+    """An exact ratio with signed 64-bit components."""
 
+    num: int
+    den: int
+    _fields_ = [("num", ct.c_int64), ("den", ct.c_int64)]
+
+
+def _refused(name: str, reason: str) -> XprecFftError:
+    return XprecFftError("invalid_input", name, reason)
+
+
+def _rounded(value: Phase, name: str) -> float:
     try:
         result = float(value)
     except (OverflowError, ValueError) as error:
-        raise XprecFftError("overflow", name, "the value does not fit f64") from error
-    if isinstance(value, (int, Fraction)) and value != Fraction(result):
-        if isinstance(value, int) or value.denominator == 1:
-            raise XprecFftError("invalid_input", name, "the integer must fit f64 without rounding")
+        raise _refused(name, "the value does not fit f64") from error
+    if (
+        isinstance(value, (int, Fraction))
+        and (isinstance(value, int) or value.denominator == 1)
+        and value != Fraction(result)
+    ):
+        raise _refused(name, "the integer must fit f64 without rounding")
     return result
 
 
-def phase_arguments(start: Phase, step: Phase, *, measured: bool) -> tuple[str, list[object]]:
-    """Select a declared form, checking each scalar before C can convert it."""
-    from . import XprecFftError, _native
-    from ._number_forms import AVAILABLE
+def _ratio(value: Phase, name: str) -> Ratio:
+    if not isinstance(value, (int, Fraction)):
+        raise _refused(name, "the ratio form requires int or Fraction")
+    ratio = Fraction(value)
+    if not (-(1 << 63) <= ratio.numerator < 1 << 63 and 0 < ratio.denominator < 1 << 63):
+        raise _refused(name, "the ratio must fit signed 64-bit components")
+    return Ratio(ratio.numerator, ratio.denominator)
 
-    values = (start, step)
+
+def select_phases(
+    values: tuple[Phase, Phase], available: Sequence[str], *, measured: bool
+) -> tuple[str, list[object]]:
+    """Select a declared form, checking each scalar before C can convert it."""
     numpy = sys.modules.get("numpy")
-    single = getattr(numpy, "float32", ())
+    candidate = getattr(numpy, "float32", None)
+    single = candidate if isinstance(candidate, type) else type(None)
     for name, value in zip(("start", "step"), values, strict=True):
         if isinstance(value, bool) or not isinstance(value, (int, float, Fraction, single)):
-            raise XprecFftError("invalid_input", name, "must be float, int, Fraction or numpy.float32")
+            raise _refused(name, "must be float, int, Fraction or numpy.float32")
     if all(isinstance(value, single) for value in values):
-        if "f32" not in AVAILABLE:
-            raise XprecFftError("invalid_input", "start", "f32 form is not available")
+        if "f32" not in available:
+            raise _refused("start", "f32 form is not available")
         if not all(math.isfinite(float(value)) for value in values):
-            raise XprecFftError("overflow", "start", "the value is outside the finite f32 range")
+            raise _refused("start", "the value is outside the finite f32 range")
         return "" if measured else "_f32", [float(value) for value in values]
     rounded = [_rounded(value, name) for name, value in zip(("start", "step"), values, strict=True)]
     if measured or any(isinstance(value, (float, single)) for value in values):
         return "", rounded
-    if "ratio" not in AVAILABLE:
-        raise XprecFftError("invalid_input", "start", "ratio form is not available")
-    ratios = [Fraction(value) for value in values]
-    for name, value in zip(("start", "step"), ratios, strict=True):
-        if not (-(1 << 63) <= value.numerator < 1 << 63 and 0 < value.denominator < 1 << 63):
-            raise XprecFftError("overflow", name, "the ratio must fit signed 64-bit components")
-    return "_ratio", [_native.Ratio(value.numerator, value.denominator) for value in ratios]
+    if "ratio" not in available:
+        raise _refused("start", "ratio form is not available")
+    return "_ratio", [_ratio(value, name) for name, value in zip(("start", "step"), values, strict=True)]
