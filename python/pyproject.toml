@@ -11,3 +11,6 @@ requires-python = ">=3.10"
 license = {text = "MIT OR Apache-2.0"}
 readme = "README.md"
 dependencies = []
+
+[tool.setuptools.package-data]
+pyrmathxprecfft = ["assistant.json", "py.typed"]
