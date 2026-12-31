@@ -1,0 +1,14 @@
+ricemath_xprec_fft.ads
+ricemath_xprec_fft-turn.adb
+ricemath_xprec_fft-turn.ads
+ricemath_xprec_fft-types.ads
+ricemath_xprec_fft-floats.adb
+ricemath_xprec_fft-floats.ads
+ricemath_xprec_fft-unfold.adb
+ricemath_xprec_fft-unfold.ads
+ricemath_xprec_fft-fourier.adb
+ricemath_xprec_fft-fourier.ads
+ricemath_xprec_fft-products.adb
+ricemath_xprec_fft-products.ads
+ricemath_xprec_fft-double_doubles.adb
+ricemath_xprec_fft-double_doubles.ads
