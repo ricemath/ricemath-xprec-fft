@@ -1,0 +1,1 @@
+- Add scalar number forms for czt and deconvolve. Record buffer and count form gaps for fourier, products, turn and unfold.
