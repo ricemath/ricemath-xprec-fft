@@ -100,8 +100,10 @@ lint_cobol() {
 
 lint_perl() {
     perlcritic --quiet --profile perl/.perlcriticrc perl/lib perl/t perl/Makefile.PL || return 1
-    # shellcheck disable=SC2046
-    podchecker $(files perl 'lib/*.pm') || return 1
+    for f in $(files perl '*.pm'); do
+        podchecker -warnings -warnings "$f" 2>&1 | tee "$OUT/pod"
+        ! grep -q '^\*\*\* \(ERROR\|WARNING\)' "$OUT/pod" || return 1
+    done
     for f in $(files perl '*.pm' '*.t' '*.pl' 'Makefile.PL'); do
         perltidy --profile=perl/.perltidyrc -st "$f" | diff -u "$f" - || return 1
     done
