@@ -15,6 +15,9 @@ def packed(value: object) -> str:
     """Flatten a numerical binding result and preserve signed zero bits."""
     if isinstance(value, (list, tuple)):
         return ",".join(packed(v) for v in value)
+    if not isinstance(value, (int, float)):
+        message = "expected a numeric binding result"
+        raise TypeError(message)
     return struct.pack(">d", float(value)).hex()
 
 
