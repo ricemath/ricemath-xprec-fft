@@ -4,7 +4,7 @@
 
 This add-in lets you use the library in an Excel sheet. It computes Fourier transforms, convolutions, chirp transforms and deconvolutions with about 32 decimal digits, twice as many as an ordinary number in a cell. Each function takes cell ranges and gives back a range. For the plain-word guide of each operation, read [the function pages](pages/functions.md).
 
-The add-in works with 64-bit Excel for Windows only. It is not signed and not published. You build it yourself.
+The add-in works with 64-bit Excel for Windows only. It is not signed. If the registry does not have this version, build it from the source.
 
 **Which add-in to use.** The Office.js add-in works in Excel on the web, on Mac and on Windows. The XLL works in Excel for Windows only. It needs no web server and it is faster on large sheets. Both add-ins use the same names `XPRECFFT.<ID>`. Load only one of them.
 

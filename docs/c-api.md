@@ -4,7 +4,7 @@
 
 Build offline with `cargo build --offline --release -p ricemath-xprec-fft-capi`.
 The workspace makes a static library, a shared library, and an rlib.
-Nothing is published. The C crate depends only on the Rust root crate.
+If the registry does not have this version, build it from the source with the command below. The C crate depends only on the Rust root crate.
 
 Include `capi/include/ricemath_xprec_fft.h`.
 For a static link on a Unix host, use:

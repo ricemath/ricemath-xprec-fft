@@ -6,7 +6,7 @@ The package `ricemath.xprecfft` does Fourier transforms, convolutions, deconvolu
 
 ## Install
 
-The package is not published. Use it from a clone of the repository.
+If the registry does not have this version, build it from the source. Use it from a clone of the repository.
 
 ### Build with Octave
 

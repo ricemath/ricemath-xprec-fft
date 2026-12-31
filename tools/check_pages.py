@@ -31,12 +31,25 @@ PREPARING = "<!-- package: in preparation -->"
 FUNCTIONS = re.compile(r"^## .*function", re.IGNORECASE | re.MULTILINE)
 PARTS = ("**Languages:**", "justanyone.com", "LICENSE-MIT", "LICENSE-APACHE")
 BANNED = re.compile(r"factory-progress|\bdev-0\d\d\b|PLAN\.md|/home/")
+REGISTRY_STATUS = re.compile(r"\bnot\s+(?:yet\s+)?(?:on|in)\s+(?:nuget(?:\.org)?|maven\s+central|npm|cpan|pypi|crates\.io)\b", re.IGNORECASE)
+INSTALL_COMMANDS = (
+    "dotnet add package RiceMath.XprecFft",
+    "cpanm Math::RiceMath::XprecFft",
+    "npm install @ricemath/xprec-fft",
+)
 
 
 def faults(label: str, text: str) -> list[str]:
     """Return the faults of one page."""
     out = [f"{label}: missing: {part}" for part in (MARK, *PARTS) if part not in text]
     out += [f"{label}: not for a user page: {m}" for m in sorted(set(BANNED.findall(text)))]
+    if REGISTRY_STATUS.search(text):
+        out.append(f"{label}: says a package is absent from a registry")
+    for command in INSTALL_COMMANDS:
+        pos = text.find(command)
+        source = text.find("If the registry does not have this version, build it from the source:")
+        if pos >= 0 and (source < 0 or pos > source):
+            out.append(f"{label}: install command must come before source build: {command}")
     if not label.startswith("docs/pages/") and "\n## Release notes" not in text:
         out.append(f"{label}: missing: ## Release notes")
     language = not label.startswith("docs/pages/") and label != "README.md"
@@ -54,6 +67,11 @@ def self_test() -> None:
     assert not marked, marked
     full = faults("kotlin/README.md", parts + "\n## Functions\n")
     assert not full, full
+    command_page = faults("csharp/README.md", "dotnet add package RiceMath.XprecFft\nIf the registry does not have this version, build it from the source:")
+    assert not command_page, command_page
+    absent = faults("csharp/README.md", "The package is not on NuGet yet")
+    assert any("registry" in line for line in absent), absent
+    assert any(line.startswith("csharp/README.md:") for line in absent), absent
     print("check_pages self-test: ok")
 
 
