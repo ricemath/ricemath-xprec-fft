@@ -31,9 +31,10 @@ package = pathlib.Path(temporary.name) / 'pyrmathxprecfft'
 shutil.copytree('python/pyrmathxprecfft', package)
 shutil.copy('target/release/libricemath_xprec_fft_capi.so', package)
 sys.path[:0] = [temporary.name, 'python/tests']
-import test_package
+import test_package, test_fresh_bits
 names = ['test_scalar_fixtures', 'test_fixtures_and_threads', 'test_errors_and_examples']
 suite = unittest.TestSuite(test_package.PackageTests(name) for name in names)
+suite.addTests(unittest.defaultTestLoader.loadTestsFromModule(test_fresh_bits))
 result = unittest.TextTestRunner(verbosity=2).run(suite)
 sys.exit(not result.wasSuccessful())
 `], { env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1' } });
