@@ -8,7 +8,9 @@ The Go package `xprecfft` does Fourier transforms, convolutions and deconvolutio
 
 The module path is `ricemath.com/xprec-fft`. The package is `xprecfft`. It needs Go 1.24 or newer and uses the standard library only.
 
-The module is not published. Use it from a clone. Add a `replace` line in your `go.mod`:
+Install with `go get ricemath.com/xprec-fft@v0.1.0`.
+
+If the registry does not have this version, build it from the source. Use it from a clone. Add a `replace` line in your `go.mod`:
 
 ```text
 require ricemath.com/xprec-fft v0.1.0
@@ -299,7 +301,7 @@ The error bounds are those of the Rust code: 2^-102 for the four operations and 
 
 ## Release notes
 
-The Go package is not published. Parts 1 to 5 are done: the numbers, the transforms, the products and unfolding, this document, and the cgo package.
+Parts 1 to 5 are done: the numbers, the transforms, the products and unfolding, this document, and the cgo package.
 
 ## cgo package
 

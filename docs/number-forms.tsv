@@ -1,0 +1,12 @@
+module	function	f64	f32	uncertain	ratio	integer	formula	example	reason
+fourier	fft_scratch_len	-	-	-	-	-			f64, f32, uncertain, ratio, integer: buffer length uses counts only
+fourier	fft	-	-	yes	-	-			f64, f32, ratio, integer: generator does not convert ComplexDouble sample buffers
+fourier	rfft	-	-	yes	-	-			f64, f32, ratio, integer: generator does not convert DoubleDouble sample buffers
+fourier	irfft	-	-	-	-	-			f64, f32, ratio, integer: generator does not convert complex and double-double buffers; uncertain: to do
+products	convolve_scratch_len	-	-	-	-	-			f64, f32, uncertain, ratio, integer: buffer length uses counts only
+products	czt_scratch_len	-	-	-	-	-			f64, f32, uncertain, ratio, integer: buffer length uses counts only
+products	convolve	-	-	yes	-	-			f64, f32, ratio, integer: generator does not convert DoubleDouble sample buffers
+products	czt	yes	rounded	yes	rounded	yes		&[ComplexDouble { re: crate::DoubleDouble::ONE, im: crate::DoubleDouble::ZERO }; 2], 0.125, 0.25, &mut [ComplexDouble { re: crate::DoubleDouble::ZERO, im: crate::DoubleDouble::ZERO }; 2], &mut [ComplexDouble { re: crate::DoubleDouble::ZERO, im: crate::DoubleDouble::ZERO }; 64]	
+turn	unit	-	-	-	-	-			f64, f32, ratio, integer: k and n are exact integer counts; uncertain: counts have no measurement uncertainty
+unfold	deconvolve_scratch_len	-	-	-	-	-			f64, f32, uncertain, ratio, integer: buffer length uses counts only
+unfold	deconvolve	yes	rounded	yes	-	-		&[DoubleDouble::from(3.0), DoubleDouble::from(4.0)], &[DoubleDouble::ONE, DoubleDouble::ZERO], &mut [DoubleDouble::ZERO; 2], &mut [ComplexDouble { re: DoubleDouble::ZERO, im: DoubleDouble::ZERO }; 64]	ratio, integer: generator does not convert DoubleDouble sample buffers

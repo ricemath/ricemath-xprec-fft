@@ -1,0 +1,35 @@
+how do I get the frequency amplitudes of my complex samples	fft
+what is the discrete Fourier transform of a list	fft
+how do I get the spectrum of a real signal	rfft
+transform real data and keep only half of the spectrum	rfft
+how do I go back from a half spectrum to real samples in time	irfft
+rebuild the time signal from a real spectrum	irfft
+how do I find the spectrum at frequencies that I choose	czt
+zoom into a narrow band of the spectrum	czt
+how do I mix two lists so that each output is a sum of products	convolve
+apply a smoothing filter to my signal	convolve
+multiply two polynomials by their coefficient lists	convolve
+how do I undo a blur that a known filter caused	deconvolve
+recover the original signal after an instrument response	deconvolve
+how much memory does a Fourier transform of n samples need	fft_scratch_len
+what workspace size does a convolution of two lists need	convolve_scratch_len
+what workspace size does a chirp transform need	czt_scratch_len
+what workspace size does an unsmearing of n samples need	deconvolve_scratch_len
+what is the error of the amplitude and the phase of a complex value	amplitude_phase_uncertainty
+how do I carry variances of real and imaginary parts to polar form	amplitude_phase_uncertainty
+how do I get the total of two numbers with 32 digits	add
+what is the sum of two precise numbers	add
+how do I take the difference of two precise numbers	sub
+how do I get the times of two numbers with 32 digits	mul
+what is the product of two precise numbers	mul
+how do I get the ratio of one precise number to another	div
+what is the quotient of two precise numbers	div
+how do I get the square root with 32 digits	sqrt
+how do I get the opposite sign of a precise number	neg
+how do I get the cosine and sine of a fraction of a full turn	unit
+how do I get a twiddle factor of a transform	unit
+how do I build a precise number from its two parts	new
+how do I turn an ordinary float into a precise number	from_float
+how do I read the large part of a precise number	hi
+how do I read the small correction part of a precise number	lo
+how do I test that a precise number is not infinity or NaN	is_finite
