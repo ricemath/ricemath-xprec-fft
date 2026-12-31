@@ -221,7 +221,7 @@ for f in $(find tools -name '*.sh' | sort); do bash -n "$f"; done
 
 step "package files: the crate package is tested as the user gets it"
 cargo package --list --offline --allow-dirty >/dev/null
-cargo package --no-verify --allow-dirty --offline
+cargo package --no-verify --allow-dirty --offline --config "patch.crates-io.ricemath-core.path='$PWD_GATE/vendor/generated/num-core'"
 PKG_CRATES=(target/package/ricemath-xprec-fft-*.crate)
 if [ "${#PKG_CRATES[@]}" -ne 1 ] || [ ! -f "${PKG_CRATES[0]}" ]; then echo "expected exactly one .crate file"; exit 1; fi
 PKG_TMP=$(python3 -I -c 'import tempfile; print(tempfile.mkdtemp(prefix="xprecfft-pkg-"))')
@@ -237,7 +237,7 @@ done
 python3 -I -c 'import sys, tarfile; tarfile.open(sys.argv[1]).extractall(sys.argv[2], filter="data")' "${PKG_CRATES[0]}" "$PKG_TMP/unpacked"
 PKG_LOG="$PKG_TMP/test.log"
 PKG_STATUS=0
-(cd "$PKG_TMP"/unpacked/ricemath-xprec-fft-* && PATH="$PKG_TMP/bin" CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}" RUSTUP_HOME="${RUSTUP_HOME:-$HOME/.rustup}" CARGO_TARGET_DIR="$PWD_GATE/target/package-test" cargo test --offline) >"$PKG_LOG" 2>&1 || PKG_STATUS=$?
+(cd "$PKG_TMP"/unpacked/ricemath-xprec-fft-* && PATH="$PKG_TMP/bin" CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}" RUSTUP_HOME="${RUSTUP_HOME:-$HOME/.rustup}" CARGO_TARGET_DIR="$PWD_GATE/target/package-test" cargo test --offline --config "patch.crates-io.ricemath-core.path='$PWD_GATE/vendor/generated/num-core'") >"$PKG_LOG" 2>&1 || PKG_STATUS=$?
 if [ "$PKG_STATUS" -ne 0 ]; then cat "$PKG_LOG"; fi
 PKG_SUM=0
 while IFS= read -r line; do
