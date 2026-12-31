@@ -153,7 +153,7 @@ pub(crate) fn narrow(from: &[f64], to: &mut [f32]) -> Result<(), Error> {
 /// The test of an exact form: it agrees with the plain form to 12 digits.
 #[cfg(test)]
 pub(crate) fn agrees(exact: Result<Fraction, Error>, plain: f64) {
-    let value = exact.map(nearest).unwrap_or(f64::NAN);
+    let value = exact.map_or(f64::NAN, nearest);
     assert!(
         (value - plain).abs() <= plain.abs() * 1e-12,
         "exact {value}, plain {plain}"
