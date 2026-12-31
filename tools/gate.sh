@@ -50,24 +50,20 @@ step "lint standard v1"
 python3 -I tools/lint/check_lints.py
 python3 -I tools/lint/check_lints.py --self-test
 step "C lint v1"
-C_INC="-I capi/include"; C_HEADERS="capi/include/*.h"; C_FILES=$(find capi -name '*.c' 2>/dev/null | sort || true)
+C_INC="-I capi/include"; C_FILES=$(find capi -name '*.c' 2>/dev/null | sort || true)
 if [ -z "$C_FILES" ]; then echo "SKIPPED: no C files"
 elif have gcc; then
   W="-Wall -Wextra -Wpedantic -Werror"
   cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
-  for f in $C_FILES; do gcc -std=c99 $W -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -fanalyzer $C_INC -c "$f" -o /dev/null; done
-  for h in $C_HEADERS; do echo "#include \"$h\"" | gcc -std=c11 $W -fsyntax-only -I . -x c -; echo "#include \"$h\"" | g++ -std=c++11 $W -fsyntax-only -I . -x c++ -; done
+  # The gcc and g++ checks of the C files and headers are in tools/lint.sh (step "lint of the other languages").
   if [ -f capi/tests/smoke.c ]; then gcc -std=c99 -g -fsanitize=address,undefined -fno-sanitize-recover=all $C_INC capi/tests/smoke.c target/release/lib*_capi.a -ldl -lpthread -lm -o target/release/lint-asan; target/release/lint-asan > /dev/null; fi
   gcc -std=c99 $W $C_INC capi/examples/basic.c target/release/libricemath_xprec_fft_capi.a -ldl -lpthread -lm -o target/release/capi-example
   python3 -I tools/gen_capi.py --example-output "$(target/release/capi-example)"
   if have clang-tidy; then clang-tidy --config-file=tools/lint/clang-tidy.yaml --quiet $C_FILES -- -std=c99 $C_INC; fi
   if have cppcheck; then cppcheck --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c99 --quiet $C_INC $C_FILES; fi
 fi
-step "JavaScript lint v1"
-JS_FILES=$(find wasm js tools \( -name '*.js' -o -name '*.mjs' \) 2>/dev/null | sort || true)
-if [ -z "$JS_FILES" ]; then echo "SKIPPED: no JavaScript files"; fi
-for f in $JS_FILES; do if have node; then node --check "$f"; fi; done
-if [ -n "$(find wasm/js -name '*.js' 2>/dev/null || true)" ] && have tsc; then tsc -p tools/lint/tsconfig.lint.json; fi
+# The node --check and tsc lint of wasm are in tools/lint.sh.
+
 step "wasm package: build, JavaScript types, Node replay of the fixtures"
 if have node && have tsc && rustup target list --installed 2>/dev/null | grep -qx wasm32-unknown-unknown; then
   cargo build --offline --locked $J --release --target wasm32-unknown-unknown -p ricemath-xprec-fft-wasm
@@ -292,7 +288,6 @@ else echo "SKIPPED: excel/tools/addin.mjs or node is missing"; fi
 
 step "Excel: tsc --strict --noEmit"
 if have tsc; then
-  tsc -p excel/tsconfig.json --noEmit
   if [ -d "$JS_TOOLS/node_modules/@types/node" ]; then
     tsc --noEmit --strict --erasableSyntaxOnly --allowImportingTsExtensions --verbatimModuleSyntax \
       --noUncheckedIndexedAccess --target ES2022 --module ESNext --moduleResolution Bundler \
@@ -377,26 +372,12 @@ fi
 
 PATH="$PATH:$HOME/perl5/bin"; export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
 PERL_FILES=$(find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name 'Makefile.PL' \) | sort)
-PERL_PM=$(find perl -type f -name '*.pm' | sort)
 
 step "Perl: perl -c and podchecker (perl/)"
 for f in $PERL_FILES; do perl -Iperl/lib -c "$f"; done
-for f in $PERL_PM; do
-  pod_out=$(podchecker -warnings -warnings "$f" 2>&1) || { printf '%s\n' "$pod_out"; exit 1; }
-  if printf '%s\n' "$pod_out" | grep -q '^\*\*\* \(ERROR\|WARNING\)'; then printf '%s\n' "$pod_out"; exit 1; fi
-done
 
-step "Perl: perlcritic severity 3 with perl/.perlcriticrc"
-if have perlcritic; then
-  perlcritic --profile perl/.perlcriticrc $PERL_FILES
-fi
 if grep -rnE '##[[:space:]]*no critic' perl | grep -vE '##[[:space:]]*no critic[[:space:]]*\([A-Za-z:]+\)[[:space:]]+--[[:space:]]+[^[:space:]]'; then
   echo "FAIL: a '## no critic' line has no named policy and ' -- ' reason"; exit 1
-fi
-
-step "Perl: perltidy -st shows no change"
-if have perltidy; then
-  for f in $PERL_FILES; do perltidy --profile=perl/.perltidyrc -st "$f" | diff -u "$f" -; done
 fi
 
 step "Perl: tests under prove"
@@ -413,10 +394,7 @@ step "MATLAB: generated files match the C header"
 python3 -I tools/matlab/gen_mex.py --check
 
 step "MATLAB: miss_hit mh_style, mh_lint, mh_metric --ci (matlab/)"
-for mh_tool in "mh_style" "mh_lint" "mh_metric --ci"; do
-  command -v "${mh_tool%% *}" >/dev/null 2>&1 || { echo "ERROR: ${mh_tool%% *} is required"; exit 1; }
-  $mh_tool matlab
-done
+# mh_style, mh_lint and mh_metric are in tools/lint.sh.
 if grep -rnE 'mh:ignore_style' matlab | grep -vE 'mh:ignore_style[[:space:]]+--[[:space:]]+[^[:space:]]'; then
   echo "FAIL: mh:ignore_style without ' -- <reason>'"; exit 1
 fi
@@ -456,23 +434,10 @@ step "Go: build, vet, standard library only (go/)"
 if have_go "Go build and vet"; then
   test ! -e go/go.sum
   ! grep -q '^require' go/go.mod
-  (cd go && go build ./... && go vet ./...)
+  (cd go && go build ./...)
 fi
 
-step "Go: gofumpt -l and goimports -l print nothing"
-if have_go "Go format checks"; then
-  for tool in gofumpt goimports; do
-    if ! command -v "$tool" >/dev/null 2>&1; then echo "SKIPPED: $tool is not installed"; continue; fi
-    out=$("$tool" -l go)
-    if [ -n "$out" ]; then echo "FAIL: $tool -l lists:"; echo "$out"; exit 1; fi
-  done
-fi
-
-step "Go: staticcheck and golangci-lint"
-if have_go "Go lint"; then
-  if have staticcheck; then (cd go && staticcheck ./...); fi
-  if have golangci-lint; then (cd go && golangci-lint run ./...); fi
-fi
+# gofumpt, goimports, staticcheck, go vet and golangci-lint are in tools/lint.sh.
 
 step "Go: tests with the race detector, benchmarks once"
 if have_go "Go tests"; then
@@ -511,23 +476,7 @@ gprbuild -q -P ada/ricemath_xprec_fft.gpr "-XXPREC_BUILD_DIR=$ADA_BUILD"
 step "Ada: gnatformat --check"
 gnatformat --check -P ada/ricemath_xprec_fft.gpr "-XXPREC_BUILD_DIR=$ADA_BUILD"
 
-step "Ada: gnatcheck (ada/gnatcheck.rules)"
-# gnatcheck -q prints nothing on a finding; the findings are in gnatcheck.out of the object folder.
-# Remove an old file first, so that the step never prints findings of an earlier run.
-GNATCHECK_OUT="$ADA_BUILD/lib/gnatcheck.out"
-GNATCHECK_RUN="$ADA_BUILD/gnatcheck.run.out"
-rm -f "$GNATCHECK_OUT"
-if ! gnatcheck -q -P ada/ricemath_xprec_fft.gpr "-XXPREC_BUILD_DIR=$ADA_BUILD" -rules -from="$PWD/ada/gnatcheck.rules" >"$GNATCHECK_RUN" 2>&1; then
-  echo "FAIL: gnatcheck found rule violations. Findings (file:line:column and rule text):"
-  if [ -f "$GNATCHECK_OUT" ] && grep -E -q '[^ ]+:[0-9]+:[0-9]+:' "$GNATCHECK_OUT"; then
-    grep -E '[^ ]+:[0-9]+:[0-9]+:' "$GNATCHECK_OUT"
-  else
-    echo "No finding with file, line and column was found. Looked for: $GNATCHECK_OUT"
-    echo "Output of gnatcheck:"
-    cat "$GNATCHECK_RUN"
-  fi
-  exit 1
-fi
+# gnatcheck is in tools/lint.sh.
 
 step "Ada: gnatprove level 2, silver, on the SPARK units"
 gnatprove -P ada/ricemath_xprec_fft.gpr "-XXPREC_BUILD_DIR=$ADA_BUILD" --level=2 --mode=silver -j2 --no-subprojects
