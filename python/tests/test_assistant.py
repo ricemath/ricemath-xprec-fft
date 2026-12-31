@@ -17,8 +17,9 @@ class AssistantTests(unittest.TestCase):
 
     def test_package_has_the_file(self) -> None:
         """Given the package, when its resource is opened, then it equals the docs file."""
-        resource = importlib.resources.files("pyrmathxprecfft").joinpath("assistant.json")
-        text = resource.read_text("utf-8")
+        text = (
+            importlib.resources.files("pyrmathxprecfft").joinpath("assistant.json").read_text("utf-8")
+        )
         assert text == (ROOT / "docs/assistant/functions.json").read_text("utf-8")
         assert json.loads(text)["library"] == "pyrmathxprecfft"
 
