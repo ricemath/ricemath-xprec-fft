@@ -22,7 +22,10 @@ function real(v, name, fail) {
   let den = 1n;
   if (typeof v === 'bigint') {
     num = v;
-  } else if (v !== null && typeof v === 'object' && typeof v.num === 'bigint' && typeof v.den === 'bigint') {
+  } else if (
+    v !== null && typeof v === 'object'
+    && typeof v.num === 'bigint' && typeof v.den === 'bigint'
+  ) {
     num = v.num;
     den = v.den;
   } else {
@@ -33,7 +36,10 @@ function real(v, name, fail) {
       throw fail('invalid_input', name, 'must be in the range of a 64-bit integer');
     }
     if (part > TWO53 || part < -TWO53) {
-      throw fail('invalid_input', name, 'must have parts of at most 2^53, so that f64 holds them exact');
+      throw fail(
+        'invalid_input', name,
+        'must have parts of at most 2^53, so that f64 holds them exact',
+      );
     }
   }
   if (den === 0n) {

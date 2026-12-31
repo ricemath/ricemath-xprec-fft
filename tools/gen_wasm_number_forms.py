@@ -65,7 +65,10 @@ function real(v, name, fail) {
   let den = 1n;
   if (typeof v === 'bigint') {
     num = v;
-  } else if (v !== null && typeof v === 'object' && typeof v.num === 'bigint' && typeof v.den === 'bigint') {
+  } else if (
+    v !== null && typeof v === 'object'
+    && typeof v.num === 'bigint' && typeof v.den === 'bigint'
+  ) {
     num = v.num;
     den = v.den;
   } else {
@@ -76,7 +79,10 @@ function real(v, name, fail) {
       throw fail('invalid_input', name, 'must be in the range of a 64-bit integer');
     }
     if (part > TWO53 || part < -TWO53) {
-      throw fail('invalid_input', name, 'must have parts of at most 2^53, so that f64 holds them exact');
+      throw fail(
+        'invalid_input', name,
+        'must have parts of at most 2^53, so that f64 holds them exact',
+      );
     }
   }
   if (den === 0n) {
@@ -171,12 +177,15 @@ def build() -> tuple[str, str]:
     )
     dts = (
         f"// {MARK}\n"
-        "import type { ComplexOptions, Deconvolved, ErrorKind, Numbers, RealOptions, WithComplexVariance } from './index.js';\n\n"
-        "/** An exact number: a `bigint`, or a ratio with `bigint` parts. Each part is at most 2^53. */\n"
+        "import type {\n  ComplexOptions, Deconvolved, ErrorKind, Numbers, RealOptions,\n"
+        "  WithComplexVariance,\n} from './index.js';\n\n"
+        "/** An exact number: a `bigint`, or a ratio with `bigint` parts.\n"
+        " * Each part is at most 2^53. */\n"
         "export type Ratio = bigint | { num: bigint; den: bigint };\n\n"
         "/** The `F32` and `Ratio` forms of the functions. */\n"
         "export interface NumberForms {\n" + "\n".join(types) + "\n}\n\n"
-        "/** Builds the forms over the plain functions `api`. `fail` makes the error of a refused number. */\n"
+        "/** Builds the forms over the plain functions `api`.\n"
+        " * `fail` makes the error of a refused number. */\n"
         "export function numberForms(\n  api: unknown,\n"
         "  fail: (kind: ErrorKind, argument: string, reason: string) => Error,\n): NumberForms;\n"
     )
