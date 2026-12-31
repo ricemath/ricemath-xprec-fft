@@ -53,3 +53,39 @@ fn repository_text(path: &str) -> Option<String> {
     }
     Some(std::fs::read_to_string(root.join(path)).unwrap())
 }
+
+#[test]
+fn irfft_rejected_inputs_preserve_output() {
+    use ricemath_xprec_fft::{ComplexDouble, Error, fft_scratch_len, irfft};
+    let zero = ComplexDouble { re: DoubleDouble::ZERO, im: DoubleDouble::ZERO };
+    let marker = DoubleDouble::from(7.0);
+    let mut out = [marker; 4];
+    let mut scratch = vec![zero; fft_scratch_len(4).unwrap()];
+    assert!(matches!(irfft(&[zero; 2], &mut out, &mut scratch), Err(Error::Length { name: "x", .. })));
+    assert_eq!(out, [marker; 4]);
+    assert!(matches!(irfft(&[zero; 3], &mut out, &mut []), Err(Error::Length { name: "scratch", .. })));
+    assert_eq!(out, [marker; 4]);
+    let mut spectrum = [zero; 3];
+    spectrum[1].re = DoubleDouble::from(f64::NAN);
+    assert!(matches!(irfft(&spectrum, &mut out, &mut scratch), Err(Error::InvalidInput { name: "x", .. })));
+    assert_eq!(out, [marker; 4]);
+    spectrum = [ComplexDouble { re: DoubleDouble::from(f64::MAX), im: DoubleDouble::ZERO }; 3];
+    assert!(matches!(irfft(&spectrum, &mut out, &mut scratch), Err(Error::Overflow { function: "irfft" })));
+    assert_eq!(out, [marker; 4]);
+}
+
+#[test]
+fn binding_documents_name_the_public_api() {
+    let Some(c_doc) = repository_text("docs/c-api.md") else { return; };
+    let header = repository_text("capi/include/ricemath_xprec_fft.h").unwrap();
+    for line in header.lines() {
+        if let Some(rest) = line.strip_prefix("int32_t rm_xprecfft_") {
+            let name = rest.split('(').next().unwrap();
+            assert!(c_doc.contains(&format!("`{name}`")), "missing C name {name}");
+        }
+    }
+    let go_doc = repository_text("docs/go.md").unwrap();
+    for name in ["Unit", "Fft", "FftU", "Rfft", "RfftU", "Irfft", "Convolve", "ConvolveU", "Czt", "CztU", "Deconvolve", "DeconvolveU", "FftScratchLen", "ConvolveScratchLen", "CztScratchLen", "DeconvolveScratchLen"] {
+        assert!(go_doc.contains(&format!("`{name}`")), "missing Go name {name}");
+    }
+}
