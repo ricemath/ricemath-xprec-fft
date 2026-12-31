@@ -52,3 +52,6 @@ current scope. No new grade is assigned here.
 - Optional tooling: cargo-public-api and the Python build frontend are not
   prerequisites for these focused checks. Coverage and the full gate run in
   merge checks. No grade is inferred from a skipped tool.
+
+No numerical regression is ignored. The existing ignored timing benchmark
+keeps its timing-only purpose; it is not evidence for a repaired finding.

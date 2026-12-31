@@ -639,3 +639,10 @@ were equal. Go uses math.Hypot; Rust uses libm::hypot. A condition factor is
 an f64 estimate, so the test retains exact value bits and bounds the factor
 difference by one relative f64 epsilon. This corrects D5.13 but disproves
 the universal claim in D5.19. No numerical algorithm was changed.
+
+Final focused recheck: 49 SVERIF, 6 repair, 5 root, 6 Fourier, 22 C and
+3 binding checks pass (91 total). The binding runner completes in 2.31 seconds
+with cached builds. Rust formatting and focused clippy pass. The oracle script
+passes Ruff lint and formatting. The Go cgo package passes golangci-lint with
+0 issues. Fixture hashes and the bibliography check pass. The source-generator
+number-form check passes for all four modules. No fixture row was changed.
