@@ -10,19 +10,7 @@ It needs Java 22 or later. Start Java with `--enable-native-access=ALL-UNNAMED`.
 
 ## Install
 
-### From the source
-
-These steps work today. Run them in a checkout of this repository.
-
-1. Build the C library: `cargo build --release -p ricemath-xprec-fft-capi`
-2. Compile the classes: `javac --release 22 -d build/classes $(find java/src/main/java -name '*.java')`
-3. Make the jar: `jar --create --file ricemath-xprec-fft.jar -C build/classes .`
-4. Start Java with the jar on the class path and the system property that names the C library:
-   `java --enable-native-access=ALL-UNNAMED -Dricemath.xprec-fft.lib=$PWD/target/release/libricemath_xprec_fft_capi.so -cp ricemath-xprec-fft.jar:. Basic`
-
-### From Maven Central
-
-When the package is on Maven Central, this command installs it:
+Install with Maven using this dependency in your `pom.xml`:
 
 ```xml
 <dependency>
@@ -32,11 +20,22 @@ When the package is on Maven Central, this command installs it:
 </dependency>
 ```
 
-With Gradle:
+Or install with Gradle:
 
 ```groovy
 implementation 'com.ricemath:ricemath-xprec-fft:0.1.0'
 ```
+
+
+### Build from the source
+
+If the registry does not have this version, build it from the source. Run these steps in a checkout of this repository.
+
+1. Build the C library: `cargo build --release -p ricemath-xprec-fft-capi`
+2. Compile the classes: `javac --release 22 -d build/classes $(find java/src/main/java -name '*.java')`
+3. Make the jar: `jar --create --file ricemath-xprec-fft.jar -C build/classes .`
+4. Start Java with the jar on the class path and the system property that names the C library:
+   `java --enable-native-access=ALL-UNNAMED -Dricemath.xprec-fft.lib=$PWD/target/release/libricemath_xprec_fft_capi.so -cp ricemath-xprec-fft.jar:. Basic`
 
 The released jar holds the C library for each platform. With it, you need no other install.
 
