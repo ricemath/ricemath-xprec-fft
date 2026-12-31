@@ -70,7 +70,7 @@ and grade. The word repaired alone is not proof.
 | F10 | repaired under D6.2's shared-example rule. `double_parts_example_reads_both_parts_and_finiteness` passes for both parts and finite/nonfinite values. |
 | F11 | repaired: irfft states its output rule and `irfft_rejected_inputs_preserve_output` passes. |
 | F12 | repaired as a statement/register mismatch. The sqrt derivation was read and `python3 -I tools/bibliography.py --check` passes. Unread sources remain unread. |
-| F13 | not repaired; open at B. The `src/lib.rs` export comparison still finds README omissions. Recording them is not a fix. |
+| F13 | repaired: `readme_functions_names_each_export` and `readme_without_czt_f32_line_fails_naming_it` pass (tests/readme_exports.rs). |
 | F14 | repaired by the D7.2 format correction; `tools/oracle/gen_fixtures.py` regenerates all 515 rows in memory without a write. |
 | F15 | repaired: `sqrt_replays_the_fixtures` and `unit_replays_the_fixtures` pass at 2^-102. |
 | F16 | repaired: `spec_references_the_double_parts_property` and the referenced accessor test pass. |

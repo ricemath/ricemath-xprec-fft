@@ -75,7 +75,7 @@ See [the guides](docs/guide/index.md) for the common tasks, with examples in Rus
 - `convolve`, `convolve_u`, `convolve_scratch_len`, `czt`, `czt_u`, `czt_scratch_len`: convolution and chirp z-transform, with variances of the outputs
 - `deconvolve`, `deconvolve_u`, `deconvolve_scratch_len`: circular deconvolution, with variances of the outputs
 - `ComplexDouble`: the type of a complex number with two `DoubleDouble` parts
-- `unit`: the function that gives the point of the unit circle for a turn
+- `unit`: the function that gives the point `k / n` of a turn on the unit circle
 - `ExactNumber`: the number form of an exact input (a type)
 - `Fraction`: the number form of an exact ratio of two integers (a type)
 - `czt_f32`: the function for the chirp z-transform of `f32` inputs
