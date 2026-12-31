@@ -65,9 +65,11 @@ def check_index(found: list[pathlib.Path]) -> None:
 def python_env(tmp: pathlib.Path) -> dict[str, str]:
     """Build the Python package from the C library and return the environment for it."""
     run(["cargo", "build", "--offline", "--locked", "--release", "-p", "ricemath-xprec-fft-capi"])
-    name = {"win32": "ricemath_xprec_fft_capi.dll", "darwin": "libricemath_xprec_fft_capi.dylib"}.get(
-        sys.platform, "libricemath_xprec_fft_capi.so"
-    )
+    names = {
+        "win32": "ricemath_xprec_fft_capi.dll",
+        "darwin": "libricemath_xprec_fft_capi.dylib",
+    }
+    name = names.get(sys.platform, "libricemath_xprec_fft_capi.so")
     library = ROOT / "target/release" / name
     package = tmp / "pkg/pyrmathxprecfft"
     (package / "_lib").mkdir(parents=True)
