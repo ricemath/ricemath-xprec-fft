@@ -7,9 +7,11 @@ use std::process::Command;
 
 #[test]
 fn gate_scope_self_test_passes() {
+    let required = std::env::var("RICEMATH_REPO_TESTS").as_deref() == Ok("1");
     let root = env!("CARGO_MANIFEST_DIR");
     let script = format!("{root}/tools/gate_scope.py");
     if !Path::new(&script).exists() {
+        assert!(!required, "tools/gate_scope.py is missing");
         eprintln!("skipped: tools/gate_scope.py is not packaged");
         return;
     }
@@ -18,6 +20,7 @@ fn gate_scope_self_test_passes() {
         .current_dir(root)
         .output()
     else {
+        assert!(!required, "MISSING TOOL: python3");
         eprintln!("skipped: python3 is not installed");
         return;
     };
