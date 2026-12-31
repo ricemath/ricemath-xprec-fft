@@ -23,7 +23,7 @@ Base: b759fa3ba6a8ad859391694c9ed646274211ea02. Recheck 1 base: 2975863a162006e4
 | D1.8 | yes | `src/lib.rs` `pub use` lines against `functions` of spec/*.yaml: no name missing |
 | D1.9 | yes | `src/lib.rs` `pub use` lines against `functions` of spec/*.yaml: no name missing |
 | D1.10 | no | Finding F18: public czt_f32 and deconvolve_f32 now exist; src/lib.rs exports them. Historical evidence:  `grep -n f32 src/*.rs` -> no output; no public item for the excluded features |
-| D1.11 | SKIPPED | PROVENANCE.md: no upstream code is ported, so there is no upstream function list; the upstream column of fresh_points.tsv is `-` |
+| D1.11 | SKIPPED | Reason: PROVENANCE.md states that no upstream code is ported. The fresh generator supplies a dash for every upstream field. There is no upstream list to compare; F2 retains this limit. |
 | D1.12 | no | Finding F18: the excluded f32 surface now exists. Historical evidence:  `grep -n f32 src/*.rs` -> no output; no public item for the excluded features |
 | D1.13 | yes | `grep -rnE 'todo!|unimplemented!|panic!|unreachable!' src/` -> no output |
 | D1.14 | yes | `grep -L 'status: implemented' spec/*.yaml` -> no output |
@@ -107,7 +107,7 @@ Base: b759fa3ba6a8ad859391694c9ed646274211ea02. Recheck 1 base: 2975863a162006e4
 | D5.5 | yes | `c_probe_codes_null_pointers_and_detail`: after a failing call the detail holds the kind, a non-empty name and a non-empty reason. |
 | D5.6 | yes | D5.6 C bridge fixture suites pass: parity, parity_products, parity_unfold and scalars (22 tests). |
 | D5.7 | yes | `ddSqrt`, `amplitudePhaseUncertainty`, `fftScratchLen` found in wasm/js/index.d.ts |
-| D5.8 | yes | D5.8 reachable error kinds pass in `node_probe_wasm_error_kinds`. Length and internal are reserved; no public trigger is claimed. |
+| D5.8 | SKIPPED | Reason: D5.8 reachable invalid_input and overflow cases pass in node_probe_wasm_error_kinds. Length and internal remain reserved; the full four-kind public-call criterion is not proved. Finding F2. |
 | D5.9 | yes | D5.9 `tools/sverif/binding_checks.mjs` runs the wasm oracle and Rust-bit replay; all three binding checks pass. |
 | D5.10 | yes | `grep '^func [A-Z]' go/*.go go/cgo/*.go`: all listed names present (scalar operations are methods) |
 | D5.11 | yes | D5.11 focused Go checks pass for wrapper types and reachable input, length and overflow errors. Write remains reserved. |
@@ -115,29 +115,29 @@ Base: b759fa3ba6a8ad859391694c9ed646274211ea02. Recheck 1 base: 2975863a162006e4
 | D5.13 | yes | D5.13 `TestFreshTransformBits` checks 50 fresh inputs each for five transforms. Value bits match; the f64 factor uses the documented epsilon bound. |
 | D5.14 | yes | D5.14 C fixture suites and Go/cgo fixture comparisons pass in the focused binding checks. |
 | D5.15 | yes | `grep '^def ' python/pyrmathxprecfft/__init__.py`: all listed names present |
-| D5.16 | yes | D5.16 Python `test_errors_and_examples` passes in the focused binding checks. Internal remains reserved. |
+| D5.16 | SKIPPED | Reason: D5.16 test_errors_and_examples passes for reachable exceptions. The reserved internal code has no natural public-call trigger; the full literal criterion is not proved. Finding F2. |
 | D5.17 | yes | D5.17 Python scalar and transform oracle replay plus four-thread Rust bit checks pass. |
 | D5.18 | yes | no pyo3 folder on the base; not a finding (owner 2026-12-06) |
-| D5.19 | no | Finding F2 limit: universal bit parity is false for the f64 factor. At fresh point 11, Go gives 1.279657675578679 and Rust gives 1.2796576755786793. Python and wasm fresh 50-point coverage is not established. |
+| D5.19 | no | Finding F2: TestFreshTransformBits covers 50 inputs for five Go/C transforms, with exact value bits and an epsilon factor bound. This is not 50 fresh points per function per binding. Python and wasm checks replay fixtures. |
 | D5.20 | yes | D5.20 `binding_documents_name_the_public_api` compares C header names and the Go transform inventory with binding documents. |
 | D5.21 | yes | D5.21 PLAN.md records a historical build sequence. Current Go scope is in docs/go.md and D5.10-D5.14; no plan edit is needed. |
-| D6.1 | yes | D6.1 corrected to the audited scope; see repair addendum and tests/sverif_repairs.rs. |
-| D6.2 | yes | D6.2 corrected to the audited scope; see repair addendum and tests/sverif_repairs.rs. |
+| D6.1 | yes | D6.1 scoped presence and method-page rule: missing-doc documentation build exits 0; docs/methods/ describes rules and citation status. This closes F9 as a statement correction, not a proof of source completeness. |
+| D6.2 | yes | D6.2 shared-example rule: double_parts_example_reads_both_parts_and_finiteness passes; it reads hi and lo and tests both finite and infinite inputs. See the current command evidence. |
 | D6.3 | no | Finding F18: crate docs describe f32 number forms, while function docs still say no f32 form. The old D6.3 audit is historical. |
-| D6.4 | yes | D6.4 corrected to the audited scope; see repair addendum and tests/sverif_repairs.rs. |
-| D6.5 | yes | D6.5 corrected to the audited scope; see repair addendum and tests/sverif_repairs.rs. |
+| D6.4 | yes | D6.4 irfft now states validation and inverse-overflow output preservation. irfft_rejected_inputs_preserve_output passes all four cases. |
+| D6.5 | yes | D6.5 sqrt has a local derivation and an unread see-also citation. bibliography: ok. The six incomplete methods remain gaps; no unread paper is claimed as evidence. |
 | D6.6 | yes | bibliography: ok; D6.6 command audit below. |
-| D6.7 | yes | D6.7 corrected to the audited scope; see repair addendum and tests/sverif_repairs.rs. |
-| D6.8 | SKIPPED | Reason: no authoritative inventory of machine or branch names; path scan is partial; D6.8 command audit below. |
+| D6.7 | yes | D6.7 accurately records the original four omitted names, as a limited inventory statement. The README export comparison now finds nine omissions. Recording omissions does not fix them: Finding F13 remains open. |
+| D6.8 | SKIPPED | Reason: D6.8 path-prefix scan matches only the historical search patterns in dod.md and report.md. No authoritative inventory of prohibited names exists. A two-prefix scan cannot prove the universal statement; Finding F2. |
 | D6.9 | yes | independence is explicit; D6.9 command audit below. |
 | D7.1 | yes | 515 regenerated data rows match; D7.1 command audit below. |
-| D7.2 | yes | D7.2 corrected to the audited scope; see repair addendum and tests/sverif_repairs.rs. |
+| D7.2 | yes | D7.2 matches the five-column generator format: split pairs for double-double values, exact integer samples for deconvolution, scalar metadata. All 515 rows regenerate in memory. |
 | D7.3 | yes | eleven fixture counts match; D7.3 command audit below. |
-| D7.4 | yes | D7.4 corrected to the audited scope; see repair addendum and tests/sverif_repairs.rs. |
+| D7.4 | yes | D7.4 sqrt_replays_the_fixtures and unit_replays_the_fixtures pass at 2^-102. Accumulated property bounds are separate; no assertion was weakened. |
 | D7.5 | yes | ignored test has a reason; D7.5 command audit below. |
 | D7.6 | yes | all 40 validation references found; D7.6 command audit below. |
-| D7.7 | yes | D7.7 corrected to the audited scope; see repair addendum and tests/sverif_repairs.rs. |
-| D7.8 | yes | D7.8 corrected to the audited scope; see repair addendum and tests/sverif_repairs.rs. |
+| D7.7 | yes | D7.7 corrected double_parts reference resolves to double_parts_example_reads_both_parts_and_finiteness, which passes. All 40 spec test references exist. |
+| D7.8 | yes | D7.8 wasm replay checks generator accuracy and Rust bit parity separately. The binding runner passes after the reference example generates its prerequisite. Neither parity nor round trips alone prove independent accuracy. |
 | D7.9 | SKIPPED | Reason: the current run reserves the full gate for merge tests. D7.9 command audit below is historical; no current GATE GREEN is claimed. |
 
 ## Findings
@@ -689,5 +689,131 @@ GATE GREEN result or assign a grade.
 ## Independent recheck after the last fixes
 
 Verification base: ad097e5f49c4408f0fd242b79f5df992f4458ed8.
-This section supersedes earlier dispositions. Focused evidence is being
-checked against the current source. The full gate belongs to merge tests.
+Starting checkout head: a4112c9a2861c703003e24a7e9f5ba8ee69a643e.
+Date: 2026-12-31. This section supersedes earlier finding dispositions.
+Earlier command outputs remain historical. No implementation code, fixture,
+plan, gate control or lint exception changed in this recheck.
+
+The grade is **B**. F2, F13 and F18 remain open at B. Passing repair tests
+close the listed repairs only. They do not close their missing coverage or
+source limits. No finding has a grade below B.
+
+### Current finding dispositions
+
+| Finding | Status | Grade | Evidence and disposition |
+|---|---|---|---|
+| F1 | closed | - | `src/lib.rs` and the scalar/transform docs contain number-form text. The original absence of such text is fixed. Its current inconsistency is tracked separately as F18. |
+| F2 | limit | B | `fresh_scalar_point_counts_meet_the_statements` and the binding checks pass. Independent FFT length coverage, universal fresh binding parity, D1.11, D5.8, D5.16 and D6.8 remain limited as listed below. |
+| F3 | closed | - | `neg_negates_both_parts_and_rejects_a_null_result_pointer` passes. The C boundary test now calls negation for finite input and a null result. Binding replay checks also pass. |
+| F4 | closed | - | `fft_overflow_never_gives_ok_with_nan` passes, enabled. The test covers both directions and both transform paths, with output preservation on overflow. |
+| F5 | closed | - | `uniform_uncertainty_conserves_total_variance` passes. D4.19 now distinguishes one uncertain component from two. |
+| F6 | closed | - | `real_round_trips_and_czt_fft_identity` and `non_dyadic_czt_step_cannot_represent_exact_fft_grid` pass. D2.14 and D4.18 distinguish exact dyadic grids from rounded steps. |
+| F7 | closed | - | `deconvolution_ratio_f64_limits_requested_tolerance` passes. D2.16 now uses an f64 rounding bound for the f64 factor. |
+| F8 | closed | - | `fft_real_symmetry_and_half_spectrum` passes. D4.9 permits its stated roundoff bound and records a nonzero residual. |
+| F9 | closed | - | `RUSTDOCFLAGS='-D missing_docs' cargo doc --offline --locked --no-deps -p ricemath-xprec-fft` exits 0. D6.1 now separates item text from method-level explanations; the method pages were read. This is a statement correction. |
+| F10 | closed | - | `double_parts_example_reads_both_parts_and_finiteness` passes. D6.2 permits the shared example and this explicit accessor test. |
+| F11 | closed | - | `irfft_rejected_inputs_preserve_output` passes. The irfft doc now states validation and overflow preservation. |
+| F12 | closed | - | `python3 -I tools/bibliography.py --check` prints bibliography: ok. The sqrt method derives the step; its unread citation is see-also. Six incomplete methods stay in the gap register. |
+| F13 | open | B | `src/lib.rs` export comparison with the README Functions section still finds omissions. The current nine names are listed below. Recording four omissions in D6.7 did not repair the README. |
+| F14 | closed | - | `tools/oracle/gen_fixtures.py` regenerates all 515 data rows in memory, unchanged. D7.2 now distinguishes pairs, integer samples and metadata. |
+| F15 | closed | - | `sqrt_replays_the_fixtures` and `unit_replays_the_fixtures` pass. tests/turn.rs uses 2^-102 for both replay checks. |
+| F16 | closed | - | `spec_references_the_double_parts_property` and the referenced accessor test pass. The spec now names the correct property test. |
+| F17 | closed | - | `mw-test --full tools/sverif/binding_checks.mjs tools/sverif/guide_checks.mjs` passes all four checks. The wasm replay source checks both generator values and Rust bits; D7.8 now states their distinct purposes. |
+| F18 | open | B | `src/lib.rs` exports czt_f32 and deconvolve_f32 and describes f32 forms. Function docs and PLAN.md still say no f32 form. Cargo.toml lists libm and num_core. D1.10, D1.12, D1.15 and D6.3 are stale or inconsistent. |
+| R1 | closed | - | `guide_python_package_stages_the_platform_shared_library` passes for three platform names. The guide Node check passes real examples and its wrong-output self-test. |
+
+### Current command evidence
+
+Command: `python3 -I -c 'import mpmath; print(mpmath.__version__)'`
+
+Output: `1.3.0`; exit 0. No fallback interpreter was needed.
+
+Command: `mw-test --full tests/sverif.rs tests/sverif_repairs.rs tests/turn.rs tests/fourier.rs tests/double.rs tests/products.rs tests/unfold.rs`
+
+Output: exit 0. SVERIF: 49 passed; repair checks: 7 passed; roots: 5;
+Fourier: 6; double: 2; products: 7; unfold: 7. Total: 83 passed,
+0 failed, 0 ignored. SVERIF took 5.19 seconds; repairs took 0.18 seconds.
+No ignored test was enabled.
+
+Command: `mw-test --full -p ricemath-xprec-fft-capi tests/parity.rs tests/parity_products.rs tests/parity_unfold.rs tests/scalars.rs tests/boundary.rs`
+
+Output: exit 0. The fixture suites pass 7 + 7 + 7 + 1 tests, and the
+boundary suite passes 3 tests. Total: 25 passed. The separate boundary
+rerun also passes all three tests, including negation.
+
+Command: `cargo build --offline --locked --release -p ricemath-xprec-fft-capi`
+and `cargo run --offline --locked -q -p ricemath-xprec-fft-wasm --example reference > target/python-reference.txt`
+
+Output: both exit 0. These build the prerequisites for the binding checks.
+The first binding run lacked the reference file and failed with ENOENT.
+That setup failure is not a numerical failure and was not suppressed.
+
+Command: `mw-test --full tools/sverif/binding_checks.mjs tools/sverif/guide_checks.mjs`
+
+Output: 4 passed, 0 failed, 0 skipped; exit 0 in 2 seconds.
+The checks cover Go fixture/error/fresh-value parity, Python oracle and
+threaded bit replay, wasm oracle and bit replay, and the guide self-test.
+Each subprocess has a 55-second limit.
+
+Command: `RUSTDOCFLAGS='-D missing_docs' cargo doc --offline --locked --no-deps -p ricemath-xprec-fft`
+
+Output: documentation generated; exit 0. This proves doc presence only.
+
+Command: `python3 -I tools/bibliography.py --check`
+and `python3 -I tools/check_fixtures.py`
+
+Output: `bibliography: ok` and `fixtures: OK`; both exit 0.
+
+Command: an isolated Python `runpy.run_path` call loads
+`tools/sverif/fresh_points.py` and calls arithmetic, roots, transforms,
+products and unfolding. It compares each generated data row, with its
+upstream dash, with tests/sverif/generated/fresh_points.tsv.
+It does not call the writer.
+
+Output: `fresh oracle regeneration: 1125 data rows equal`; exit 0.
+Counts: add, sub, mul and div 200 each; sqrt 100; unit 200; dft 10;
+rfft 5; convolve 4; czt 3; deconvolve 3. The DFT directions share the
+five lengths 6, 9, 10, 13 and 64. This does not prove D2.8 or D2.20.
+
+Command: an isolated Python `runpy.run_path` call loads
+`tools/oracle/gen_fixtures.py`, calls its GROUPS and compares ROWS
+with the stored data rows. It does not call the writer.
+
+Output: `fixture regeneration: 515 data rows equal; no file written`;
+exit 0. A separate spec-reference existence check finds all 40 references.
+The existing accessor and spec-reference tests check F16 semantics.
+
+Command: compare identifiers in `pub use` statements in src/lib.rs with
+the README Functions section, using the Python script in the D6.7 audit.
+
+Output: `Error, ComplexVariance, ExactNumber, Fraction, czt_f32, czt_ratio, ComplexDouble, unit, deconvolve_f32`.
+The original four omissions persist. This is open F13, not a completed repair.
+
+### Limits and skipped checks
+
+- D1.11: PROVENANCE.md says no upstream code was ported. There is no
+  upstream function inventory; independent oracle tests are the available route.
+- D2.8, D2.10 and D2.20: the requested independent transform sample set is
+  not present. Property tests and fixture replays do not fill that gap.
+- D5.8 and D5.16: reachable errors pass, but reserved codes have no natural
+  public trigger. A test of two kinds cannot prove the full literal statement.
+- D5.19: Go/C checks cover five transforms on 50 fresh inputs each, not
+  every function of every binding. Python and wasm replays use fixtures.
+  The factor check permits one relative f64 epsilon. Its reported one-ulp
+  difference is not an exact parity assertion. No universal claim is made.
+- D6.8: the two-prefix scan matches only the historical search patterns in
+  docs/sverif/report.md and docs/sverif/dod.md. It does not prove absence of
+  every forbidden name. No authoritative prohibited-name inventory exists.
+- Source limits: DoubleDouble::new, fft, fft_u, czt, czt_u and unit remain
+  in the gap register. No unread source is treated as proof. No prohibited
+  source was read or requested. A bibliography pass validates the register;
+  it does not establish a missing derivation or the accuracy of a constant.
+- Optional tools: the earlier public-API tool and coverage skips remain
+  historical. This run uses the export source and focused tests; it claims
+  no new public-API tool output or coverage percentage.
+- D7.9 and acceptance criterion 3: the run instructions forbid a full gate.
+  No current GATE GREEN is claimed. Merge tests must run tools/gate.sh and
+  check exit 0 and the final line. The historical Ada caveat is not rerun
+  evidence for this head, and this recheck does not mark it fixed.
+
+SVERIF: B 2026-12-31 ad097e5f49c4408f0fd242b79f5df992f4458ed8
