@@ -196,7 +196,10 @@ fn crate_dependencies_and_source_limits_match_the_statement() -> TestResult {
             let production = text.split("#[cfg(test)]").next().unwrap();
             for forbidden in ["Vec<", "vec!", "Box<", "alloc::", "unsafe {"] {
                 assert!(
-                    !production.contains(forbidden),
+                    !production
+                        .lines()
+                        .filter(|line| !line.trim_start().starts_with("//"))
+                        .any(|line| line.contains(forbidden)),
                     "{} contains {forbidden}",
                     path.display()
                 );
