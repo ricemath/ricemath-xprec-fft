@@ -19,6 +19,8 @@ SUPPORTED = {
 AVAILABLE = ["f32", "ratio", "integer"]
 
 
-def phase_arguments(start: Phase, step: Phase, *, measured: bool) -> tuple[str, list[object]]:
+def phase_arguments(
+    start: Phase, step: Phase, *, measured: bool
+) -> tuple[str, list[object]]:
     """Choose only scalar forms present in the number-form register."""
     return select_phases((start, step), AVAILABLE, measured=measured)

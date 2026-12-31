@@ -5,11 +5,13 @@ from __future__ import annotations
 import ctypes as ct
 import math
 import sys
-from collections.abc import Sequence
 from fractions import Fraction
-from typing import SupportsFloat, TypeAlias
+from typing import TYPE_CHECKING, SupportsFloat, TypeAlias
 
 from ._errors import XprecFftError
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
 
 Phase: TypeAlias = int | float | Fraction | SupportsFloat
 
@@ -53,6 +55,7 @@ def select_phases(
     values: tuple[Phase, Phase], available: Sequence[str], *, measured: bool
 ) -> tuple[str, list[object]]:
     """Select a declared form, checking each scalar before C can convert it."""
+    name = "start"
     numpy = sys.modules.get("numpy")
     candidate = getattr(numpy, "float32", None)
     single = candidate if isinstance(candidate, type) else type(None)
@@ -61,13 +64,18 @@ def select_phases(
             raise _refused(name, "must be float, int, Fraction or numpy.float32")
     if all(isinstance(value, single) for value in values):
         if "f32" not in available:
-            raise _refused("start", "f32 form is not available")
+            raise _refused(name, "f32 form is not available")
         if not all(math.isfinite(float(value)) for value in values):
-            raise _refused("start", "the value is outside the finite f32 range")
+            raise _refused(name, "the value is outside the finite f32 range")
         return "" if measured else "_f32", [float(value) for value in values]
-    rounded = [_rounded(value, name) for name, value in zip(("start", "step"), values, strict=True)]
+    rounded: list[object] = [
+        _rounded(value, name) for name, value in zip(("start", "step"), values, strict=True)
+    ]
     if measured or any(isinstance(value, (float, single)) for value in values):
         return "", rounded
     if "ratio" not in available:
-        raise _refused("start", "ratio form is not available")
-    return "_ratio", [_ratio(value, name) for name, value in zip(("start", "step"), values, strict=True)]
+        raise _refused(name, "ratio form is not available")
+    ratios: list[object] = [
+        _ratio(value, name) for name, value in zip(("start", "step"), values, strict=True)
+    ]
+    return "_ratio", ratios

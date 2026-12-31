@@ -50,10 +50,12 @@ def render() -> str:
         '"""Registered scalar forms and checked phase dispatch."""\n\n'
         'from __future__ import annotations\n\n'
         'from ._number_dispatch import Phase, select_phases\n\n'
-        'SIGNATURES = {\n' + "\n".join(signatures) + "\n}\n"
+        "SIGNATURES = {\n" + "\n".join(signatures) + "\n}\n"
         "SUPPORTED = {\n" + "\n".join(supported) + "\n}\n"
         "AVAILABLE = " + json.dumps(available) + "\n\n\n"
-        "def phase_arguments(start: Phase, step: Phase, *, measured: bool) -> tuple[str, list[object]]:\n"
+        "def phase_arguments(\n"
+        "    start: Phase, step: Phase, *, measured: bool\n"
+        ") -> tuple[str, list[object]]:\n"
         '    """Choose only scalar forms present in the number-form register."""\n'
         "    return select_phases((start, step), AVAILABLE, measured=measured)\n"
     )

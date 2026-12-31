@@ -7,12 +7,25 @@ import struct
 import subprocess
 import sys
 import unittest
+from collections.abc import Iterator
+from contextlib import contextmanager
 from fractions import Fraction
 from pathlib import Path
 
 import pyrmathxprecfft as api
 
 ROOT = Path(__file__).resolve().parents[2]
+
+
+@contextmanager
+def expect_error(kind: type[Exception]) -> Iterator[None]:
+    """Check errors with unittest and no third-party test dependency."""
+    try:
+        yield
+    except kind:
+        return
+    message = f"expected {kind.__name__}"
+    raise AssertionError(message)
 
 
 class NumberFormsTests(unittest.TestCase):
@@ -51,12 +64,12 @@ class NumberFormsTests(unittest.TestCase):
         """Given an integer that loses bits, rounded and mixed calls raise errors."""
         for value in (2**53 + 1, Fraction(2**53 + 1), 2**100):
             for step in (1, 0.25):
-                with self.subTest(value=value, step=step), self.assertRaises(api.XprecFftError):
+                with self.subTest(value=value, step=step), expect_error(api.XprecFftError):
                     api.czt([1 + 0j], value, step, 1)
         for value in (True, False):
-            with self.assertRaises(api.XprecFftError):
+            with expect_error(api.XprecFftError):
                 api.czt([1 + 0j], value, 0.25, 1)
-        with self.assertRaises(ZeroDivisionError):
+        with expect_error(ZeroDivisionError):
             api.czt([1 + 0j], Fraction(1, 0), 0, 1)
 
     def test_numpy_float32(self) -> None:
@@ -72,10 +85,10 @@ class NumberFormsTests(unittest.TestCase):
         with numpy.errstate(over="ignore"):
             overflow = numpy.float32(1e40)
         assert math.isinf(float(overflow))
-        with self.assertRaises(api.XprecFftError):
+        with expect_error(api.XprecFftError):
             api.czt(x, overflow, numpy.float32(0), 2)
         for value in (True, 2**53 + 1):
-            with self.assertRaises(api.XprecFftError):
+            with expect_error(api.XprecFftError):
                 api.czt(x, value, numpy.float32(0), 2)
 
     def test_plain_path_bits(self) -> None:

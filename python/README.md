@@ -59,6 +59,49 @@ Convolution outputs have the product of the input units.
 Deconvolution outputs have the units of `y` divided by the units of `h`.
 Chirp frequencies use turns per sample. Phase uncertainty uses radians.
 
+## Number types
+
+For the scalar `start` and `step` inputs of `czt`, the name stays the same.
+Two Python floats use the plain form. Their bits do not change.
+An `int` or `fractions.Fraction` selects the rounded ratio form.
+An integer which a float cannot hold exactly is an error. This includes
+`2**53 + 1`. Ratio components must fit signed 64-bit integers.
+A float beside an int or Fraction uses the plain form after these checks.
+Fractions with a non-unit denominator round once to a float.
+`bool` is not a real scalar for these forms.
+
+```py
+>>> fft.czt([1+0j], 0.0, 0.25, 1)
+[[1.0, 0.0, 0.0, 0.0]]
+>>> fft.czt([1+0j], 0, 1, 1)
+[[1.0, 0.0, 0.0, 0.0]]
+>>> from fractions import Fraction
+>>> fft.czt([1+0j], Fraction(0), Fraction(1, 4), 1)
+[[1.0, 0.0, 0.0, 0.0]]
+```
+
+When both scalars are `numpy.float32`, `czt` uses the C f32 form.
+The package does not import numpy. Import it first to use this form.
+For example, after `import numpy as np`,
+`fft.czt([1+0j], np.float32(0), np.float32(0.25), 1)` gives
+`[[1.0, 0.0, 0.0, 0.0]]`. Values outside the finite f32 range are errors.
+With `std_dev`, the checked scalars use the uncertainty entry point.
+Its value bits equal those of the corresponding form without uncertainty.
+The register has no exact-result form for this package. Rounded transform
+results keep the existing lists of float parts; they are not exact Fractions.
+
+`deconvolve:f32` is absent from Python dispatch. Its inputs are sample buffers.
+Only the C spectral-ratio output changes to f32. Python has no scalar real
+argument whose type can select that output form. The existing buffer binding
+keeps its double-double samples and float spectral ratio.
+
+The register gives no extra f32, ratio or integer form to `fft`, `rfft`,
+`irfft`, or `convolve`: their sample buffers use complex or double-double
+structures. `deconvolve` has no ratio or integer form for the same reason.
+`unit` and the scratch-length helpers use integer counts only. Their
+existing integer inputs stay exact. Sample-list elements do not select a new
+form. No form is added when the register marks it with `-`.
+
 ## Errors
 
 An `XprecFftError` is a `ValueError`. It has `kind`, `name`, and `reason`.

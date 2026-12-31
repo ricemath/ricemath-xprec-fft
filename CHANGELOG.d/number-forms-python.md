@@ -1,0 +1,1 @@
+- Add generated Python chirp-transform dispatch for checked integers, ratios and optional numpy f32 scalars. Keep plain float bits and document buffer-only form gaps.
