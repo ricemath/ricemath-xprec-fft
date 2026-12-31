@@ -128,3 +128,84 @@ fn deconvolve_f32_preserves_samples_and_rounds_the_condition_number() {
         single.map(|v| (v.hi().to_bits(), v.lo().to_bits()))
     );
 }
+
+#[test]
+fn exact_number_inputs_reject_unrepresentable_integers() {
+    assert_eq!(
+        9_007_199_254_740_992_i64.to_f64(),
+        Some(9_007_199_254_740_992.0)
+    );
+    assert_eq!(9_007_199_254_740_993_i64.to_f64(), None);
+    assert_eq!(u64::MAX.to_f64(), None);
+    assert_eq!(i32::MIN.to_f64(), Some(-2_147_483_648.0));
+    assert_eq!(7_u32.to_f64(), Some(7.0));
+    assert_eq!(
+        (1_i64, 3_i64).to_f64(),
+        Fraction::new(1, 3).and_then(Fraction::to_float)
+    );
+    assert_eq!((1_i64, 0_i64).to_f64(), None);
+}
+
+#[test]
+fn number_form_check_finds_new_functions_and_open_cells() {
+    use std::fs;
+    use std::path::{Path, PathBuf};
+    use std::process::Command;
+
+    let source_root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let script = source_root.join("tools/gen_number_forms.py");
+    let python = Command::new("python3").arg("--version").output();
+    if python.is_err() || !script.is_file() {
+        return;
+    }
+
+    let root = std::env::temp_dir().join(format!("rm_number_forms_{}", std::process::id()));
+    let _ = fs::remove_dir_all(&root);
+    fs::create_dir_all(root.join("src")).unwrap();
+    fs::create_dir_all(root.join("tools")).unwrap();
+    fs::copy(script, root.join("tools/gen_number_forms.py")).unwrap();
+    let source = root.join("src/a.rs");
+    fs::write(
+        &source,
+        "/// `half(1.0)`\npub fn half(x: f64) -> Result<f64, Error> {}\n\npub fn half_u() {}\n",
+    )
+    .unwrap();
+
+    let run = |args: &[&str]| {
+        let output = Command::new("python3")
+            .arg("-I")
+            .arg(root.join("tools/gen_number_forms.py"))
+            .args(args)
+            .output()
+            .unwrap();
+        let text = [output.stdout, output.stderr].concat();
+        (
+            output.status.success(),
+            String::from_utf8_lossy(&text).into_owned(),
+        )
+    };
+
+    assert!(run(&["--write", "a"]).0);
+    assert_eq!(
+        run(&["--check"]),
+        (
+            true,
+            "number forms: ok, 1 modules; without a list: none\n".into()
+        )
+    );
+    let text = fs::read_to_string(&source).unwrap();
+    fs::write(
+        &source,
+        format!("{text}\npub fn twice(x: f64) -> f64 {{}}\n"),
+    )
+    .unwrap();
+    let (ok, message) = run(&["--check"]);
+    assert!(!ok && message.contains("a.tsv: is old"), "{message}");
+    assert!(run(&["--write", "a"]).0);
+    let (ok, message) = run(&["--check"]);
+    assert!(
+        !ok && message.contains("twice: replace the `?`"),
+        "{message}"
+    );
+    let _ = fs::remove_dir_all(PathBuf::from(root));
+}
