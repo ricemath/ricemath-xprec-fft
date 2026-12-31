@@ -29,7 +29,9 @@ implementation 'com.ricemath:ricemath-xprec-fft:0.1.0'
 
 ### Build from the source
 
-If the registry does not have this version, build it from the source. 1. Build the C library: `cargo build --release -p ricemath-xprec-fft-capi`
+If the registry does not have this version, build it from the source. Run these steps in a checkout of this repository.
+
+1. Build the C library: `cargo build --release -p ricemath-xprec-fft-capi`
 2. Compile the classes: `javac --release 22 -d build/classes $(find java/src/main/java -name '*.java')`
 3. Make the jar: `jar --create --file ricemath-xprec-fft.jar -C build/classes .`
 4. Start Java with the jar on the class path and the system property that names the C library:
