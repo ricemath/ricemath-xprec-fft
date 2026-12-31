@@ -17,3 +17,15 @@ test('C99 number forms preserve the ABI and documented outputs', { timeout: 3000
     ], { cwd: root, timeout: 20000 });
     assert.equal(execFileSync(binary, [], { encoding: 'utf8', timeout: 5000 }), 'C smoke passed\n');
 });
+
+test('C page programs produce their stated output', { timeout: 30000 }, () => {
+    const output = execFileSync('python3', ['-I', 'tools/check_c_page.py', 'target/release'],
+        { cwd: root, encoding: 'utf8', timeout: 25000 });
+    assert.match(output, /c page: good/);
+});
+
+test('PHP header coverage includes reasons for the new names', { timeout: 10000 }, () => {
+    const output = execFileSync('php', ['-d', 'ffi.enable=1', 'php/tests/coverage.php'],
+        { cwd: root, encoding: 'utf8', timeout: 5000 });
+    assert.match(output, /coverage PASS \(32 functions/);
+});
