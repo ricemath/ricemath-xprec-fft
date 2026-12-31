@@ -818,6 +818,16 @@ The original four omissions persist. This is open F13, not a completed repair.
 
 ### Report validation after the update
 
+Command: `mw-test --full --doc src/double.rs`, then the same command
+separately for `src/turn.rs`, `src/fourier.rs`, `src/products.rs` and
+`src/unfold.rs`.
+
+Output: 1, 2, 6, 6 and 3 doc tests pass respectively; 18 total, 0 failed.
+Each focused command exits 0. The constructor example reads both parts;
+the separate repair test also checks finiteness. Invalid selector attempts
+that collected zero tests were rejected by the runner and count as no proof.
+
+
 Command: `mw-test --full tools/sverif/recheck_checks.mjs`
 
 Output: 2 passed, 0 failed, 0 skipped; exit 0. Both tests failed before the
