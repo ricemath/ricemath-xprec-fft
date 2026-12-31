@@ -743,7 +743,7 @@ func TestFreshTransformBits(t *testing.T) {
 			// The f64 factor uses different hypot implementations in Go and Rust.
 			// Allow one relative f64 epsilon; double-double value bits stay exact.
 			if shape.factor && math.Abs(g.factor-c.factor) > math.Ldexp(1, -52)*c.factor {
-				t.Fatalf("%s point %d: factors %g and %g", shape.function, i, g.factor, c.factor)
+				t.Fatalf("%s point %d: args %v; factor bits Go %016x, Rust %016x", shape.function, i, args, math.Float64bits(g.factor), math.Float64bits(c.factor))
 			}
 			if shape.factor && i == 11 {
 				t.Logf("condition factor: Go %.17g, Rust %.17g", g.factor, c.factor)
