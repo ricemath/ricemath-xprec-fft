@@ -132,9 +132,9 @@ The message reads `Kind: Name: Reason`. The process does not stop. No method ret
 - `Direction`: `Forward` or `Inverse`.
 - `PolarUncertainty(Amplitude, Phase)`: the uncertainty of an amplitude and a phase.
 
-Lists go in as `ReadOnlySpan<T>` and come out as arrays. The header has only the
+Lists go in as `ReadOnlySpan<T>` and come out as arrays. This package uses the
 `double` form, so there is no `float` overload. The header has no callback, so no
-method takes a delegate. Every function of the header has a method; none is left out.
+method takes a delegate. The number forms listed below have no method in this package.
 
 ## Functions
 
