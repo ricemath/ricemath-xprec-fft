@@ -56,7 +56,14 @@ fn missing_modules_and_targets_are_reported_together() {
     );
     assert_eq!(out.status.code(), Some(1));
     let error = String::from_utf8_lossy(&out.stderr);
-    for name in ["rust:thumbv7em-none-eabihf", "python:yaml", "perl:Test2::V0", "r:testthat", "node:typescript", "php:ffi"] {
+    for name in [
+        "rust:thumbv7em-none-eabihf",
+        "python:yaml",
+        "perl:Test2::V0",
+        "r:testthat",
+        "node:typescript",
+        "php:ffi",
+    ] {
         assert!(error.contains(&format!("MISSING TOOL: {name}")), "{error}");
     }
 }
@@ -76,7 +83,10 @@ fn gate_preflight_runs_before_any_step_with_an_empty_path() {
     assert_eq!(out.status.code(), Some(1));
     let error = String::from_utf8_lossy(&out.stderr);
     for tool in ["cargo", "python3", "node", "go", "kotlinc", "swift"] {
-        assert!(error.contains(&format!("MISSING TOOL: {tool}\n")), "{error}");
+        assert!(
+            error.contains(&format!("MISSING TOOL: {tool}\n")),
+            "{error}"
+        );
     }
     assert!(out.stdout.is_empty());
 }

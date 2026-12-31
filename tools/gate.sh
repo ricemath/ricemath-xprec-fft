@@ -9,7 +9,7 @@ export RICEMATH_JS_TOOLS="$JS_TOOLS"
 export PATH="$JS_TOOLS/node_modules/.bin:$HOME/.local/rlang/bin:$HOME/.local/bin:$HOME/.cargo/bin:$PATH:$HOME/perl5/bin:$HOME/.local/go/bin:$HOME/go/bin:$HOME/.local/opt/gnatcheck/gate-bin"
 export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
 export RICEMATH_REPO_TESTS=1
-cd "${BASH_SOURCE[0]%/*}/.."
+cd "${0%/*}/.."
 
 # Each argument is a command or a dependency with its runtime as a prefix.
 # Report all absent tools in one pass. No build runs before this returns.
