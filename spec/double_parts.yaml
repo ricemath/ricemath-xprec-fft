@@ -15,6 +15,6 @@ citations:
   - {"source": "Knuth, The Art of Computer Programming volume 2 (PROVENANCE.md)", "locator": "missing", "read": "none", "work": "knuth-taocp2"}
   - {"source": "https://en.wikipedia.org/wiki/2Sum", "locator": "missing", "read": "none"}
 validation:
-  - {"route": "P", "what": "the doc example of new builds 1 + 1e-20 and reads both parts back (doc test)", "test": "tests/double.rs::a_result_out_of_range_is_not_finite"}
+  - {"route": "P", "what": "the example of new builds 1 + 1e-20, reads both parts and checks finiteness", "test": "tests/sverif_repairs.rs::double_parts_example_reads_both_parts_and_finiteness"}
   - {"route": "P", "what": "a result out of range is reported by is_finite", "test": "tests/double.rs::a_result_out_of_range_is_not_finite"}
 types: ["DoubleDouble"]

@@ -1755,3 +1755,27 @@ fn node_probe_wasm_error_kinds() {
     assert!(text.contains("\"nan_fft\":\"invalid_input\""), "{text}");
     assert!(started.elapsed().as_secs() < 5, "probe is slow");
 }
+
+#[test]
+fn fresh_scalar_point_counts_meet_the_statements() {
+    for function in ["add", "sub", "mul", "div", "unit"] {
+        assert!(points(function).len() >= 200, "{function}");
+    }
+    assert!(points("sqrt").len() >= 100);
+}
+
+#[test]
+fn subtraction_matches_addition_of_negative_for_1000_pairs() {
+    for p in points("sub") {
+        let v = common::list::<f64>(p.args[0]);
+        let a = DoubleDouble::new(v[0], v[1]);
+        let b = DoubleDouble::new(v[2], v[3]);
+        for shift in [0.0, 0.125, -0.25, 0.5, -1.0] {
+            let b = b + DoubleDouble::from(shift);
+            let left = a - b;
+            let right = a + (-b);
+            assert_eq!(left.hi().to_bits(), right.hi().to_bits());
+            assert_eq!(left.lo().to_bits(), right.lo().to_bits());
+        }
+    }
+}
