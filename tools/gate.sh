@@ -296,7 +296,12 @@ if have tsc; then
   fi
 else echo "SKIPPED: tsc is missing"; fi
 
-# eslint and prettier of excel/ are in tools/lint.sh.
+step "Excel: eslint (typescript-eslint strict) and prettier --check"
+if have eslint && [ -d "$JS_TOOLS/node_modules/typescript-eslint" ]; then
+  RICEMATH_JS_TOOLS="$JS_TOOLS" eslint --config excel/eslint.config.mjs --max-warnings 0 excel/src excel/tests
+else echo "SKIPPED: eslint or typescript-eslint is missing"; fi
+if have prettier; then prettier --config excel/package.json --check excel
+else echo "SKIPPED: prettier is missing"; fi
 if grep -rnE 'eslint-disable' excel --include='*.ts' --include='*.mjs' \
   | grep -vE 'eslint-disable(-next-line|-line)? [A-Za-z@/-]+.* -- .+'; then
   echo "FAIL: eslint-disable without a rule and a reason"; exit 1
