@@ -9,15 +9,15 @@ from __future__ import annotations
 import ctypes as ct
 from collections.abc import Sequence
 from fractions import Fraction
-from typing import TYPE_CHECKING, TypeAlias
+from typing import TypeAlias
 
 from . import _native as _n
+from . import _number_dispatch as _numbers
 from ._errors import XprecFftError as XprecFftError
 from ._errors import XprecFftOverflowError as XprecFftOverflowError
 from ._number_forms import phase_arguments as _phase_arguments
 
-if TYPE_CHECKING:
-    from ._number_dispatch import Phase
+Phase: TypeAlias = _numbers.Phase
 
 Real: TypeAlias = int | float | Fraction | Sequence[float]
 Complex: TypeAlias = complex | Real

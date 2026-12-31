@@ -9,7 +9,6 @@ SIGNATURES = {
     "czt_f32": ["C", "Z", "ct.c_float", "ct.c_float", "C", "Z", "C", "Z"],
     "czt_ratio": ["C", "Z", "Ratio", "Ratio", "C", "Z", "C", "Z"],
     "czt_i64": ["C", "Z", "ct.c_int64", "ct.c_int64", "C", "Z", "C", "Z"],
-    "deconvolve_f32": ["D", "Z", "D", "Z", "D", "Z", "C", "Z", "ct.POINTER(ct.c_float)"],
 }
 SUPPORTED = {
     "czt:f32",

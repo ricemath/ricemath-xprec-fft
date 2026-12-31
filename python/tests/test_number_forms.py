@@ -54,10 +54,12 @@ class NumberFormsTests(unittest.TestCase):
         subprocess.run(
             [
                 "/python", "-c",
-                "import sys; import pyrmathxprecfft as p; "
-                "assert 'numpy' not in sys.modules; "
-                "p.czt([1+0j], 0, 1, 1); "
-                "assert 'numpy' not in sys.modules",
+                (
+                    "import sys; import pyrmathxprecfft as p; "
+                    "assert 'numpy' not in sys.modules; "
+                    "p.czt([1+0j], 0, 1, 1); "
+                    "assert 'numpy' not in sys.modules"
+                ),
             ],
             executable=sys.executable,
             check=True,

@@ -40,8 +40,8 @@ def render() -> str:
                 raise ValueError(message)
             params = [p.rsplit(" ", 1)[0] for p in match[1].split(", ")[:-1]]
             kinds = ", ".join(json.dumps(TYPES[p]) for p in params)
-            signatures.append(f'    "{name}": [{kinds}],')
             if row["function"] == "czt":
+                signatures.append(f'    "{name}": [{kinds}],')
                 supported.append(f'    "czt:{form}",')
     czt = next(row for row in rows if row["function"] == "czt")
     available = [form for form in ("f32", "ratio", "integer") if czt[form] != "-"]

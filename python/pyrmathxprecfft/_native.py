@@ -107,7 +107,6 @@ _SIGNATURES = {
 }
 _FORM_TYPES = {
     "C": C, "D": D, "Z": Z, "ct.c_float": ct.c_float,
-    "ct.POINTER(ct.c_float)": ct.POINTER(ct.c_float),
     "Ratio": Ratio, "ct.c_int64": ct.c_int64,
 }
 _SIGNATURES.update({name: [_FORM_TYPES[t] for t in args] for name, args in SIGNATURES.items()})
