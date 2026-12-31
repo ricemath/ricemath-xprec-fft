@@ -1,0 +1,1 @@
+- Document why whole-array double-double calls need no table batch API. List possible SIMD work and the scalar bit requirements.
