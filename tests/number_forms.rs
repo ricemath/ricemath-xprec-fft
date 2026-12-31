@@ -1,8 +1,8 @@
 //! Number forms preserve transform outputs and reject invalid exact inputs.
 
 use ricemath_xprec_fft::{
-    ComplexDouble, DoubleDouble, Error, Fraction, czt, czt_f32, czt_ratio, czt_scratch_len,
-    deconvolve, deconvolve_f32, deconvolve_scratch_len,
+    ComplexDouble, DoubleDouble, Error, ExactNumber, Fraction, czt, czt_f32, czt_ratio,
+    czt_scratch_len, deconvolve, deconvolve_f32, deconvolve_scratch_len,
 };
 
 const ZERO: ComplexDouble = ComplexDouble {
@@ -149,7 +149,7 @@ fn exact_number_inputs_reject_unrepresentable_integers() {
 #[test]
 fn number_form_check_finds_new_functions_and_open_cells() {
     use std::fs;
-    use std::path::{Path, PathBuf};
+    use std::path::Path;
     use std::process::Command;
 
     let source_root = Path::new(env!("CARGO_MANIFEST_DIR"));
@@ -207,5 +207,5 @@ fn number_form_check_finds_new_functions_and_open_cells() {
         !ok && message.contains("twice: replace the `?`"),
         "{message}"
     );
-    let _ = fs::remove_dir_all(PathBuf::from(root));
+    let _ = fs::remove_dir_all(root);
 }
