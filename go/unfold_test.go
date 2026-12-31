@@ -275,24 +275,35 @@ var goFunctions = map[string]any{
 	"deconvolve_u":           DeconvolveU,
 }
 
-// rustFunctions reads the function names of the pub use lines of lib.rs.
+// rustFunctions reads the hand-written function exports of lib.rs.
 func rustFunctions(t *testing.T) []string {
 	t.Helper()
 	text, err := os.ReadFile("../src/lib.rs")
 	if err != nil {
 		t.Fatal(err)
 	}
+	return parseRustFunctions(string(text))
+}
+
+func parseRustFunctions(text string) []string {
 	skip := map[string]bool{"Error": true, "ComplexDouble": true, "ComplexVariance": true, "Direction": true, "DoubleDouble": true, "ExactNumber": true, "Fraction": true}
 	var names []string
-	for _, line := range strings.Split(string(text), "\n") {
-		rest, ok := strings.CutPrefix(strings.TrimSpace(line), "pub use ")
-		if !ok {
+	var statement string
+	for _, line := range strings.Split(text, "\n") {
+		line = strings.TrimSpace(line)
+		if statement == "" && !strings.HasPrefix(line, "pub use ") {
 			continue
 		}
-		_, items, _ := strings.Cut(rest, "::")
+		statement += " " + line
+		if !strings.Contains(line, ";") {
+			continue
+		}
+		_, items, _ := strings.Cut(statement, "::")
+		statement = ""
 		items = strings.NewReplacer("{", "", "}", "", ";", "").Replace(items)
 		for _, name := range strings.Split(items, ",") {
-			if name = strings.TrimSpace(name); name != "" && !skip[name] {
+			if name = strings.TrimSpace(name); name != "" && !skip[name] &&
+				!strings.HasSuffix(name, "_f32") && !strings.HasSuffix(name, "_ratio") {
 				names = append(names, name)
 			}
 		}
@@ -321,4 +332,25 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 		}
 	}
 	t.Logf("Rust functions: %d, Go functions: %d", len(names), len(goFunctions))
+}
+
+// TestRustFunctionExports keeps generated forms out of the hand-written API check.
+func TestRustFunctionExports(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		text string
+		want string
+	}{
+		{"single line", "pub use turn::{ComplexDouble, unit};", "unit"},
+		{"multiline", "pub use products::{\n convolve, czt, czt_f32, czt_ratio,\n};", "convolve,czt"},
+		{"generated forms", "pub use unfold::{deconvolve, deconvolve_f32, deconvolve_ratio, deconvolve_u};", "deconvolve,deconvolve_u"},
+		{"plain functions retained", "pub use example::{new_function, fft_u};", "fft_u,new_function"},
+		{"types and comments", "// pub use example::{hidden};\npub use number::{ExactNumber, Fraction};", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := strings.Join(parseRustFunctions(tc.text), ","); got != tc.want {
+				t.Errorf("functions = %q, want %q", got, tc.want)
+			}
+		})
+	}
 }

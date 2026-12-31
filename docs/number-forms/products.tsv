@@ -1,0 +1,5 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+convolve_scratch_len	-	-	-	-	-			f64, f32, uncertain, ratio, integer: buffer length uses counts only
+czt_scratch_len	-	-	-	-	-			f64, f32, uncertain, ratio, integer: buffer length uses counts only
+convolve	-	-	yes	-	-			f64, f32, ratio, integer: generator does not convert DoubleDouble sample buffers
+czt	yes	rounded	yes	rounded	yes		&[ComplexDouble { re: crate::DoubleDouble::ONE, im: crate::DoubleDouble::ZERO }; 2], 0.125, 0.25, &mut [ComplexDouble { re: crate::DoubleDouble::ZERO, im: crate::DoubleDouble::ZERO }; 2], &mut [ComplexDouble { re: crate::DoubleDouble::ZERO, im: crate::DoubleDouble::ZERO }; 64]	

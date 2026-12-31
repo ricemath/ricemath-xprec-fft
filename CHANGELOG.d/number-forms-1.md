@@ -1,0 +1,2 @@
+- Add scalar number forms for czt and deconvolve. Record buffer and count form gaps for fourier, products, turn and unfold.
+- Read multiline Rust exports in the Go API check. Exclude generated number forms and retain checks for each hand-written function.

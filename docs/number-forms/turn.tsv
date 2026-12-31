@@ -1,0 +1,2 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+unit	-	-	-	-	-			f64, f32, ratio, integer: k and n are exact integer counts; uncertain: counts have no measurement uncertainty

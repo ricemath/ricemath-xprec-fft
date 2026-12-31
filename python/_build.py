@@ -95,7 +95,7 @@ def build_wheel(
     entries = {
         f"{NAME}/{p.name}": p.read_bytes()
         for p in (HERE / NAME).iterdir()
-        if p.suffix == ".py" or p.name == "py.typed"
+        if p.suffix == ".py" or p.name in {"py.typed", "assistant.json"}
     }
     entries[f"{NAME}/_lib/{LIBRARY}"] = library.read_bytes()
     entries.update({f"{INFO}/{name}": data for name, data in _metadata().items()})
@@ -126,7 +126,7 @@ def build_sdist(sdist_directory: str, config_settings: dict[str, object] | None 
                 "native" not in path.relative_to(HERE).parts
                 and path.is_file()
                 and (
-                    path.suffix in {".py", ".toml", ".md"}
+                    path.suffix in {".py", ".toml", ".md", ".json"}
                     or path.name in {"py.typed", "LICENSE-MIT", "LICENSE-APACHE"}
                 )
             ):

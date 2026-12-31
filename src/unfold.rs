@@ -191,7 +191,8 @@ fn core(
 /// `h`, and you get the original list in `out`. It also returns how much the noise in the data
 /// will grow.
 ///
-/// The crate has no `f32` form and computes in [`DoubleDouble`].
+/// [`deconvolve_f32`] rounds the returned condition number to `f32`.
+/// Sample buffers use [`DoubleDouble`].
 ///
 /// It finds `x` with `x[i]` such that `y[k] = sum over i of h[(k - i) mod n] * x[i]`. The three
 /// slices have the same length `n`, and `scratch` has at least `deconvolve_scratch_len(n)` items.
@@ -342,3 +343,8 @@ pub fn deconvolve_u(
     }
     Ok(factor)
 }
+
+#[rustfmt::skip]
+#[path = "generated/unfold.rs"]
+mod forms;
+pub use forms::*;
