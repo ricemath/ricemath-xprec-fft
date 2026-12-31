@@ -156,14 +156,14 @@ def build() -> tuple[str, str]:
     )
     dts = (
         f"// {MARK}\n"
-        "import type { ComplexOptions, Deconvolved, Numbers, RealOptions, WithComplexVariance } from './index.js';\n\n"
+        "import type { ComplexOptions, Deconvolved, ErrorKind, Numbers, RealOptions, WithComplexVariance } from './index.js';\n\n"
         "/** An exact number: a `bigint`, or a ratio with `bigint` parts. Each part is at most 2^53. */\n"
         "export type Ratio = bigint | { num: bigint; den: bigint };\n\n"
         "/** The `F32` and `Ratio` forms of the functions. */\n"
         "export interface NumberForms {\n" + "\n".join(types) + "\n}\n\n"
         "/** Builds the forms over the plain functions `api`. `fail` makes the error of a refused number. */\n"
         "export function numberForms(\n  api: unknown,\n"
-        "  fail: (kind: string, argument: string, reason: string) => Error,\n): NumberForms;\n"
+        "  fail: (kind: ErrorKind, argument: string, reason: string) => Error,\n): NumberForms;\n"
     )
     return js, dts
 
