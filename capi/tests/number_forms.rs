@@ -40,8 +40,8 @@ fn czt_examples_match_plain_bits() {
     rust::czt(&x, 0.125, 0.25, &mut expected, &mut [ZERO; 64]).unwrap();
     let mut out = [ZERO; 2];
     let mut work = [ZERO; 68];
-    // SAFETY: Arrays are initialized, live, aligned, disjoint and sized as stated.
     assert_eq!(
+        // SAFETY: Arrays are initialized, live, aligned, disjoint and sized as stated.
         unsafe {
             c::rm_xprecfft_czt_f32(
                 x.as_ptr().cast(),
@@ -58,8 +58,8 @@ fn czt_examples_match_plain_bits() {
         0
     );
     assert_eq!(out, expected);
-    // SAFETY: Arrays are initialized, live, aligned, disjoint and sized as stated.
     assert_eq!(
+        // SAFETY: Arrays are initialized, live, aligned, disjoint and sized as stated.
         unsafe {
             c::rm_xprecfft_czt_ratio(
                 x.as_ptr().cast(),
@@ -78,8 +78,8 @@ fn czt_examples_match_plain_bits() {
     assert_eq!(out, expected);
     // Integer inputs cannot encode the fractional example: use its exact integral counterpart.
     rust::czt(&x, 0.0, 1.0, &mut expected, &mut [ZERO; 64]).unwrap();
-    // SAFETY: Arrays are initialized, live, aligned, disjoint and sized as stated.
     assert_eq!(
+        // SAFETY: Arrays are initialized, live, aligned, disjoint and sized as stated.
         unsafe {
             c::rm_xprecfft_czt_i64(
                 x.as_ptr().cast(),
@@ -222,4 +222,28 @@ fn new_forms_keep_pointer_checks() {
     };
     assert_eq!(status, 4);
     assert_eq!(out, [ZERO; 2]);
+}
+
+#[test]
+fn generated_files_and_language_header_coverage_are_current() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+    for args in [
+        vec!["-I", "tools/gen_capi_number_forms.py", "--check"],
+        vec!["-I", "tools/gen_capi.py", "--check"],
+        vec!["-I", "tools/gen_php.py", "--check"],
+        vec!["-I", "tools/matlab/gen_mex.py", "--check"],
+        vec!["-I", "tools/check_language_functions.py"],
+    ] {
+        let output = std::process::Command::new("python3")
+            .args(&args)
+            .current_dir(root)
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{args:?}: {}{}",
+            String::from_utf8_lossy(&output.stdout),
+            String::from_utf8_lossy(&output.stderr)
+        );
+    }
 }
