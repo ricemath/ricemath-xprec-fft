@@ -7,12 +7,8 @@ here=$(cd "$(dirname "$0")/.." && pwd)
 T=$(mktemp -d)
 trap 'rm -rf "$T"' EXIT
 mkdir "$T/bin" "$T/repo"
-# Forward commands by their original path so script wrappers can find their helpers.
-# Some command wrappers need Python even when the linter does not.
-for tool in sh python3 git cat sort cut grep mktemp rm dirname touch tee sed head env uname; do
-    p=$(command -v "$tool")
-    printf '#!/bin/sh\nexec "%s" "$@"\n' "$p" >"$T/bin/$tool"
-    chmod +x "$T/bin/$tool"
+for tool in sh git cat sort cut grep mktemp rm dirname touch tee sed head env uname; do
+    p=$(command -v "$tool") && ln -s "$p" "$T/bin/$tool"
 done
 for tool in node tsc cobc; do
     printf '#!/bin/sh\n[ ! -e "$LINT_FAKE_RED" ] || { echo "fake %s finding"; exit 1; }\nexit 0\n' "$tool" >"$T/bin/$tool"
