@@ -232,6 +232,6 @@ fn absent_repository_files_pass_with_a_message() -> TestResult {
         std::process::id()
     ));
     assert!(repository_text(&missing)?.is_none());
-    assert!(source_files(&missing)?.is_empty());
+    assert_eq!(source_files(&missing)?, Vec::<PathBuf>::new());
     Ok(())
 }
