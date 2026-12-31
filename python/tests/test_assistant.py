@@ -27,7 +27,8 @@ class AssistantTests(unittest.TestCase):
         sys.path.insert(0, str(ROOT / "python"))
         builder = importlib.import_module("_build")
         with tempfile.TemporaryDirectory() as folder:
-            with ZipFile(Path(folder) / builder.build_wheel(folder)) as wheel:
+            wheel = ZipFile(Path(folder) / builder.build_wheel(folder))
+            with wheel:
                 data = wheel.read("pyrmathxprecfft/assistant.json")
         assert data == (ROOT / "docs/assistant/functions.json").read_bytes()
 
