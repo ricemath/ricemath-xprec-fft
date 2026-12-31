@@ -282,9 +282,13 @@ func rustFunctions(t *testing.T) []string {
 	if err != nil {
 		t.Fatal(err)
 	}
+	return parseRustFunctions(string(text))
+}
+
+func parseRustFunctions(text string) []string {
 	skip := map[string]bool{"Error": true, "ComplexDouble": true, "ComplexVariance": true, "Direction": true, "DoubleDouble": true, "ExactNumber": true, "Fraction": true}
 	var names []string
-	for _, line := range strings.Split(string(text), "\n") {
+	for _, line := range strings.Split(text, "\n") {
 		rest, ok := strings.CutPrefix(strings.TrimSpace(line), "pub use ")
 		if !ok {
 			continue
@@ -321,4 +325,25 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 		}
 	}
 	t.Logf("Rust functions: %d, Go functions: %d", len(names), len(goFunctions))
+}
+
+// TestRustFunctionExports keeps generated forms out of the hand-written API check.
+func TestRustFunctionExports(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		text string
+		want string
+	}{
+		{"single line", "pub use turn::{ComplexDouble, unit};", "unit"},
+		{"multiline", "pub use products::{\n convolve, czt, czt_f32, czt_ratio,\n};", "convolve,czt"},
+		{"generated forms", "pub use unfold::{deconvolve, deconvolve_f32, deconvolve_ratio, deconvolve_u};", "deconvolve,deconvolve_u"},
+		{"plain functions retained", "pub use example::{new_function, fft_u};", "fft_u,new_function"},
+		{"types and comments", "// pub use example::{hidden};\npub use number::{ExactNumber, Fraction};", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := strings.Join(parseRustFunctions(tc.text), ","); got != tc.want {
+				t.Errorf("functions = %q, want %q", got, tc.want)
+			}
+		})
+	}
 }
