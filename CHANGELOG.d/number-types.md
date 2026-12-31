@@ -1,0 +1,1 @@
+- The `_ratio` forms take integers of 32 and 64 bits and exact ratios: `ExactNumber` and `Fraction` are new public names, and an integer that `f64` cannot hold is refused, not rounded.
