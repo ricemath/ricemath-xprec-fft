@@ -6,7 +6,15 @@ The Perl module `Math::RiceMath::XprecFft` does Fourier transforms, convolutions
 
 ## Install
 
-The module is not on CPAN. Use it from a clone.
+```sh
+cpanm Math::RiceMath::XprecFft
+```
+
+```sh
+cpanm Math::RiceMath::XprecFft
+```
+
+If the registry does not have this version, build it from the source. Use it from a clone.
 
 1. Install Perl 5.20 or newer and the module `FFI::Platypus` 2.00 or newer.
 2. Build the C library: `cargo build --release -p ricemath-xprec-fft-capi`. See [the C API](c-api.md).
