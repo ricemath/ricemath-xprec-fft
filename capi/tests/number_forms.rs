@@ -231,6 +231,7 @@ fn generated_files_and_language_header_coverage_are_current() {
         vec!["-I", "tools/gen_capi_number_forms.py", "--check"],
         vec!["-I", "tools/gen_capi.py", "--check"],
         vec!["-I", "tools/gen_php.py", "--check"],
+        vec!["-I", "fortran/tools/gen_bindings.py", "--check"],
         vec!["-I", "tools/matlab/gen_mex.py", "--check"],
         vec!["-I", "tools/check_language_functions.py"],
     ] {
@@ -246,36 +247,4 @@ fn generated_files_and_language_header_coverage_are_current() {
             String::from_utf8_lossy(&output.stderr)
         );
     }
-}
-
-// Given the C number forms, when declarations are checked, then Fortran stays in sync.
-#[test]
-fn fortran_number_form_declarations_match_header() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
-    let result = std::process::Command::new("python3")
-        .args(["-I", "fortran/tools/gen_bindings.py", "--check"])
-        .current_dir(root)
-        .output()
-        .unwrap();
-    assert!(
-        result.status.success(),
-        "{}",
-        String::from_utf8_lossy(&result.stderr)
-    );
-}
-
-// Given generated Fortran forms, when coverage runs, then no stale exception remains.
-#[test]
-fn language_number_form_exceptions_match_bindings() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
-    let result = std::process::Command::new("python3")
-        .args(["-I", "tools/check_language_functions.py"])
-        .current_dir(root)
-        .output()
-        .unwrap();
-    assert!(
-        result.status.success(),
-        "{}",
-        String::from_utf8_lossy(&result.stderr)
-    );
 }

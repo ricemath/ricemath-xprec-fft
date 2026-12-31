@@ -76,10 +76,6 @@ The list is empty today.
 | csharp | czt_ratio | the forms of this language come with its own task. |
 | csharp | czt_i64 | the forms of this language come with its own task. |
 | csharp | deconvolve_f32 | the forms of this language come with its own task. |
-| fortran | czt_f32 | the forms of this language come with its own task. |
-| fortran | czt_ratio | the forms of this language come with its own task. |
-| fortran | czt_i64 | the forms of this language come with its own task. |
-| fortran | deconvolve_f32 | the forms of this language come with its own task. |
 | cobol | czt_f32 | the forms of this language come with its own task. |
 | cobol | czt_ratio | the forms of this language come with its own task. |
 | cobol | czt_i64 | the forms of this language come with its own task. |
