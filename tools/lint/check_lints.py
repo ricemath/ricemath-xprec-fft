@@ -160,7 +160,8 @@ def ruff_pairs(root: Path) -> set[tuple[str, str]]:
     ]
     executable = shutil.which("ruff")
     if executable is None:
-        raise SystemExit("MISSING TOOL: ruff")
+        message = "MISSING TOOL: ruff"
+        raise SystemExit(message)
     # Execute the resolved Ruff binary with source paths as arguments, without a shell.
     result = subprocess.run(
         [

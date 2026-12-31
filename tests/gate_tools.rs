@@ -73,9 +73,8 @@ fn gate_preflight_runs_before_any_step_with_an_empty_path() {
     let Some(text) = gate_text() else { return };
     let prefix = text.split("# A review names").next().unwrap();
     let out = Command::new("bash")
-        .args(["-c", prefix, "tools/gate.sh"])
+        .args(["-c", &format!("PATH=\n{prefix}"), "tools/gate.sh"])
         .current_dir(env!("CARGO_MANIFEST_DIR"))
-        .env("PATH", "")
         .env("HOME", "/nonexistent")
         .env("RICEMATH_JS_TOOLS", "/nonexistent")
         .output()
@@ -89,4 +88,44 @@ fn gate_preflight_runs_before_any_step_with_an_empty_path() {
         );
     }
     assert!(out.stdout.is_empty());
+}
+
+#[test]
+fn gate_scripts_have_no_missing_tool_skip() {
+    let Some(text) = gate_text() else { return };
+    assert!(!text.contains("SKIPPED"));
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    for folder in ["kotlin", "php", "swift", "vb"] {
+        let path = root.join(folder).join("gate.sh");
+        let script = fs::read_to_string(path).unwrap();
+        assert!(!script.contains("SKIPPED"), "{folder}");
+        assert!(script.contains("MISSING TOOL:"), "{folder}");
+    }
+    for entry in fs::read_dir(root.join("tools/gate.d")).unwrap() {
+        let path = entry.unwrap().path();
+        if path.extension().is_some_and(|ext| ext == "sh") {
+            assert!(!fs::read_to_string(path).unwrap().contains("SKIPPED"));
+        }
+    }
+}
+
+#[test]
+fn language_gates_fail_when_their_compiler_is_absent() {
+    let Some(_) = gate_text() else { return };
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    for (folder, tool) in [
+        ("kotlin", "kotlinc"),
+        ("php", "php"),
+        ("swift", "swift"),
+        ("vb", "dotnet"),
+    ] {
+        let script = fs::read_to_string(root.join(folder).join("gate.sh")).unwrap();
+        let out = Command::new("bash")
+            .args(["-c", &format!("PATH=\n{script}")])
+            .output()
+            .unwrap();
+        assert_eq!(out.status.code(), Some(1), "{folder}");
+        let error = String::from_utf8_lossy(&out.stderr);
+        assert!(error.contains(&format!("MISSING TOOL: {tool}")), "{error}");
+    }
 }
