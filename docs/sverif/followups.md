@@ -11,9 +11,11 @@ coverage gap or a documentation omission.
 Scalar coverage is repaired and passes. Remaining limits are:
 
 - D1.11: no upstream port exists. There is no upstream inventory to compare.
-- D2.8 and D2.20: independent fresh FFT lengths are only 6, 9, 10,
-  13 and 64. Add the requested independent oracle lengths before marking
-  these statements yes. Round trips do not replace oracle comparisons.
+- D2.8 and D2.20: repaired. `fresh_points_of_fft_lengths_of_d2_8_and_d2_20`
+  of tests/sverif.rs compares `fft` (forward and inverse) with oracle points
+  of each length 1 to 64 and of 97, 128, 210, 1000 and 1009. The points come
+  from `tools/sverif/fresh_points.py`. `fft_length_count_check_names_a_removed_length`
+  shows that a missing length fails the test.
 - D5.8 and D5.16: reachable errors pass. Reserved error codes have no
   natural public trigger; do not invent one or claim full public coverage.
 - D5.19: the Go/C suite checks five transforms on 50 fresh inputs each.
