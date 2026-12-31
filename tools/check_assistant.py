@@ -69,9 +69,10 @@ def build(kind: object, value: object) -> object:
 
 def simple(value: object) -> object:
     """Return a result as JSON data: a record is an object of names."""
-    record = getattr(value, "_asdict", None)
+    record: typing.Any = getattr(value, "_asdict", None)
     if callable(record):
-        return {k: simple(v) for k, v in record().items()}
+        fields: dict[str, object] = record()
+        return {k: simple(v) for k, v in fields.items()}
     if isinstance(value, list | tuple):
         return [simple(x) for x in value]
     return value if isinstance(value, bool | int | float | str | None) else str(value)
