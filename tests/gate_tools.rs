@@ -64,7 +64,11 @@ fn aunit_is_found_in_a_project_search_path() {
     );
     let out = run_probe(&text, &setup, "AUnit");
     fs::remove_dir_all(folder).unwrap();
-    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
     assert_eq!(out.stdout, b"");
     assert_eq!(out.stderr, b"");
 }
