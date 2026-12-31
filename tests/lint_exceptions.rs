@@ -37,7 +37,7 @@ fn parse_baseline(text: &str) -> Result<Vec<(String, usize)>, String> {
     let mut rows = Vec::new();
     for line in text.lines() {
         let trimmed = line.trim();
-        if trimmed.is_empty() || trimmed.starts_with("#") {
+        if trimmed.is_empty() || trimmed.starts_with('#') {
             continue;
         }
         let mut parts = trimmed.split_whitespace();
@@ -52,7 +52,7 @@ fn parse_baseline(text: &str) -> Result<Vec<(String, usize)>, String> {
     Ok(rows)
 }
 
-/// Extracts the reason strings from Rust `expect` attributes or C `NOLINT` comments.
+/// Extracts the reason strings from Rust attributes or C lint comments.
 #[cfg(test)]
 fn extract_reasons(path: &str, text: &str) -> Vec<String> {
     let mut reasons = Vec::new();
@@ -63,7 +63,7 @@ fn extract_reasons(path: &str, text: &str) -> Vec<String> {
         let mut rest = text;
         while let Some(pos) = rest.find("reason = \"") {
             let after = rest.get(pos + 10..).unwrap_or("");
-            if let Some(end) = after.find("\"") {
+            if let Some(end) = after.find('"') {
                 reasons.push(after.get(..end).unwrap_or("").to_owned());
                 rest = after.get(end + 1..).unwrap_or("");
             } else {
@@ -123,7 +123,7 @@ fn baseline_counts_shrink_and_each_remaining_exception_has_a_reason() -> Result<
         for reason in &reasons {
             let lower = reason.to_ascii_lowercase();
             if reason.len() < 12
-                || !reason.contains(" ")
+                || !reason.contains(' ')
                 || lower.contains("clear later")
                 || lower.contains("todo")
                 || lower.contains("fixme")
