@@ -1,2 +1,0 @@
-- Fortran gen_bindings --check and check_language_functions pass on this head.
-- Fixed tools/check_guides.py: library glob could pick the .d dependency file, so the Python package could not load the .so.
