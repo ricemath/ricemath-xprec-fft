@@ -6,6 +6,16 @@ import ctypes as ct
 import sys
 from pathlib import Path
 
+from ._number_forms import SIGNATURES
+
+
+class Ratio(ct.Structure):
+    """An exact ratio with signed 64-bit components."""
+
+    num: int
+    den: int
+    _fields_ = [("num", ct.c_int64), ("den", ct.c_int64)]
+
 
 class Double(ct.Structure):
     """A double-double value."""
@@ -102,6 +112,12 @@ _SIGNATURES = {
     "deconvolve_u": [D, Z, D, Z, F, Z, D, Z, F, Z, C, Z, F],
     "amplitude_phase_uncertainty": [Complex, Variance, ct.POINTER(Polar)],
 }
+_FORM_TYPES = {
+    "C": C, "D": D, "Z": Z, "ct.c_float": ct.c_float,
+    "ct.POINTER(ct.c_float)": ct.POINTER(ct.c_float),
+    "Ratio": Ratio, "ct.c_int64": ct.c_int64,
+}
+_SIGNATURES.update({name: [_FORM_TYPES[t] for t in args] for name, args in SIGNATURES.items()})
 for _name, _args in _SIGNATURES.items():
     _function = getattr(LIB, "rm_xprecfft_" + _name)
     _function.argtypes = [*_args, ct.POINTER(Detail)]
