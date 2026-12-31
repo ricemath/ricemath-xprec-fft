@@ -98,7 +98,8 @@ fn deconvolve_f32_preserves_samples_and_rounds_the_condition_number() {
     let condition = deconvolve(&samples, &kernel, &mut plain, &mut work).unwrap();
     let rounded = deconvolve_f32(&samples, &kernel, &mut single, &mut work).unwrap();
     assert_eq!(plain, single);
-    assert_eq!(f64::from(rounded), f64::from(condition as f32));
+    assert_eq!(condition.to_bits(), (5.0_f64 / 3.0).to_bits());
+    assert_eq!(rounded.to_bits(), (5.0_f32 / 3.0).to_bits());
     let singular = [DoubleDouble::ONE; 2];
     assert_eq!(
         deconvolve_f32(&samples, &singular, &mut single, &mut work).unwrap_err(),

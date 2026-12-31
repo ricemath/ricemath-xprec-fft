@@ -544,7 +544,8 @@ fn check_complex(x: &[ComplexDouble]) -> Result<(), Error> {
 /// [chirp Z-transform](https://en.wikipedia.org/wiki/Chirp_Z-transform):
 /// `out[k] = sum_j x[j] e^(-2 pi i j (start + k step))`.
 ///
-/// The crate has no `f32` form and computes in [`DoubleDouble`].
+/// [`czt_f32`] takes `f32` frequencies. [`czt_ratio`] takes integer or exact ratio frequencies.
+/// Sample buffers use [`ComplexDouble`].
 ///
 /// `start` and `step` are in cycles per sample. `out` has the number of outputs wanted, one.
 /// `scratch` has at least `czt_scratch_len(x.len(), out.len())` items. With `start` 0 and `step`
