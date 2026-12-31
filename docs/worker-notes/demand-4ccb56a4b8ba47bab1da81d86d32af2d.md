@@ -8,3 +8,4 @@ Initial regression failed on the stale function comment and scope sentence. The 
 All 17 focused documentation, number-form and repair tests pass. Added the F18 disposition and change log; testing affected modules and lint next. The report stays unchanged.
 Affected module tests passed. Focused Clippy found one std/core import; fixed it without an exception. Added an absent-file regression for package behavior and retained the original manifest check for normalized packages.
 Final focused run passes 18 tests. A plain Clippy invocation does not set cfg(test) for the required crate-level test guard here; investigating a focused lint invocation. A base-text byte comparison was invalid because git-show output is abbreviated by the runner; the scoped diff remains the evidence.
+Regenerated the four existing number-form modules and joined their lists. Formatting and whitespace checks pass; the independent report has no diff. Full gate remains reserved for merge tests.
