@@ -1,7 +1,7 @@
 //! Generate fresh binding inputs and exact Rust output bits.
 //! Run from the repository root with:
-//! cargo run --offline --locked -q -p ricemath-xprec-fft-wasm --example fresh_binding_points
-//! Store stdout in tests/sverif/generated/binding_points.jsonl.
+//! `cargo run --offline --locked -q -p ricemath-xprec-fft-wasm --example fresh_binding_points`
+//! Store stdout in `tests/sverif/generated/binding_points.jsonl`.
 use ricemath_xprec_fft::{
     ComplexDouble, ComplexVariance, Direction, DoubleDouble, convolve, convolve_scratch_len,
     convolve_u, czt, czt_scratch_len, czt_u, deconvolve, deconvolve_scratch_len, deconvolve_u, fft,
@@ -57,16 +57,16 @@ fn same(out: &mut impl std::io::Write, name: &str, args: &str, v: &[f64]) -> Res
 }
 // Integer arithmetic produces exact binary fractions and nonzero low parts.
 fn sample(i: u32, j: u32) -> DoubleDouble {
-    let hi = 0.5 + f64::from((i * 7919 + j * 104729 + 173) % 65521) / 8192.0;
+    let hi = 0.5 + f64::from((i * 7919 + j * 104_729 + 173) % 65521) / 8192.0;
     let lo = f64::from((i * 13 + j * 7 + 1) % 31 + 1) * 2.0_f64.powi(-60);
-    DoubleDouble::new(if j % 3 == 0 { -hi } else { hi }, lo)
+    DoubleDouble::new(if j.is_multiple_of(3) { -hi } else { hi }, lo)
 }
 fn scalars(out: &mut impl std::io::Write, i: u32) -> Res<()> {
     let a = sample(i, 1);
     let b = sample(i, 2);
     let aa = flat_dd(&[a]);
     let bb = flat_dd(&[b]);
-    same(out, "new", &format!("{:?}", aa), &aa)?;
+    same(out, "new", &format!("{aa:?}"), &aa)?;
     same(
         out,
         "from_float",
@@ -92,12 +92,12 @@ fn scalars(out: &mut impl std::io::Write, i: u32) -> Res<()> {
     ] {
         same(out, name, &format!("[{aa:?},{bb:?}]"), &flat_dd(&[result]))?;
     }
-    let (k, n) = (u64::from(i) * 7919 + 13, u64::from(i) * 104729 + 65537);
+    let (k, n) = (u64::from(i) * 7919 + 13, u64::from(i) * 104_729 + 65537);
     same(out, "unit", &format!("[{k},{n}]"), &flat_cx(&[unit(k, n)?]))?;
     let z = ComplexDouble { re: a, im: b };
     let var = ComplexVariance {
-        re: f64::from(i + 1) / 1048576.0,
-        im: 0.000003,
+        re: f64::from(i + 1) / 1_048_576.0,
+        im: 0.000_003,
         cov: 0.0,
     };
     let vr = DoubleDouble::from(var.re);
@@ -163,7 +163,7 @@ fn transforms(out: &mut impl std::io::Write, i: u32) -> Res<()> {
     let real: Vec<DoubleDouble> = x.iter().map(|z| z.re).collect();
     let sd: Vec<[f64; 2]> = (0..u32::try_from(n)?)
         .map(|j| {
-            if i % 10 == 0 {
+            if i.is_multiple_of(10) {
                 [0.0, 0.0]
             } else {
                 [f64::from(i + j + 1) / 1024.0, 0.03125]
@@ -172,12 +172,12 @@ fn transforms(out: &mut impl std::io::Write, i: u32) -> Res<()> {
         .collect();
     let sr: Vec<f64> = sd.iter().map(|s| s[0]).collect();
     let complex_sd: Vec<f64> = sd.iter().flat_map(|s| *s).collect();
-    let dir = if i % 2 == 0 {
+    let dir = if i.is_multiple_of(2) {
         Direction::Forward
     } else {
         Direction::Inverse
     };
-    let sign = if i % 2 == 0 { -1 } else { 1 };
+    let sign = if i.is_multiple_of(2) { -1 } else { 1 };
     let mut work = vec![ZERO; fft_scratch_len(n)?];
     let mut value = vec![ZERO; n];
     fft(&x, dir, &mut value, &mut work)?;
@@ -220,16 +220,31 @@ fn transforms(out: &mut impl std::io::Write, i: u32) -> Res<()> {
         &format!("[{:?},{sr:?}]", flat_dd(&real)),
         &all,
     )?;
+    chirps(out, i, &x, &sd, &complex_sd)?;
+    products(out, i, &real, &sr)
+}
+fn chirps(
+    out: &mut impl std::io::Write,
+    i: u32,
+    x: &[ComplexDouble],
+    sd: &[[f64; 2]],
+    complex_sd: &[f64],
+) -> Res<()> {
+    let n = x.len();
     let count = 3 + usize::try_from(i % 7)?;
     let start = f64::from(i + 1) / 2048.0;
-    let step = if i % 2 == 0 { 0.0625 } else { -0.03125 };
+    let step = if i.is_multiple_of(2) {
+        0.0625
+    } else {
+        -0.03125
+    };
     let mut work = vec![ZERO; czt_scratch_len(n, count)?];
     let mut value = vec![ZERO; count];
-    let args = format!("[{:?},{start:?},{step:?},{count}]", flat_cx(&x));
-    czt(&x, start, step, &mut value, &mut work)?;
+    let args = format!("[{:?},{start:?},{step:?},{count}]", flat_cx(x));
+    czt(x, start, step, &mut value, &mut work)?;
     same(out, "czt", &args, &flat_cx(&value))?;
     let mut var = vec![NO_VAR; count];
-    czt_u(&x, start, step, &sd, &mut value, &mut var, &mut work)?;
+    czt_u(x, start, step, sd, &mut value, &mut var, &mut work)?;
     let mut all = flat_cx(&value);
     all.extend(flat_var(&var));
     same(
@@ -237,11 +252,11 @@ fn transforms(out: &mut impl std::io::Write, i: u32) -> Res<()> {
         "czt_u",
         &format!(
             "[{:?},{start:?},{step:?},{count},{complex_sd:?}]",
-            flat_cx(&x)
+            flat_cx(x)
         ),
         &all,
     )?;
-    products(out, i, &real, &sr)
+    Ok(())
 }
 fn products(out: &mut impl std::io::Write, i: u32, a: &[DoubleDouble], sd: &[f64]) -> Res<()> {
     let b: Vec<DoubleDouble> = (0..3).map(|j| sample(i + 100, j)).collect();
@@ -253,7 +268,7 @@ fn products(out: &mut impl std::io::Write, i: u32, a: &[DoubleDouble], sd: &[f64
     convolve(a, &b, &mut value, &mut work)?;
     same(out, "convolve", &args, &flat_dd(&value))?;
     let mut var = vec![0.0; count];
-    let sb = [0.015625];
+    let sb = [0.015_625];
     convolve_u(a, &b, sd, &sb, &mut value, &mut var, &mut work)?;
     let mut all = flat_dd(&value);
     let mut python = all.clone();
