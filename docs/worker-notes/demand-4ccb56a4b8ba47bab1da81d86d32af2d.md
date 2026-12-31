@@ -5,3 +5,4 @@ Run focused checks with mw-test; the full gate belongs to merge tests.
 Read F18, the four stale statements, exports and generated lists; added the documentation regression before edits.
 The regression is running through mw-test. Existing czt and deconvolve comments already name their forms; 19 remaining comments still make the false crate-wide claim.
 Initial regression failed on the stale function comment and scope sentence. The allocation scan also matched a doc example; corrected it to scan production code lines. Updated the 19 stale comments and four statements.
+All 17 focused documentation, number-form and repair tests pass. Added the F18 disposition and change log; testing affected modules and lint next. The report stays unchanged.

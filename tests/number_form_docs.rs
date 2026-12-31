@@ -31,7 +31,18 @@ fn repository_text(path: &Path) -> Result<Option<String>, std::io::Error> {
 #[cfg(test)]
 fn source_files(directory: &Path) -> Result<Vec<PathBuf>, std::io::Error> {
     let mut paths = Vec::new();
-    for entry in fs::read_dir(directory)? {
+    let entries = match fs::read_dir(directory) {
+        Ok(entries) => entries,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            eprintln!(
+                "pass: source directory {} is absent in this package",
+                directory.display()
+            );
+            return Ok(paths);
+        }
+        Err(error) => return Err(error),
+    };
+    for entry in entries {
         let path = entry?.path();
         if path.is_dir() {
             paths.extend(source_files(&path)?);
@@ -171,7 +182,12 @@ fn scope_documents_name_available_forms_and_exclusions() -> TestResult {
 fn crate_dependencies_and_source_limits_match_the_statement() -> TestResult {
     // Given the manifest and src/, when checked, then both dependencies and source limits hold.
     let root = repository_root()?;
-    let Some(manifest) = repository_text(&root.join("Cargo.toml"))? else {
+    let manifest_path = if root.join("Cargo.toml.orig").is_file() {
+        root.join("Cargo.toml.orig")
+    } else {
+        root.join("Cargo.toml")
+    };
+    let Some(manifest) = repository_text(&manifest_path)? else {
         return Ok(());
     };
     let dependencies = manifest

@@ -1,0 +1,1 @@
+- Repair F18: replace stale no-f32 claims with each function's number-form rule. Align scope text and verification statements with czt_f32, deconvolve_f32, czt_ratio, libm and ricemath-core. The new comment and scope regressions failed before the repair and pass after it.
