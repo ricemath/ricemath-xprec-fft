@@ -5,11 +5,11 @@ that starts with the marker `<!-- output:rust -->` or `<!-- output:python -->`.
 The page with an uncertainty has its own checker (tools/check_guide.py).
 """
 
+import asyncio
 import json
 import pathlib
 import re
 import shutil
-import subprocess
 import sys
 import tempfile
 
@@ -19,12 +19,20 @@ SKIP = {"index.md", "numbers-with-an-uncertainty.md"}
 CRATE = "ricemath_xprec_fft"
 
 
+async def start(words: list[str], env: dict[str, str] | None) -> tuple[int, str, str]:
+    """Run a program in the repository root; return its exit code, output and error text."""
+    pipe = asyncio.subprocess.PIPE
+    task = await asyncio.create_subprocess_exec(*words, cwd=ROOT, env=env, stdout=pipe, stderr=pipe)
+    out, err = await task.communicate()
+    return task.returncode or 0, out.decode(), err.decode()
+
+
 def run(words: list[str], env: dict[str, str] | None = None) -> str:
     """Run a program in the repository root; return its output or stop."""
-    done = subprocess.run(words, cwd=ROOT, env=env, capture_output=True, text=True, check=False)
-    if done.returncode:
-        sys.exit("guides: " + " ".join(words[:3]) + " failed:\n" + done.stdout + done.stderr)
-    return done.stdout
+    code, out, err = asyncio.run(start(words, env))
+    if code:
+        sys.exit("guides: " + " ".join(words[:3]) + " failed:\n" + out + err)
+    return out
 
 
 def parts(text: str, lang: str, name: str) -> tuple[str, str]:
@@ -90,7 +98,7 @@ def find_rlib() -> tuple[str, list[str]]:
     return rlib, libs
 
 
-def compare(page: pathlib.Path, lang: str, got: str, write: bool) -> None:
+def compare(page: pathlib.Path, lang: str, got: str, *, write: bool) -> None:
     """Compare the output of one block with its page; rewrite the page with write."""
     text = page.read_text()
     want = parts(text, lang, page.name)[1]
@@ -102,7 +110,7 @@ def compare(page: pathlib.Path, lang: str, got: str, write: bool) -> None:
     page.write_text(text.replace(marker + want, marker + got, 1))
 
 
-def check(found: list[pathlib.Path], write: bool = False) -> None:
+def check(found: list[pathlib.Path], *, write: bool = False) -> None:
     """Run every block of every page."""
     rlib, libs = find_rlib()
     flags = [x for d in sorted(set(libs)) for x in ("-L", f"dependency={d}")]
@@ -116,13 +124,13 @@ def check(found: list[pathlib.Path], write: bool = False) -> None:
             exe = tmp / page.stem
             run(["rustc", "--edition", "2024", "-o", str(exe), "--extern", f"{CRATE}={rlib}",
                  *flags, str(src)])
-            compare(page, "rust", run([str(exe)]), write)
+            compare(page, "rust", run([str(exe)]), write=write)
             code = parts(text, "python", page.name)[0]
-            compare(page, "python", run([sys.executable, "-c", code], env), write)
+            compare(page, "python", run([sys.executable, "-c", code], env), write=write)
 
 
 def self_test(found: list[pathlib.Path]) -> None:
-    """A wrong number in an output block must fail the check."""
+    """Check that a wrong number in an output block fails the check."""
     text = found[0].read_text()
     want = parts(text, "rust", found[0].name)[1]
     bad = re.sub(r"\d", lambda m: str((int(m.group()) + 1) % 10), want, count=1)
@@ -130,9 +138,8 @@ def self_test(found: list[pathlib.Path]) -> None:
         sys.exit("guides: self-test found no digit in the first output")
     probe = pathlib.Path(tempfile.mkdtemp()) / found[0].name
     probe.write_text(text.replace(want, bad, 1))
-    done = subprocess.run([sys.executable, "-I", __file__, "--page", str(probe)],
-                          capture_output=True, text=True, check=False)
-    if done.returncode == 0:
+    code = asyncio.run(start([sys.executable, "-I", __file__, "--page", str(probe)], None))[0]
+    if code == 0:
         sys.exit("guides: self-test: a wrong number was not found")
 
 
@@ -143,7 +150,7 @@ if __name__ == "__main__":
         sys.exit(0)
     task_pages = pages()
     check_index(task_pages)
-    check(task_pages, "--write" in sys.argv)
+    check(task_pages, write="--write" in sys.argv)
     if "--self-test" in sys.argv:
         self_test(task_pages)
     print("guides: examples match their pages")
