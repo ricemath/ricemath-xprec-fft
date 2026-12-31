@@ -3,20 +3,69 @@
 //! standard output. The error unit is `2^-102`, the relative bound of the number type; the value
 //! `worst` is the largest `abs(result - expected) / (eps * scale)` over the rows of one function.
 
-#[expect(
-    clippy::unwrap_used,
-    clippy::indexing_slicing,
-    reason = "the shared fixture reader; the fixtures are checked by the gate"
-)]
-#[path = "../tests/common/mod.rs"]
-mod common;
-
-use common::Row;
 use ricemath_xprec_fft::{
     ComplexDouble, Direction, DoubleDouble, convolve, convolve_scratch_len, czt, czt_scratch_len,
     deconvolve, deconvolve_scratch_len, fft, fft_scratch_len, rfft, unit,
 };
 use std::io::Write;
+
+/// One row of `tests/fixtures/values.tsv`.
+struct Row {
+    /// The arguments.
+    args: Vec<&'static str>,
+    /// Empty, or the kind of the error.
+    error: &'static str,
+    /// The expected value.
+    value: &'static str,
+    /// The size for an error limit, or empty.
+    scale: &'static str,
+}
+
+/// The rows of one function from `tests/fixtures/values.tsv`.
+fn rows(function: &str) -> Result<Vec<Row>, String> {
+    let text = include_str!("../tests/fixtures/values.tsv");
+    let mut found = Vec::new();
+    for line in text.lines().skip(2) {
+        let mut cols = line.split('\t');
+        let (Some(name), Some(args), Some(error), Some(value), Some(scale)) = (
+            cols.next(),
+            cols.next(),
+            cols.next(),
+            cols.next(),
+            cols.next(),
+        ) else {
+            return Err("short fixture line".to_owned());
+        };
+        if name == function {
+            let row = Row {
+                args: args.split(';').collect(),
+                error,
+                value,
+                scale,
+            };
+            let whole = !row.args.is_empty() && (row.error.is_empty() || row.value.is_empty());
+            if !whole || row.scale.contains(';') {
+                return Err(format!("malformed fixture row for {function}"));
+            }
+            found.push(row);
+        }
+    }
+    if found.is_empty() {
+        return Err(format!("no fixture rows for {function}"));
+    }
+    Ok(found)
+}
+
+/// The items of a comma-separated number list.
+fn list(text: &str) -> Result<Vec<f64>, String> {
+    text.split(',')
+        .filter(|t| !t.is_empty())
+        .map(|t| {
+            t.parse::<f64>()
+                .map_err(|_| "bad fixture number".to_owned())
+        })
+        .collect()
+}
 
 /// The unit of error: `2^-102`.
 fn eps() -> f64 {
@@ -64,22 +113,22 @@ fn at(v: &[f64], i: usize) -> f64 {
 }
 
 /// The text of one argument as a list of double-double numbers.
-fn reals(text: &str) -> Vec<DoubleDouble> {
-    let v: Vec<f64> = common::list(text);
-    v.chunks(2)
+fn reals(text: &str) -> Result<Vec<DoubleDouble>, String> {
+    let v = list(text)?;
+    Ok(v.chunks(2)
         .map(|c| DoubleDouble::new(at(c, 0), at(c, 1)))
-        .collect()
+        .collect())
 }
 
 /// The text of one argument as a list of complex numbers.
-fn complexes(text: &str) -> Vec<ComplexDouble> {
-    let v: Vec<f64> = common::list(text);
-    v.chunks(4)
+fn complexes(text: &str) -> Result<Vec<ComplexDouble>, String> {
+    let v = list(text)?;
+    Ok(v.chunks(4)
         .map(|c| ComplexDouble {
             re: DoubleDouble::new(at(c, 0), at(c, 1)),
             im: DoubleDouble::new(at(c, 2), at(c, 3)),
         })
-        .collect()
+        .collect())
 }
 
 /// The text of the first argument of a row.
@@ -106,13 +155,13 @@ const ZERO: ComplexDouble = ComplexDouble {
 /// The four operations of the seed type.
 fn operations(name: &'static str) -> Result<Tally, String> {
     let mut t = Tally::new(name);
-    for r in common::rows(name) {
+    for r in rows(name)? {
         t.rows += 1;
         if !r.error.is_empty() {
             t.error_rows += 1;
             continue;
         }
-        let v = reals(arg(&r, 0));
+        let v = reals(arg(&r, 0))?;
         let (a, b) = (
             v.first().copied().unwrap_or(DoubleDouble::ZERO),
             v.get(1).copied().unwrap_or(DoubleDouble::ZERO),
@@ -123,7 +172,7 @@ fn operations(name: &'static str) -> Result<Tally, String> {
             "mul" => a * b,
             _ => a / b,
         };
-        let e: Vec<f64> = common::list(r.value);
+        let e = list(r.value)?;
         t.note(got, at(&e, 0), at(&e, 1), size(&r)?)?;
     }
     Ok(t)
@@ -132,13 +181,13 @@ fn operations(name: &'static str) -> Result<Tally, String> {
 /// The square root.
 fn sqrt_rows() -> Result<Tally, String> {
     let mut t = Tally::new("sqrt");
-    for r in common::rows("sqrt") {
+    for r in rows("sqrt")? {
         t.rows += 1;
-        let x = reals(arg(&r, 0))
+        let x = reals(arg(&r, 0))?
             .first()
             .copied()
             .unwrap_or(DoubleDouble::ZERO);
-        let e: Vec<f64> = common::list(r.value);
+        let e = list(r.value)?;
         let got = x.sqrt().map_err(text)?;
         t.note(got, at(&e, 0), at(&e, 1), size(&r)? * at(&e, 0).abs())?;
     }
@@ -148,11 +197,11 @@ fn sqrt_rows() -> Result<Tally, String> {
 /// The roots of unity.
 fn unit_rows() -> Result<Tally, String> {
     let mut t = Tally::new("unit");
-    for r in common::rows("unit") {
+    for r in rows("unit")? {
         t.rows += 1;
         let k: u64 = arg(&r, 0).parse().map_err(|_| "bad k".to_owned())?;
         let n: u64 = arg(&r, 1).parse().map_err(|_| "bad n".to_owned())?;
-        let e: Vec<f64> = common::list(r.value);
+        let e = list(r.value)?;
         let w = unit(k, n).map_err(text)?;
         t.note(w.re, at(&e, 0), at(&e, 1), size(&r)?)?;
         t.note(w.im, at(&e, 2), at(&e, 3), size(&r)?)?;
@@ -163,15 +212,15 @@ fn unit_rows() -> Result<Tally, String> {
 /// The complex transform and the real transform.
 fn transforms() -> Result<(Tally, Tally), String> {
     let mut d = Tally::new("dft");
-    for r in common::rows("dft") {
+    for r in rows("dft")? {
         d.rows += 1;
         let dir = if arg(&r, 0) == "-1" {
             Direction::Forward
         } else {
             Direction::Inverse
         };
-        let x = complexes(arg(&r, 1));
-        let e: Vec<f64> = common::list(r.value);
+        let x = complexes(arg(&r, 1))?;
+        let e = list(r.value)?;
         let n = x.len();
         let mut out = vec![ZERO; n];
         let mut scratch = vec![ZERO; fft_scratch_len(n).map_err(text)?];
@@ -188,10 +237,10 @@ fn transforms() -> Result<(Tally, Tally), String> {
         }
     }
     let mut f = Tally::new("rfft");
-    for r in common::rows("rfft") {
+    for r in rows("rfft")? {
         f.rows += 1;
-        let x = reals(arg(&r, 0));
-        let e = complexes(r.value);
+        let x = reals(arg(&r, 0))?;
+        let e = complexes(r.value)?;
         let mut out = vec![ZERO; x.len() / 2 + 1];
         let mut scratch = vec![ZERO; fft_scratch_len(x.len()).map_err(text)?];
         rfft(&x, &mut out, &mut scratch).map_err(text)?;
@@ -206,10 +255,10 @@ fn transforms() -> Result<(Tally, Tally), String> {
 /// The convolution, the chirp z-transform and the deconvolution.
 fn products() -> Result<(Tally, Tally, Tally), String> {
     let mut c = Tally::new("convolve");
-    for r in common::rows("convolve") {
+    for r in rows("convolve")? {
         c.rows += 1;
-        let (a, b) = (reals(arg(&r, 0)), reals(arg(&r, 1)));
-        let e: Vec<f64> = common::list(r.value);
+        let (a, b) = (reals(arg(&r, 0))?, reals(arg(&r, 1))?);
+        let e = list(r.value)?;
         let mut out = vec![DoubleDouble::ZERO; a.len() + b.len() - 1];
         let mut scratch = vec![ZERO; convolve_scratch_len(a.len(), b.len()).map_err(text)?];
         convolve(&a, &b, &mut out, &mut scratch).map_err(text)?;
@@ -218,13 +267,13 @@ fn products() -> Result<(Tally, Tally, Tally), String> {
         }
     }
     let mut z = Tally::new("czt");
-    for r in common::rows("czt") {
+    for r in rows("czt")? {
         z.rows += 1;
         let start: f64 = arg(&r, 0).parse().map_err(|_| "bad start".to_owned())?;
         let step: f64 = arg(&r, 1).parse().map_err(|_| "bad step".to_owned())?;
         let count: usize = arg(&r, 2).parse().map_err(|_| "bad count".to_owned())?;
-        let x = complexes(arg(&r, 3));
-        let e: Vec<f64> = common::list(r.value);
+        let x = complexes(arg(&r, 3))?;
+        let e = list(r.value)?;
         let mut out = vec![ZERO; count];
         let mut scratch = vec![ZERO; czt_scratch_len(x.len(), count).map_err(text)?];
         czt(&x, start, step, &mut out, &mut scratch).map_err(text)?;
@@ -234,10 +283,10 @@ fn products() -> Result<(Tally, Tally, Tally), String> {
         }
     }
     let mut d = Tally::new("deconvolve");
-    for r in common::rows("deconvolve") {
+    for r in rows("deconvolve")? {
         d.rows += 1;
-        let (y, h) = (reals(arg(&r, 0)), reals(arg(&r, 1)));
-        let e: Vec<f64> = common::list(r.value);
+        let (y, h) = (reals(arg(&r, 0))?, reals(arg(&r, 1))?);
+        let e = list(r.value)?;
         let scale = size(&r)?;
         let mut out = vec![DoubleDouble::ZERO; y.len()];
         let mut scratch = vec![ZERO; deconvolve_scratch_len(y.len()).map_err(text)?];
