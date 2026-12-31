@@ -121,7 +121,14 @@ pub unsafe extern "C" fn rm_xprecfft_czt_ratio(
         let staged_out =
             unsafe { output(value_stage.as_mut_ptr().cast::<ComplexDouble>(), out_len) };
         let _ = variance_stage;
-        rust::czt_ratio(x, (start.num, start.den), (step.num, step.den), staged_out, work).map_err(fault)?;
+        rust::czt_ratio(
+            x,
+            (start.num, start.den),
+            (step.num, step.den),
+            staged_out,
+            work,
+        )
+        .map_err(fault)?;
         // SAFETY: Outputs are valid, disjoint and have the exact staged length.
         unsafe {
             ptr::copy_nonoverlapping(staged_out.as_ptr().cast(), out, out_len);

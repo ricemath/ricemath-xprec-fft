@@ -133,3 +133,8 @@ Every function of the C library has a Java method, so no function is left out.
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-xprec-fft/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-xprec-fft/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
+
+`czt_f32` has no Java method: the forms of this language come with its own task.
+`czt_ratio` has no Java method: the forms of this language come with its own task.
+`czt_i64` has no Java method: the forms of this language come with its own task.
+`deconvolve_f32` has no Java method: the forms of this language come with its own task.

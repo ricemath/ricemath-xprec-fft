@@ -3,6 +3,7 @@
 import argparse
 import csv
 import re
+import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -67,7 +68,10 @@ def generate() -> str:
                 "#[unsafe(no_mangle)]\n"
             )
             pieces.append(docs + code + "\n")
-    return "\n".join(pieces)
+    return subprocess.run(
+        ["rustfmt", "--edition", "2024"], input="\n".join(pieces),
+        capture_output=True, text=True, check=True,
+    ).stdout
 
 
 def main() -> None:
