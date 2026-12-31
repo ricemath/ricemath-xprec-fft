@@ -3,3 +3,4 @@ I will remove correctable C exceptions without changing the public API or result
 I will update the lint baseline and change log, then run focused checks.
 The session rules reserve the full gate for merge tests.
 The base lint check reports 17 exceptions. I added a regression check that permits only the required Rust rounding exception; I will fix the C macro signatures and included test fragments.
+The regression test failed with all 17 base exceptions, as expected. The mw-test wrapper passed an unsupported collect-only flag to Cargo, so focused Rust tests use Cargo directly. The code and baseline now remove 16 C exceptions; one required Rust cast remains.
