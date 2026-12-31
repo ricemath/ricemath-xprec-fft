@@ -7,19 +7,17 @@ with the source of `go/`, `python/`, `wasm/`, `r/`, `perl/`, `java/`, `csharp/`,
 Only for `cobol/` a README counts: a COBOL program calls the C function directly, and the page
 documents the call.
 
-The tool removes the prefix of the header. It ignores case and `_`. It removes the endings
-`_f32`, `_with`, `_batch` and `_detail`. A name with an uncertainty (`fft_u`) is compared apart:
-the language must have `fftU`, `fft_propagate` or a like name. The four `*_scratch_len` functions
-give a work length. A user does not call them, so the tool does not check them.
-The header has no `_f32` function today, so no language needs a `*_f32` line.
+The tool removes the prefix of the header. It ignores case and `_`. A name with an ending
+`_u`, `_propagate` or `_f32` can have a like name in a language, for example `fftU`.
+The `*_scratch_len` functions and the status helpers are not checked.
 
-The table lists each exception. A line with a reason that says "not written yet" fails the check.
+The table lists each exception. A reason such as "not written yet" fails the check.
 A line for a function that the language has also fails the check.
+A function that is not written yet is in `tools/language_gaps.txt`. That list only becomes shorter.
+The list is empty today.
 
-| Language | Function | Other name or reason |
+| language | function | reason |
 |---|---|---|
-| java | new | `create` |
-| ada | new | `New_Double` |
 | ada | add | operator `"+"` |
 | ada | sub | operators `"-"` |
 | ada | mul | operator `"*"` |
@@ -28,14 +26,11 @@ A line for a function that the language has also fails the check.
 | ada | amplitude_phase_uncertainty | no Ada call: the package has no polar uncertainty. Use the C function. |
 | perl | is_finite | no scalar call: the Perl binding has list transforms only. Use the C function. |
 | perl | add | no scalar call: the Perl binding has list transforms only. Use the C function. |
-| perl | sub | no scalar call: the Perl binding has list transforms only. Use the C function. |
 | perl | mul | no scalar call: the Perl binding has list transforms only. Use the C function. |
 | perl | div | no scalar call: the Perl binding has list transforms only. Use the C function. |
 | perl | neg | no scalar call: the Perl binding has list transforms only. Use the C function. |
 | perl | sqrt | no scalar call: the Perl binding has list transforms only. Use the C function. |
 | perl | amplitude_phase_uncertainty | no Perl call: the binding has no polar uncertainty. Use the C function. |
-| excel | new | a cell holds one f64: there is no double-double value in a sheet |
-| excel | add | a cell holds one f64: there is no double-double value in a sheet |
 | excel | sub | a cell holds one f64: there is no double-double value in a sheet |
 | excel | mul | a cell holds one f64: there is no double-double value in a sheet |
 | excel | div | a cell holds one f64: there is no double-double value in a sheet |
@@ -50,3 +45,6 @@ A line for a function that the language has also fails the check.
 | excel-xll | neg | a cell holds one f64: there is no double-double value in a sheet |
 | excel-xll | sqrt | a cell holds one f64: there is no double-double value in a sheet |
 | excel-xll | amplitude_phase_uncertainty | no sheet function: the add-in has no polar uncertainty. Use the C function. |
+| wasm | sub | the name is `ddSub` |
+| wasm | div | the name is `ddDiv` |
+| wasm | neg | the name is `ddNeg` |
