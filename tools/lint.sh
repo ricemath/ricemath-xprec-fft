@@ -117,8 +117,9 @@ lint_excel() {
     type_check excel || return 1
     if [ -f excel/.eslintrc.json ]; then
         ESLINT_USE_FLAT_CONFIG=false node "$JS/eslint/bin/eslint.js" --no-eslintrc -c excel/.eslintrc.json 'excel/tests/*.mjs'
-    elif [ -f excel/eslint.config.js ]; then
-        (cd excel && node "$JS/eslint/bin/eslint.js" .)
+    elif [ -f excel/eslint.config.mjs ]; then
+        RICEMATH_JS_TOOLS=${JS%/node_modules} node "$JS/eslint/bin/eslint.js" --config excel/eslint.config.mjs --max-warnings 0 excel/src excel/tests || return 1
+        node "$JS/prettier/bin/prettier.cjs" --config excel/package.json --check excel
     fi
 }
 
