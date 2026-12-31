@@ -10,10 +10,6 @@ The Perl module `Math::RiceMath::XprecFft` does Fourier transforms, convolutions
 cpanm Math::RiceMath::XprecFft
 ```
 
-```sh
-cpanm Math::RiceMath::XprecFft
-```
-
 If the registry does not have this version, build it from the source. Use it from a clone.
 
 1. Install Perl 5.20 or newer and the module `FFI::Platypus` 2.00 or newer.

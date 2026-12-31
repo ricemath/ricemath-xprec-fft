@@ -14,10 +14,6 @@ VBA in Office is not covered by this page. For Excel, see the page [Excel](https
 dotnet add package RiceMath.XprecFft
 ```
 
-```sh
-dotnet add package RiceMath.XprecFft
-```
-
 If the registry does not have this version, build it from the source. Run these steps in a checkout of this repository.
 
 1. Build the C library: `cargo build --release -p ricemath-xprec-fft-capi`

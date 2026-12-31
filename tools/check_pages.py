@@ -45,9 +45,9 @@ def faults(label: str, text: str) -> list[str]:
     out += [f"{label}: not for a user page: {m}" for m in sorted(set(BANNED.findall(text)))]
     if REGISTRY_STATUS.search(text):
         out.append(f"{label}: says a package is absent from a registry")
+    source = text.find("If the registry does not have this version, build it from the source")
     for command in INSTALL_COMMANDS:
         pos = text.find(command)
-        source = text.find("If the registry does not have this version, build it from the source:")
         if pos >= 0 and (source < 0 or pos > source):
             out.append(f"{label}: install command must come before source build: {command}")
     if not label.startswith("docs/pages/") and "\n## Release notes" not in text:
@@ -67,9 +67,9 @@ def self_test() -> None:
     assert not marked, marked
     full = faults("kotlin/README.md", parts + "\n## Functions\n")
     assert not full, full
-    command_page = faults("csharp/README.md", "dotnet add package RiceMath.XprecFft\nIf the registry does not have this version, build it from the source:")
+    command_page = faults("csharp/README.md", "\n".join((MARK, *PARTS, "## Release notes", "## Functions", "dotnet add package RiceMath.XprecFft", "If the registry does not have this version, build it from the source:")))
     assert not command_page, command_page
-    absent = faults("csharp/README.md", "The package is not on NuGet yet")
+    absent = faults("csharp/README.md", "\n".join((MARK, *PARTS, "## Release notes", "## Functions", "The package is not on NuGet yet")))
     assert any("registry" in line for line in absent), absent
     assert any(line.startswith("csharp/README.md:") for line in absent), absent
     print("check_pages self-test: ok")
