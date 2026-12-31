@@ -1,3 +1,3 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
 deconvolve_scratch_len	-	-	-	-	-			f64, f32, uncertain, ratio, integer: buffer length uses counts only
-deconvolve	yes	rounded	yes	-	-		&[crate::DoubleDouble::from(3.0), crate::DoubleDouble::from(4.0)], &[crate::DoubleDouble::ONE, crate::DoubleDouble::ZERO], &mut [crate::DoubleDouble::ZERO; 2], &mut [crate::ComplexDouble { re: crate::DoubleDouble::ZERO, im: crate::DoubleDouble::ZERO }; 64]	ratio, integer: generator does not convert DoubleDouble sample buffers
+deconvolve	yes	rounded	yes	-	-		&[DoubleDouble::from(3.0), DoubleDouble::from(4.0)], &[DoubleDouble::ONE, DoubleDouble::ZERO], &mut [DoubleDouble::ZERO; 2], &mut [ComplexDouble { re: DoubleDouble::ZERO, im: DoubleDouble::ZERO }; 64]	ratio, integer: generator does not convert DoubleDouble sample buffers

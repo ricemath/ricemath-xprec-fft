@@ -24,7 +24,7 @@ mod tests {
 
     #[test]
     fn deconvolve_forms() {
-        let single = deconvolve_f32(&[crate::DoubleDouble::from(3.0), crate::DoubleDouble::from(4.0)], &[crate::DoubleDouble::ONE, crate::DoubleDouble::ZERO], &mut [crate::DoubleDouble::ZERO; 2], &mut [crate::ComplexDouble { re: crate::DoubleDouble::ZERO, im: crate::DoubleDouble::ZERO }; 64]);
-        assert_eq!(single.unwrap().to_bits(), number::rounded(super::super::deconvolve(&[crate::DoubleDouble::from(3.0), crate::DoubleDouble::from(4.0)], &[crate::DoubleDouble::ONE, crate::DoubleDouble::ZERO], &mut [crate::DoubleDouble::ZERO; 2], &mut [crate::ComplexDouble { re: crate::DoubleDouble::ZERO, im: crate::DoubleDouble::ZERO }; 64]).unwrap()).to_bits());
+        let single = deconvolve_f32(&[DoubleDouble::from(3.0), DoubleDouble::from(4.0)], &[DoubleDouble::ONE, DoubleDouble::ZERO], &mut [DoubleDouble::ZERO; 2], &mut [ComplexDouble { re: DoubleDouble::ZERO, im: DoubleDouble::ZERO }; 64]);
+        assert_eq!(single.unwrap().to_bits(), number::rounded(super::super::deconvolve(&[DoubleDouble::from(3.0), DoubleDouble::from(4.0)], &[DoubleDouble::ONE, DoubleDouble::ZERO], &mut [DoubleDouble::ZERO; 2], &mut [ComplexDouble { re: DoubleDouble::ZERO, im: DoubleDouble::ZERO }; 64]).unwrap()).to_bits());
     }
 }
