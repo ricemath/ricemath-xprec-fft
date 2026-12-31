@@ -1,0 +1,82 @@
+//! The gate reports every absent dependency before it starts a check.
+
+use std::fs;
+use std::path::Path;
+use std::process::{Command, Output};
+
+#[cfg(test)]
+fn gate_text() -> Option<String> {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tools/gate.sh");
+    if !path.exists() {
+        assert_ne!(std::env::var("RICEMATH_REPO_TESTS").as_deref(), Ok("1"));
+        return None;
+    }
+    Some(fs::read_to_string(path).unwrap())
+}
+
+#[cfg(test)]
+fn run_probe(text: &str, setup: &str, arguments: &str) -> Output {
+    let start = text.find("require_tools() {").unwrap();
+    let end = start + text[start..].find("\n}\n").unwrap() + 3;
+    Command::new("bash")
+        .args([
+            "-c",
+            &format!("{}\n{setup}\nrequire_tools {arguments}", &text[start..end]),
+        ])
+        .output()
+        .unwrap()
+}
+
+#[test]
+fn missing_tools_are_reported_together_with_exit_one() {
+    let Some(text) = gate_text() else { return };
+    let out = run_probe(&text, "PATH=", "bash absent-gate-tool");
+    assert_eq!(out.status.code(), Some(1));
+    let error = String::from_utf8_lossy(&out.stderr);
+    assert!(error.contains("MISSING TOOL: bash"), "{error}");
+    assert!(error.contains("MISSING TOOL: absent-gate-tool"), "{error}");
+    assert!(out.stdout.is_empty());
+}
+
+#[test]
+fn installed_commands_pass_the_probe() {
+    let Some(text) = gate_text() else { return };
+    let out = run_probe(&text, "", "bash");
+    assert!(out.status.success());
+    assert!(out.stderr.is_empty());
+}
+
+#[test]
+fn missing_modules_and_targets_are_reported_together() {
+    let Some(text) = gate_text() else { return };
+    let out = run_probe(
+        &text,
+        "rustup() { printf '%s\\n' wasm32-unknown-unknown; }; python3() { return 1; }; perl() { return 1; }; Rscript() { return 1; }; node() { return 1; }; php() { return 1; }",
+        "rust:thumbv7em-none-eabihf python:yaml perl:Test2::V0 r:testthat node:typescript php:ffi",
+    );
+    assert_eq!(out.status.code(), Some(1));
+    let error = String::from_utf8_lossy(&out.stderr);
+    for name in ["rust:thumbv7em-none-eabihf", "python:yaml", "perl:Test2::V0", "r:testthat", "node:typescript", "php:ffi"] {
+        assert!(error.contains(&format!("MISSING TOOL: {name}")), "{error}");
+    }
+}
+
+#[test]
+fn gate_preflight_runs_before_any_step_with_an_empty_path() {
+    let Some(text) = gate_text() else { return };
+    let prefix = text.split("# A review names").next().unwrap();
+    let out = Command::new("bash")
+        .args(["-c", prefix, "tools/gate.sh"])
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .env("PATH", "")
+        .env("HOME", "/nonexistent")
+        .env("RICEMATH_JS_TOOLS", "/nonexistent")
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(1));
+    let error = String::from_utf8_lossy(&out.stderr);
+    for tool in ["cargo", "python3", "node", "go", "kotlinc", "swift"] {
+        assert!(error.contains(&format!("MISSING TOOL: {tool}\n")), "{error}");
+    }
+    assert!(out.stdout.is_empty());
+}
