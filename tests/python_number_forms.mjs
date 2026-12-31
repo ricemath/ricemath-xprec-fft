@@ -4,8 +4,9 @@ import { cpSync, mkdtempSync, mkdirSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 
-const root = resolve(new URL('..', import.meta.url).pathname);
+const root = fileURLToPath(new URL('..', import.meta.url));
 const library = process.platform === 'win32'
   ? 'ricemath_xprec_fft_capi.dll'
   : `libricemath_xprec_fft_capi.${process.platform === 'darwin' ? 'dylib' : 'so'}`;
