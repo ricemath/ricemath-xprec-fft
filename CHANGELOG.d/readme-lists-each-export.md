@@ -1,0 +1,1 @@
+- Add a test that compares the exports of src/lib.rs with the README Functions section, name the nine omitted exports in README, and state the rule in D6.7.
