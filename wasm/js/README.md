@@ -127,10 +127,32 @@ Some functions have more forms. The name has an ending.
   range of a 64-bit integer is an error. A denominator of 0 is an error.
 
 ```js
-api.cztF32(x, 0.1, 0.25, 2);                         // runs with start = Math.fround(0.1)
-api.cztRatio(x, { num: 1n, den: 8n }, 1n, 2);        // runs with start = 0.125, step = 1
-api.cztRatio(x, 2n ** 53n + 1n, 1n, 2);              // throws XprecFftError: start
-api.deconvolveF32(y, h).factor;                      // a single-precision number
+import { readFileSync } from 'node:fs';
+import { init } from '@ricemath/xprec-fft';
+
+const api = await init(readFileSync(new URL(import.meta.resolve('@ricemath/xprec-fft/xprec_fft.wasm'))));
+const x = [1, 0, 0, 0, 0, 0, 0, 0];
+console.log(api.czt(x, 0.125, 0.25, 2)[0]);
+console.log(api.cztF32(x, 0.1, 0.25, 2)[0]); // start becomes Math.fround(0.1)
+console.log(api.cztRatio(x, { num: 1n, den: 8n }, 1n, 2)[0]);
+console.log(api.cztRatio(x, 1n, 2n, 2)[0]);
+console.log(api.deconvolveF32([3, 0, 4, 0], [1, 0, 0, 0]).factor);
+try {
+  api.cztRatio(x, 2n ** 53n + 1n, 1n, 2);
+} catch (e) {
+  console.log(e.kind, e.argument);
+}
+```
+
+Output:
+
+```text
+1
+1
+1
+1
+1
+invalid_input start
 ```
 
 `czt` has `cztF32` and `cztRatio`. `deconvolve` has `deconvolveF32`. The result of `deconvolve`

@@ -1,1 +1,2 @@
 - Remove the obsolete JavaScript number-form coverage exceptions. Document integer inputs through `cztRatio`.
+- Make the JavaScript number-type example self-contained and check its output in the package-page test.
