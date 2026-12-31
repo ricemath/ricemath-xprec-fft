@@ -39,7 +39,7 @@ fn verification_statements_distinguish_oracle_and_parity_checks() {
 fn every_open_finding_has_a_disposition_and_evidence() {
     if let Some(text) = repository_text("docs/sverif/followups.md") {
         for finding in [
-            "F2", "F9", "F10", "F11", "F12", "F13", "F14", "F15", "F16", "F17",
+            "F2", "F9", "F10", "F11", "F12", "F13", "F14", "F15", "F16", "F17", "R1",
         ] {
             let line = text
                 .lines()
