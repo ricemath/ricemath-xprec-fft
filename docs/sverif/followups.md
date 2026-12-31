@@ -32,10 +32,14 @@ current scope. No new grade is assigned here.
 - D5.9: `wasm/js/test/replay.mjs` checks generator values and Rust bits.
 - D5.11: `TestErrors` checks all Go error wrappers. Public scratch and input
   tests reach invalid input, length and overflow. Write is a reserved variant.
-- D5.13 and D5.19: fixture parity and uncertainty probes exist, but a fresh
-  50-point cross-language corpus per function is not yet present. These claims
-  cannot be marked proved by fixture replays. The test-data generator and each
-  binding runner need coordinated extensions; no outside source is needed.
+- D5.13 and D5.19: fixture parity and uncertainty probes exist, but `TestFreshTransformBits` checks 50 new points each for fft, rfft,
+  convolve, czt and deconvolve in pure Go and through C into Rust. Value bits
+  agree. At point 11 the f64 condition factor differs by one ulp because Go
+  uses math.Hypot and Rust uses libm::hypot. The test records this difference
+  and bounds factor differences by one relative f64 epsilon. Thus universal
+  bit parity, including factors, is false and cannot be closed as written.
+  Python and wasm replays check existing fixtures, not 50 fresh points per
+  function. A universal cross-language claim is not made.
 - D5.16 and D5.17: Python `test_errors_and_examples`, `test_scalar_fixtures`
   and `test_fixtures_and_threads` check exceptions and oracle replays. Reserved
   internal errors have no natural public trigger.

@@ -86,8 +86,12 @@ def roots() -> None:
         (2**64 - 1, 7),
         (10, 6),
     ]
-    chance = random.Random(912)
-    pairs.extend((chance.randrange(2**64), chance.randrange(1, 2**64)) for _ in range(188))
+    state = 912
+    for _ in range(188):
+        state = (state * 6364136223846793005 + 1442695040888963407) % 2**64
+        k = state
+        state = (state * 6364136223846793005 + 1442695040888963407) % 2**64
+        pairs.append((k, state or 1))
     for k, n in pairs:
         turn = 2 * mp.mpf(k) / n
         G.row(

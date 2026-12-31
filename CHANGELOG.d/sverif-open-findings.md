@@ -1,2 +1,3 @@
 - Correct verification statements, the double-parts property reference and inverse-real-transform error documentation.
 - Expand independent scalar oracle coverage to 200 points per operation and unit, and 100 square roots. Tighten root fixture tolerances from 2^-100 to 2^-102.
+- Add fresh Go/C/Rust transform parity checks and record the one-ulp f64 condition-factor difference caused by the two hypot implementations. Add focused binding replay checks to the gate.

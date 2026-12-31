@@ -2,7 +2,7 @@
 // Run after the release C library and Rust reference example are built.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 function run(program, args, options = {}) {
@@ -42,7 +42,9 @@ sys.exit(not result.wasSuccessful())
 
 test('Wasm oracle replay and Rust bit parity', () => {
   // The existing crate probe builds this artifact in its own target folder.
-  const wasm = 'target/sverif-wasm-probe/wasm32-unknown-unknown/release/ricemath_xprec_fft_wasm.wasm';
+  const standard = 'target/wasm32-unknown-unknown/release/ricemath_xprec_fft_wasm.wasm';
+  const wasm = existsSync(standard) ? standard
+    : 'target/sverif-wasm-probe/wasm32-unknown-unknown/release/ricemath_xprec_fft_wasm.wasm';
   assert.ok(readFileSync(wasm).length > 0);
   run('node', ['wasm/js/test/replay.mjs', wasm, 'target/python-reference.txt', '.']);
 });
