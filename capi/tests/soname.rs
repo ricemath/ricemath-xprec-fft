@@ -11,7 +11,12 @@ use std::process::Command;
 fn shared_library() -> Option<PathBuf> {
     let target_dir = std::env::var_os("CARGO_TARGET_DIR")
         .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("target"));
+        .unwrap_or_else(|| {
+            PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                .parent()
+                .expect("C package has a workspace parent")
+                .join("target")
+        });
     let mut roots = vec![target_dir.clone()];
     let target = option_env!("TARGET");
     if let Some(target) = target {
@@ -20,9 +25,18 @@ fn shared_library() -> Option<PathBuf> {
     let name = "libricemath_xprec_fft_capi.so";
     for root in roots {
         for profile in ["release", "debug"] {
-            let path = root.join(profile).join(name);
-            if path.is_file() {
-                return Some(path);
+            let direct = root.join(profile).join(name);
+            if direct.is_file() {
+                return Some(direct);
+            }
+            let build = root.join(profile).join("build");
+            if let Ok(packages) = std::fs::read_dir(build) {
+                for package in packages.flatten() {
+                    let path = package.path().join("out").join(name);
+                    if path.is_file() {
+                        return Some(path);
+                    }
+                }
             }
         }
     }
