@@ -1,0 +1,1 @@
+- `tools/gen_number_forms.py` writes the `_f32` and `_ratio` forms of each public function (`--write MODULE`, `--check`, `--join`) and its gate step `tools/gate.d/12-number-forms.sh`; the lists of the modules are in `docs/number-forms/`.
