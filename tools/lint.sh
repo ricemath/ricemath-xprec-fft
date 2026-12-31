@@ -29,11 +29,11 @@ files() { # files FOLDER PATTERN...: the files of the repository below the folde
 
 lint_capi() {
     for c in $(files capi '*.c'); do
-        cc -std=c11 -c -o "$OUT/c.o" -Wall -Wextra -Wpedantic -Werror -Wshadow -Wstrict-prototypes -Wvla -Icapi/include -Icapi/tests "$c" || return 1
+        gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -fanalyzer -I capi/include -c "$c" -o "$OUT/c.o" || return 1
     done
     for h in $(files capi 'include/*.h'); do
-        cc -std=c11 -fsyntax-only -Wall -Wextra -Wpedantic -Werror -x c "$h" || return 1
-        c++ -std=c++11 -fsyntax-only -Wall -Wextra -Wpedantic -Werror -x c++ "$h" || return 1
+        echo "#include \"$h\"" | gcc -std=c11 -Wall -Wextra -Wpedantic -Werror -fsyntax-only -I . -x c - || return 1
+        echo "#include \"$h\"" | g++ -std=c++11 -Wall -Wextra -Wpedantic -Werror -fsyntax-only -I . -x c++ - || return 1
     done
 }
 
@@ -43,12 +43,15 @@ type_check() { # each TypeScript project below the folder
 
 lint_wasm() {
     for f in $(files wasm '*.js' '*.mjs'); do node --check "$f" || return 1; done
-    type_check wasm
+    type_check wasm || return 1
+    [ -z "$(files wasm 'js/*.js')" ] || tsc -p tools/lint/tsconfig.lint.json
 }
 
 lint_go() {
     test -z "$(gofmt -l go | tee /dev/stderr)" || return 1
-    (cd go && go vet ./... && golangci-lint run --config .golangci.yml ./...)
+    test -z "$(gofumpt -l go | tee /dev/stderr)" || return 1
+    test -z "$(goimports -l go | tee /dev/stderr)" || return 1
+    (cd go && go vet ./... && staticcheck ./... && golangci-lint run --config .golangci.yml ./...)
 }
 
 lint_ada() {
@@ -98,11 +101,15 @@ lint_cobol() {
 lint_perl() {
     perlcritic --quiet --profile perl/.perlcriticrc perl/lib perl/t perl/Makefile.PL || return 1
     # shellcheck disable=SC2046
-    podchecker $(files perl 'lib/*.pm')
+    podchecker $(files perl 'lib/*.pm') || return 1
+    for f in $(files perl '*.pm' '*.t' '*.pl' 'Makefile.PL'); do
+        perltidy --profile=perl/.perltidyrc -st "$f" | diff -u "$f" - || return 1
+    done
 }
 
 lint_matlab() {
     mh_lint --brief matlab || return 1
+    mh_metric --ci matlab || return 1
     [ ! -e matlab/miss_hit.cfg ] || mh_style --brief matlab
 }
 
