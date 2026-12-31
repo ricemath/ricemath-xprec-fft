@@ -58,6 +58,9 @@ def arithmetic() -> None:
     )
     x = rnd(1, 907)[0]
     pairs.append((G.split(x), G.split(x + mp.mpf(2) ** -100)))
+    for i, (x, y) in enumerate(zip(rnd(194, 908), rnd(194, 909), strict=True)):
+        exponent = (i % 9 - 4) * 20
+        pairs.append((G.split(x * mp.mpf(2) ** exponent), G.split(y)))
     for a, b in pairs:
         x, y = G.exact(a), G.exact(b)
         for name, v in (("add", x + y), ("sub", x - y), ("mul", x * y), ("div", x / y)):
@@ -66,10 +69,10 @@ def arithmetic() -> None:
 
 def roots() -> None:
     """Points of sqrt and of unit, near the edges of the reduction."""
-    for v in (*rnd(3, 911), mp.mpf(2), mp.mpf(10) ** -200, mp.mpf(10) ** 200):
+    for v in (*rnd(97, 911), mp.mpf(2), mp.mpf(10) ** -200, mp.mpf(10) ** 200):
         w = abs(v)
         G.row("sqrt", [G.split(w)], G.split(mp.sqrt(G.exact(G.split(w)))), scale="1.0")
-    for k, n in (
+    pairs = [
         (5, 7),
         (11, 12),
         (12, 96),
@@ -82,7 +85,10 @@ def roots() -> None:
         (2**64 - 1, 2**64 - 3),
         (2**64 - 1, 7),
         (10, 6),
-    ):
+    ]
+    chance = random.Random(912)
+    pairs.extend((chance.randrange(2**64), chance.randrange(1, 2**64)) for _ in range(188))
+    for k, n in pairs:
         turn = 2 * mp.mpf(k) / n
         G.row(
             "unit",
