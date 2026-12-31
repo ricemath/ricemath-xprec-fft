@@ -702,3 +702,44 @@ func BenchmarkConvolveScratchLenGo(b *testing.B)  { benchScratch(b, goImpl) }
 func BenchmarkConvolveScratchLenCgo(b *testing.B) { benchScratch(b, cImpl) }
 func BenchmarkUnitGo(b *testing.B)                { benchUnit(b, goImpl) }
 func BenchmarkUnitCgo(b *testing.B)               { benchUnit(b, cImpl) }
+
+// TestFreshTransformBits checks new inputs, not rows from the fixture file.
+func TestFreshTransformBits(t *testing.T) {
+	random := rng(0x7135a9d284c6e80f)
+	text := func(values []float64) string {
+		parts := make([]string, len(values))
+		for i, value := range values {
+			parts[i] = strconv.FormatFloat(value, 'g', -1, 64)
+		}
+		return strings.Join(parts, ",")
+	}
+	for i := 0; i < 50; i++ {
+		n := 2 + i%15
+		real := text(flatDD(random.dd(n)))
+		complex := text(flatCx(random.cx(n)))
+		kernel := make([]xp.DoubleDouble, n)
+		kernel[0] = xp.One()
+		kernel[1] = xp.FromFloat64(0.125)
+		inputs := map[string][]string{
+			"dft":        {"-1", complex},
+			"rfft":       {real},
+			"convolve":   {real, text(flatDD(random.dd(3)))},
+			"czt":        {"0.125", "0.0625", "7", complex},
+			"deconvolve": {real, text(flatDD(kernel))},
+		}
+		for _, shape := range shapes() {
+			args, ok := inputs[shape.function]
+			if !ok {
+				continue
+			}
+			r := row{Args: args}
+			g, c := shape.run(goImpl, r), shape.run(cImpl, r)
+			if g.err != nil || c.err != nil {
+				t.Fatalf("%s point %d: Go %v, C %v", shape.function, i, g.err, c.err)
+			}
+			if !sameBits(g.vals, c.vals) || math.Float64bits(g.factor) != math.Float64bits(c.factor) {
+				t.Fatalf("%s point %d: result bits differ", shape.function, i)
+			}
+		}
+	}
+}
