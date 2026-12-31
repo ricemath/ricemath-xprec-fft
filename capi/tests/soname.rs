@@ -9,20 +9,20 @@ use std::process::Command;
 // Finds the already-built shared library for native and emulated Cargo layouts.
 #[cfg(test)]
 fn shared_library() -> Option<PathBuf> {
-    let target_dir = std::env::var_os("CARGO_TARGET_DIR")
+    if let Some(path) = std::env::var_os("XPRECFFT_SHARED_LIBRARY").map(PathBuf::from) {
+        if path.is_file() {
+            return Some(path);
+        }
+    }
+    let configured = std::env::var_os("CARGO_TARGET_DIR")
         .filter(|value| !value.is_empty())
-        .map(PathBuf::from)
-        .unwrap_or_else(|| {
-            PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-                .parent()
-                .expect("C package has a workspace parent")
-                .join("target")
-        });
-    let target_dir = if target_dir.is_absolute() {
-        target_dir
-    } else {
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(target_dir)
-    };
+        .map(PathBuf::from);
+    let target_dir = configured.unwrap_or_else(|| {
+        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .parent()
+            .expect("C package has a workspace parent")
+            .join("target")
+    });
     let mut roots = vec![target_dir.clone()];
     let target = option_env!("TARGET");
     if let Some(target) = target {
