@@ -1,0 +1,1 @@
+- `tools/lint.sh` lints every language other than Rust and Python in one script. With no argument it lints only the languages that the branch changed. The gate runs `sh tools/lint.sh --all`; a missing tool is an error.

@@ -36,3 +36,6 @@ vb/**/obj/
 /tools/lint/baseline.txt
 /docs/bibliography/works.bib
 /docs/pages/bibliography.md
+
+# Output of gnatcheck and gprbuild.
+/ada/obj/
