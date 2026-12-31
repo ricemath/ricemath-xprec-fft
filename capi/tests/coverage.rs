@@ -1,7 +1,7 @@
 //! C export coverage.
 #[test]
 fn every_public_function_has_an_export() {
-    let exports = include_str!("../src/lib.rs");
+    let exports = include_str!("../src/lib.rs").to_owned() + include_str!("../src/number_forms.rs");
     let smoke = include_str!("smoke.c");
     for line in exports.lines() {
         if let Some(rest) = line.strip_prefix("pub unsafe extern \"C\" fn ") {

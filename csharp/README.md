@@ -134,9 +134,9 @@ The message reads `Kind: Name: Reason`. The process does not stop. No method ret
 - `Direction`: `Forward` or `Inverse`.
 - `PolarUncertainty(Amplitude, Phase)`: the uncertainty of an amplitude and a phase.
 
-Lists go in as `ReadOnlySpan<T>` and come out as arrays. The header has only the
+Lists go in as `ReadOnlySpan<T>` and come out as arrays. This package uses the
 `double` form, so there is no `float` overload. The header has no callback, so no
-method takes a delegate. Every function of the header has a method; none is left out.
+method takes a delegate. The number forms listed below have no method in this package.
 
 ## Functions
 
@@ -185,3 +185,8 @@ the loader, one exception class, and a replay of the fixtures from 4 threads.
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-xprec-fft/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-xprec-fft/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
+
+`czt_f32` has no C# method: the forms of this language come with its own task.
+`czt_ratio` has no C# method: the forms of this language come with its own task.
+`czt_i64` has no C# method: the forms of this language come with its own task.
+`deconvolve_f32` has no C# method: the forms of this language come with its own task.

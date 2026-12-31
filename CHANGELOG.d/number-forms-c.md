@@ -1,0 +1,2 @@
+- Add generated C f32, ratio and i64 forms from the shared number-form register. Preserve double-double buffers and reject invalid exact inputs.
+- Remove stale Fortran number-form exceptions. Check generated Fortran declarations with the C number-form tests.

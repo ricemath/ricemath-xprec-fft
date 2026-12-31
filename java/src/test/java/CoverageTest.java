@@ -51,7 +51,7 @@ public final class CoverageTest {
             Support.check(methods.contains(java) || excepted, "no Java method for " + c);
             checked++;
         }
-        Support.check(checked == 28, "functions in the header: " + checked);
+        Support.check(checked == 32, "functions in the header: " + checked);
         System.out.println("CoverageTest PASS (" + checked + " functions)");
     }
 }

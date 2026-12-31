@@ -8,7 +8,7 @@ use ricemath_xprec_fft::{DoubleDouble, Error, unit};
 #[cfg(test)]
 fn close(got: DoubleDouble, hi: f64, lo: f64, scale: f64) -> bool {
     let error = (got.hi() - hi) + (got.lo() - lo);
-    error.abs() <= scale * 2.0_f64.powi(-100)
+    error.abs() <= scale * 2.0_f64.powi(-102)
 }
 
 #[test]

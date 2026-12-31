@@ -73,13 +73,13 @@ jobs:
           mkdir -p "$pkg_dir"
           tar -xzf "${crates[0]}" -C "$pkg_dir"
           (cd "$pkg_dir"/"$CRATE_NAME"-* && CARGO_TARGET_DIR="$GITHUB_WORKSPACE/target/package-test" cargo test --release "${extra[@]}")
+      - name: Build C library
+        run: cargo build --release --locked -j 2 -p "$C_LIBRARY_PACKAGE"
       - name: Test the other crates of the workspace
         run: |
           read -r -a extra <<< "$EXTRA_ARGS"
           cargo test --release --locked -j 2 --workspace --exclude "$CRATE_NAME" --exclude "$WASM_PACKAGE" --lib "${extra[@]}"
           cargo test --release --locked -j 2 -p "$C_LIBRARY_PACKAGE" "${extra[@]}"
-      - name: Build C library
-        run: cargo build --release --locked -j 2 -p "$C_LIBRARY_PACKAGE"
       - name: C smoke on Linux and macOS
         if: runner.os != 'Windows'
         run: |
@@ -141,9 +141,9 @@ jobs:
               set -- $EXTRA_ARGS
               set +f
               (cd /tmp/unpacked/"$CRATE_NAME"-* && CARGO_TARGET_DIR=/work/target/package-test cargo test --release "$@")
+              cargo build --release --locked -j 2 -p "$C_LIBRARY_PACKAGE"
               cargo test --release --locked -j 2 --workspace --exclude "$CRATE_NAME" --exclude "$WASM_PACKAGE" --lib "$@"
               cargo test --release --locked -j 2 -p "$C_LIBRARY_PACKAGE" "$@"
-              cargo build --release --locked -j 2 -p "$C_LIBRARY_PACKAGE"
               library="target/release/lib$(printf "%s" "$C_LIBRARY_PACKAGE" | tr - _).a"
               cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/smoke.c "$library" -ldl -lpthread -lm -o target/capi-smoke
               target/capi-smoke
@@ -201,4 +201,5 @@ jobs:
         run: |
           read -r -a extra <<< "$EXTRA_ARGS"
           export CROSS_CONFIG="$GITHUB_WORKSPACE/$CROSS_CONFIG_FILE"
+          cross build --release --locked --target "$TARGET" -p "$C_LIBRARY_PACKAGE"
           cross test --release --locked --target "$TARGET" -p "$C_LIBRARY_PACKAGE" "${extra[@]}"

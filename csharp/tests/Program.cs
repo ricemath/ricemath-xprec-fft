@@ -68,7 +68,7 @@ internal static class Program
     }
 
     // Functions of the header with no method of the same name. Each has a reason in csharp/README.md.
-    private static readonly string[] ExceptionList = [];
+    private static readonly string[] ExceptionList = ["czt_f32", "czt_ratio", "czt_i64", "deconvolve_f32"];
 
     private static string Pascal(string name) =>
         string.Concat(name.Split('_').Select(part => char.ToUpperInvariant(part[0]) + part[1..]));
@@ -78,7 +78,7 @@ internal static class Program
         string header = File.ReadAllText(Path.Combine(root, "capi", "include", "ricemath_xprec_fft.h"));
         string readme = File.ReadAllText(Path.Combine(root, "csharp", "README.md"));
         string[] functions = Regex.Matches(header, @"int32_t rm_xprecfft_(\w+)\(").Select(m => m.Groups[1].Value).ToArray();
-        Require(functions.Length == 28, $"the header has {functions.Length} functions, the test expects 28");
+        Require(functions.Length == 32, $"the header has {functions.Length} functions, the test expects 32");
         HashSet<string> methods = typeof(FftLibrary).GetMethods().Select(m => m.Name).ToHashSet();
         foreach (string function in functions)
         {
@@ -86,7 +86,7 @@ internal static class Program
             bool listed = ExceptionList.Contains(function) && readme.Contains($"`{function}`", StringComparison.Ordinal);
             Require(methods.Contains(method) || listed, $"{function} has no method {method} and no reason in the README");
             Require(
-                readme.Contains($"`{method}`", StringComparison.Ordinal) || readme.Contains($"`{method}(", StringComparison.Ordinal),
+                listed || readme.Contains($"`{method}`", StringComparison.Ordinal) || readme.Contains($"`{method}(", StringComparison.Ordinal),
                 $"the README does not describe {method}");
         }
     }

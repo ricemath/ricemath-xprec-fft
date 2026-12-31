@@ -1,6 +1,9 @@
 //! C boundary for the double-double transform library.
 //!
 //! See `docs/c-api.md` and the executable example in `capi/tests/smoke.c`.
+mod number_forms;
+pub use number_forms::*;
+
 use core::{
     mem::{align_of, offset_of, size_of},
     ptr, slice,

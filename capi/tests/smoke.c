@@ -90,6 +90,25 @@ static void uncertainties(void)
     assert(real_variance[0] == 0.25);
 }
 
+static void number_types(void)
+{
+    const rm_xprecfft_complex x[] = {{{1.0, 0.0}, {0.0, 0.0}}};
+    const rm_xprecfft_double y[] = {{3.0, 0.0}, {4.0, 0.0}};
+    const rm_xprecfft_double h[] = {{1.0, 0.0}, {0.0, 0.0}};
+    rm_xprecfft_complex out[1] = {0};
+    rm_xprecfft_complex work[68] = {0};
+    rm_xprecfft_double result[2] = {0};
+    float factor = 0.0f;
+    assert(rm_xprecfft_czt_f32(x, 1, 0.125f, 0.25f, out, 1, work, 68, NULL) == 0);
+    assert(out[0].re.hi == 1.0 && out[0].im.hi == 0.0);
+    assert(rm_xprecfft_czt_ratio(x, 1, (rm_ratio){1, 8}, (rm_ratio){1, 4}, out, 1, work, 68, NULL) == 0);
+    assert(out[0].re.hi == 1.0 && out[0].im.hi == 0.0);
+    assert(rm_xprecfft_czt_i64(x, 1, INT64_C(0), INT64_C(1), out, 1, work, 68, NULL) == 0);
+    assert(out[0].re.hi == 1.0 && out[0].im.hi == 0.0);
+    assert(rm_xprecfft_deconvolve_f32(y, 2, h, 2, result, 2, work, 68, &factor, NULL) == 0);
+    assert(result[0].hi == 3.0 && result[1].hi == 4.0 && factor == 1.0f);
+}
+
 int main(void)
 {
     scalars();
@@ -97,6 +116,7 @@ int main(void)
     roots_and_lengths();
     transforms();
     uncertainties();
+    number_types();
     (void)puts("C smoke passed");
     return 0;
 }

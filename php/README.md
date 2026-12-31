@@ -138,3 +138,13 @@ reason; it is empty now.
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-xprec-fft/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-xprec-fft/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
+
+The C names `czt_f32`, `czt_ratio`, `czt_i64`, and `deconvolve_f32` are excluded.
+The forms of this language come with its own task.
+
+| C name | Reason |
+| --- | --- |
+| `cztF32` | The forms of this language come with its own task. |
+| `cztRatio` | The forms of this language come with its own task. |
+| `cztI64` | The forms of this language come with its own task. |
+| `deconvolveF32` | The forms of this language come with its own task. |
