@@ -152,7 +152,7 @@ fn guide_python_package_stages_the_platform_shared_library() {
         .args([
             "-I",
             "-c",
-            r#"
+            r"
 import pathlib, runpy, tempfile
 from unittest.mock import patch
 
@@ -179,7 +179,7 @@ with tempfile.TemporaryDirectory() as folder:
         staged = list((package / '_lib').iterdir())
         assert [path.name for path in staged] == [library], staged
         assert staged[0].read_bytes() == b'platform shared library'
-"#,
+",
         ])
         .output()
         .unwrap();

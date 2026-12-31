@@ -15,6 +15,13 @@ current scope. No new grade is assigned here.
 | F15 | repaired: `tests/turn.rs` now uses the spec bound 2^-102 for sqrt and unit fixture replay. D7.4 distinguishes replay bounds from accumulated property error. `sqrt_replays_the_fixtures` and `unit_replays_the_fixtures` prove the stricter bounds. |
 | F16 | repaired: `spec/double_parts.yaml` now references `double_parts_example_reads_both_parts_and_finiteness`. `spec_references_the_double_parts_property` prevents the old incorrect reference. |
 | F17 | repaired: D7.8 distinguishes independent oracle accuracy from Rust bit parity. `verification_statements_distinguish_oracle_and_parity_checks` prevents the universal ban on parity references. |
+| R1 | repaired: the retained gate failure came from guide package staging. `guide_python_package_stages_the_platform_shared_library` checks Linux, macOS and Windows names among mixed Cargo outputs. `mw-test --full tools/sverif/guide_checks.mjs` runs the real guide examples and rejects wrong output. |
+
+The guide helper now selects the exact shared-library filename for the current
+platform. Its former glob could select Cargo dependency metadata or another
+platform's library. The staged package then lacked its required native library.
+The new regression failed before the repair and passes after it. The full
+guide check also passes. This is focused evidence, not a full-gate result.
 
 ## Remaining statement limits
 
