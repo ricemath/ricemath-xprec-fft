@@ -62,7 +62,7 @@ class NumberFormsTests(unittest.TestCase):
 
     def test_rounded_ratio_refuses_loss(self) -> None:
         """Given an integer that loses bits, rounded and mixed calls raise errors."""
-        for value in (2**53 + 1, Fraction(2**53 + 1), 2**100):
+        for value in (2**53 + 1, Fraction(2**53 + 1), 2**100 + 1):
             for step in (1, 0.25):
                 with self.subTest(value=value, step=step), expect_error(api.XprecFftError):
                     api.czt([1 + 0j], value, step, 1)
