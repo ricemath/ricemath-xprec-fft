@@ -51,8 +51,7 @@ name `czt_f32`, `deconvolve_f32` and `czt_ratio`. D1.10, D1.12, D1.15 and
 D6.3 now agree with these forms and with both dependencies, `libm` and
 `ricemath-core` (alias `num_core`). The implementation is unchanged.
 
-Evidence: `mw-test --full tests/number_form_docs.rs tests/number_forms.rs
- tests/sverif_repairs.rs` passes all 17 tests. The new comment regression
+Evidence: `mw-test --full tests/number_form_docs.rs tests/number_forms.rs tests/sverif_repairs.rs` passes all 18 tests. The new comment regression
 failed on the old crate-wide claim before the repair. The independent
 report is unchanged; its next check can assess these corrections.
 

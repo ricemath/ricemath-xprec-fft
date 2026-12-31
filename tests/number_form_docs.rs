@@ -1,8 +1,8 @@
 //! Public function comments state the number forms that exist.
 #![cfg(test)]
 
+use core::error::Error;
 use std::collections::BTreeMap;
-use std::error::Error;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -222,5 +222,16 @@ fn crate_dependencies_and_source_limits_match_the_statement() -> TestResult {
             }
         }
     }
+    Ok(())
+}
+
+#[test]
+fn absent_repository_files_pass_with_a_message() -> TestResult {
+    let missing = repository_root()?.join(format!(
+        "docs/absent-number-form-docs-{}",
+        std::process::id()
+    ));
+    assert!(repository_text(&missing)?.is_none());
+    assert!(source_files(&missing)?.is_empty());
     Ok(())
 }

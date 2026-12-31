@@ -6,3 +6,4 @@ Read F18, the four stale statements, exports and generated lists; added the docu
 The regression is running through mw-test. Existing czt and deconvolve comments already name their forms; 19 remaining comments still make the false crate-wide claim.
 Initial regression failed on the stale function comment and scope sentence. The allocation scan also matched a doc example; corrected it to scan production code lines. Updated the 19 stale comments and four statements.
 All 17 focused documentation, number-form and repair tests pass. Added the F18 disposition and change log; testing affected modules and lint next. The report stays unchanged.
+Affected module tests passed. Focused Clippy found one std/core import; fixed it without an exception. Added an absent-file regression for package behavior and retained the original manifest check for normalized packages.
