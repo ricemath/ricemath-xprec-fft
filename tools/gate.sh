@@ -348,12 +348,10 @@ node excel/tools/addin.mjs functions-json --check
 step "Excel: tsc --strict --noEmit"
 if have tsc; then
   require_tools node:@types/node || exit 1
-  if true; then
-    tsc --noEmit --strict --erasableSyntaxOnly --allowImportingTsExtensions --verbatimModuleSyntax \
+  tsc --noEmit --strict --erasableSyntaxOnly --allowImportingTsExtensions --verbatimModuleSyntax \
       --noUncheckedIndexedAccess --target ES2022 --module ESNext --moduleResolution Bundler \
       --skipLibCheck --lib ES2022,DOM --types node --typeRoots "$JS_TOOLS/node_modules/@types" \
-      excel/tests/*.test.ts
-  fi
+    excel/tests/*.test.ts
 fi
 
 step "Excel: eslint (typescript-eslint strict) and prettier --check"
@@ -391,30 +389,24 @@ XLL_LIB="target/$XLL_TARGET/release/libricemath_xprec_fft_capi.a"
 XLL_NATIVE="-lkernel32 -ladvapi32 -lntdll -luserenv -lws2_32 -lbcrypt"
 
 step "XLL: capi static library (windows-gnu)"
-if true; then
-  cargo build --offline --locked $J --release --target "$XLL_TARGET" -p ricemath-xprec-fft-capi
-fi
+cargo build --offline --locked $J --release --target "$XLL_TARGET" -p ricemath-xprec-fft-capi
 
 step "XLL: cross build with -Werror"
-if true; then
-  mkdir -p target/xll
-  found=$(cargo rustc --offline --locked $J --release --target "$XLL_TARGET" -p ricemath-xprec-fft-capi --crate-type staticlib -- --print native-static-libs 2>&1 | sed -n 's/.*native-static-libs: //p' | tail -n 1 || true)
-  if [ -n "$found" ]; then XLL_NATIVE="$found"; fi
-  # shellcheck disable=SC2086
-  $XLL_CC $XLL_FLAGS -shared -static-libgcc excel-xll/src/xll.c "$XLL_LIB" $XLL_NATIVE -o target/xll/ricemath_xprecfft.xll
-  # shellcheck disable=SC2086
-  $XLL_CC $XLL_FLAGS -static-libgcc excel-xll/tests/harness.c "$XLL_LIB" $XLL_NATIVE -o target/xll/harness.exe
-fi
+mkdir -p target/xll
+found=$(cargo rustc --offline --locked $J --release --target "$XLL_TARGET" -p ricemath-xprec-fft-capi --crate-type staticlib -- --print native-static-libs 2>&1 | sed -n 's/.*native-static-libs: //p' | tail -n 1 || true)
+if [ -n "$found" ]; then XLL_NATIVE="$found"; fi
+# shellcheck disable=SC2086
+$XLL_CC $XLL_FLAGS -shared -static-libgcc excel-xll/src/xll.c "$XLL_LIB" $XLL_NATIVE -o target/xll/ricemath_xprecfft.xll
+# shellcheck disable=SC2086
+$XLL_CC $XLL_FLAGS -static-libgcc excel-xll/tests/harness.c "$XLL_LIB" $XLL_NATIVE -o target/xll/harness.exe
 
 step "XLL: clang-tidy and cppcheck"
-if true; then
-  XLL_SYS_INC=$(dirname "$(dirname "$("$XLL_CC" -print-file-name=include)")")/include
-  if have clang-tidy; then
-    clang-tidy --config-file=excel-xll/.clang-tidy --quiet excel-xll/src/xll.c excel-xll/tests/harness.c -- --target=x86_64-w64-mingw32 -isystem "$XLL_SYS_INC" -std=c11 -Icapi/include -Iexcel-xll/src
-  fi
-  if have cppcheck; then
-    cppcheck --platform=win64 --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c11 --quiet -Icapi/include -Iexcel-xll/src excel-xll/src/xll.c excel-xll/tests/harness.c
-  fi
+XLL_SYS_INC=$(dirname "$(dirname "$("$XLL_CC" -print-file-name=include)")")/include
+if have clang-tidy; then
+  clang-tidy --config-file=excel-xll/.clang-tidy --quiet excel-xll/src/xll.c excel-xll/tests/harness.c -- --target=x86_64-w64-mingw32 -isystem "$XLL_SYS_INC" -std=c11 -Icapi/include -Iexcel-xll/src
+fi
+if have cppcheck; then
+  cppcheck --platform=win64 --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c11 --quiet -Icapi/include -Iexcel-xll/src excel-xll/src/xll.c excel-xll/tests/harness.c
 fi
 
 step "XLL: UDF harness under wine"
@@ -438,12 +430,10 @@ fi
 
 step "Perl: tests under prove"
 require_tools perl:FFI::Platypus=2.00 perl:Test2::V0 || exit 1
-if true; then
-  cargo build --offline --locked $J --release -p ricemath-xprec-fft-capi
-  mkdir -p target/perl
-  cargo run --offline --locked $J --quiet -p ricemath-xprec-fft-wasm --example fixture_results > target/perl/fixture_results.tsv
-  RICEMATH_XPREC_FFT_LIB="$PWD/target/release/libricemath_xprec_fft_capi.so" RICEMATH_XPREC_FFT_RESULTS="$PWD/target/perl/fixture_results.tsv" prove -I perl/lib -r perl/t
-fi
+cargo build --offline --locked $J --release -p ricemath-xprec-fft-capi
+mkdir -p target/perl
+cargo run --offline --locked $J --quiet -p ricemath-xprec-fft-wasm --example fixture_results > target/perl/fixture_results.tsv
+RICEMATH_XPREC_FFT_LIB="$PWD/target/release/libricemath_xprec_fft_capi.so" RICEMATH_XPREC_FFT_RESULTS="$PWD/target/perl/fixture_results.tsv" prove -I perl/lib -r perl/t
 
 step "MATLAB: generated files match the C header"
 python3 -I tools/matlab/gen_mex.py --check
@@ -462,31 +452,26 @@ MATLAB_SECONDS=$SECONDS
 for mx_tool in mkoctfile gcc clang-tidy cppcheck octave; do
   command -v "$mx_tool" >/dev/null 2>&1 || { echo "MISSING TOOL: $mx_tool" >&2; exit 1; }
 done
-if true; then
-  OCT_INC="$(mkoctfile -p OCTINCLUDEDIR)"
-  M_INC="-Icapi/include -Imatlab/src -Imatlab/generated -isystem $OCT_INC"
-  gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla $M_INC -c matlab/src/mex_core.c -o /dev/null
-  clang-tidy --config-file=tools/lint/clang-tidy.yaml --quiet matlab/src/mex_core.c -- -std=c99 $M_INC
-  cppcheck --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c99 --quiet -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_core.c
-fi
+OCT_INC="$(mkoctfile -p OCTINCLUDEDIR)"
+M_INC="-Icapi/include -Imatlab/src -Imatlab/generated -isystem $OCT_INC"
+gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla $M_INC -c matlab/src/mex_core.c -o /dev/null
+clang-tidy --config-file=tools/lint/clang-tidy.yaml --quiet matlab/src/mex_core.c -- -std=c99 $M_INC
+cppcheck --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c99 --quiet -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_core.c
 
 step "MATLAB: mkoctfile --mex build and Octave tests"
-if true; then
-  cargo build --offline --locked $J --release -p ricemath-xprec-fft-capi
-  mkdir -p target/matlab
-  CFLAGS="-std=c99 -O2 -Wall -Wextra -Werror" mkoctfile --mex -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_core.c target/release/libricemath_xprec_fft_capi.a -ldl -lpthread -lm -o target/matlab/ricemath_xprecfft_mex.mex
-  cargo run --offline --locked $J --quiet -p ricemath-xprec-fft-wasm --example fixture_results > target/matlab/fixture_results.tsv
-  RICEMATH_XPREC_FFT_RESULTS="$PWD/target/matlab/fixture_results.tsv" octave --no-gui --no-window-system --norc --quiet --eval "addpath('matlab/src', 'matlab/generated', 'target/matlab', 'matlab/tests'); exit(run_tests())"
-fi
+cargo build --offline --locked $J --release -p ricemath-xprec-fft-capi
+mkdir -p target/matlab
+CFLAGS="-std=c99 -O2 -Wall -Wextra -Werror" mkoctfile --mex -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_core.c target/release/libricemath_xprec_fft_capi.a -ldl -lpthread -lm -o target/matlab/ricemath_xprecfft_mex.mex
+cargo run --offline --locked $J --quiet -p ricemath-xprec-fft-wasm --example fixture_results > target/matlab/fixture_results.tsv
+RICEMATH_XPREC_FFT_RESULTS="$PWD/target/matlab/fixture_results.tsv" octave --no-gui --no-window-system --norc --quiet --eval "addpath('matlab/src', 'matlab/generated', 'target/matlab', 'matlab/tests'); exit(run_tests())"
 echo "MATLAB steps: $((SECONDS - MATLAB_SECONDS)) s"
 
 export PATH="$PATH:$HOME/.local/go/bin:$HOME/.local/bin:$HOME/go/bin"
 export GOTOOLCHAIN=local GOPROXY=off GOWORK=off GOFLAGS=
-have_go() { have go; }
 GO_SECONDS=$SECONDS
 
 step "Go: build, vet, standard library only (go/)"
-if have_go "Go build and vet"; then
+if have go; then
   test ! -e go/go.sum
   ! grep -q '^require' go/go.mod
   (cd go && go build ./...)
@@ -495,13 +480,13 @@ fi
 # gofumpt, goimports, staticcheck, go vet and golangci-lint are in tools/lint.sh.
 
 step "Go: tests with the race detector, benchmarks once"
-if have_go "Go tests"; then
+if have go; then
   have cc
   (cd go && CGO_ENABLED=1 go test -race -count=1 ./... && CGO_ENABLED=1 go test -run '^$' -bench . -benchtime 1x ./...)
 fi
 
 step "Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x"
-if have_go "Go cross builds"; then
+if have go; then
   for pair in linux/arm64 darwin/arm64 windows/amd64 js/wasm linux/s390x; do
     (cd go && CGO_ENABLED=0 GOOS="${pair%/*}" GOARCH="${pair#*/}" go build ./...)
   done

@@ -35,7 +35,7 @@ fn missing_tools_are_reported_together_with_exit_one() {
     let error = String::from_utf8_lossy(&out.stderr);
     assert!(error.contains("MISSING TOOL: bash"), "{error}");
     assert!(error.contains("MISSING TOOL: absent-gate-tool"), "{error}");
-    assert!(out.stdout.is_empty());
+    assert_eq!(out.stdout, b"");
 }
 
 #[test]
@@ -43,7 +43,7 @@ fn installed_commands_pass_the_probe() {
     let Some(text) = gate_text() else { return };
     let out = run_probe(&text, "", "bash");
     assert!(out.status.success());
-    assert!(out.stderr.is_empty());
+    assert_eq!(out.stderr, b"");
 }
 
 #[test]
@@ -87,7 +87,7 @@ fn gate_preflight_runs_before_any_step_with_an_empty_path() {
             "{error}"
         );
     }
-    assert!(out.stdout.is_empty());
+    assert_eq!(out.stdout, b"");
 }
 
 #[test]
@@ -128,4 +128,31 @@ fn language_gates_fail_when_their_compiler_is_absent() {
         let error = String::from_utf8_lossy(&out.stderr);
         assert!(error.contains(&format!("MISSING TOOL: {tool}")), "{error}");
     }
+}
+
+#[test]
+fn one_missing_tool_does_not_hide_an_installed_tool() {
+    let Some(text) = gate_text() else { return };
+    let out = run_probe(
+        &text,
+        "PATH=; present_tool() { :; }",
+        "present_tool absent-gate-tool",
+    );
+    assert_eq!(out.status.code(), Some(1));
+    assert_eq!(out.stderr, b"MISSING TOOL: absent-gate-tool\n");
+}
+
+#[test]
+fn available_modules_and_targets_pass_the_probe() {
+    let Some(text) = gate_text() else { return };
+    let out = run_probe(
+        &text,
+        "rustup() { printf '%s\\n' wasm32-unknown-unknown clippy-host; }; python3() { return 0; }; perl() { return 0; }; Rscript() { return 0; }; node() { return 0; }; php() { return 0; }",
+        "rust:wasm32-unknown-unknown component:clippy python:yaml perl:Test2::V0 r:testthat node:typescript php:ffi",
+    );
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
 }

@@ -7,7 +7,7 @@ command -v javac >/dev/null 2>&1 || { echo "MISSING TOOL: javac" >&2; exit 1; }
 command -v java >/dev/null 2>&1 || { echo "MISSING TOOL: java" >&2; exit 1; }
 KOTLINC_REAL=$(readlink -f "$(command -v kotlinc)")
 STDLIB="$(dirname "$KOTLINC_REAL")/../lib/kotlin-stdlib.jar"
-[ -f "$STDLIB" ] || { echo "ERROR: Kotlin: kotlin-stdlib.jar is not in $(dirname "$KOTLINC_REAL")/../lib"; exit 1; }
+[ -f "$STDLIB" ] || { echo "MISSING TOOL: kotlin-stdlib.jar" >&2; exit 1; }
 OUT=target/kotlin
 rm -rf "$OUT"
 mkdir -p "$OUT/java" "$OUT/classes" "$OUT/example"
