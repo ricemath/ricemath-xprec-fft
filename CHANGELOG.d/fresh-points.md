@@ -1,0 +1,2 @@
+- Check every Python and wasm numerical function on 50 fresh Rust-generated inputs. Compare result bits, condition factors and uncertainty outputs exactly. Reject fixture inputs and incomplete point sets.
+- Compare the Go fresh-transform condition factor by its exact f64 bits. Remove the epsilon allowance. The focused check passes without an arithmetic change.

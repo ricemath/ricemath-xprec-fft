@@ -35,8 +35,7 @@ def invoke(api: object, name: str, args: list) -> object:
         standard = args.pop()
         if base in {"fft", "czt"}:
             standard = pairs(standard, 2)
-        result = fn(*args, std_dev=standard)
-        return result
+        return fn(*args, std_dev=standard)
     return fn(*args)
 
 
@@ -94,8 +93,11 @@ class FreshBitsTests(unittest.TestCase):
         """Given only 49 points of one function, the binding check fails."""
         data = ROOT / "tests/sverif/generated/binding_points.jsonl"
         lines = data.read_text().splitlines()
-        with self.assertRaises(AssertionError):
+        try:
             self.check_points(lines[1:])
+        except AssertionError:
+            return
+        self.fail("49 fresh points were accepted")
 
     def test_changed_output_bit_fails(self) -> None:
         """Given a changed expected bit, the binding check fails."""
@@ -104,5 +106,8 @@ class FreshBitsTests(unittest.TestCase):
         row = json.loads(lines[0])
         row["python_bits"] = "0000000000000000,0000000000000000"
         lines[0] = json.dumps(row)
-        with self.assertRaises(AssertionError):
+        try:
             self.check_points(lines)
+        except AssertionError:
+            return
+        self.fail("changed result bits were accepted")

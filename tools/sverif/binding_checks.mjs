@@ -49,3 +49,10 @@ test('Wasm oracle replay and Rust bit parity', () => {
   assert.ok(readFileSync(wasm).length > 0);
   run('node', ['wasm/js/test/replay.mjs', wasm, 'target/python-reference.txt', '.']);
 });
+
+test('Fresh binding reference regenerates exactly from Rust', () => {
+  const expected = readFileSync('tests/sverif/generated/binding_points.jsonl', 'utf8');
+  const result = run('cargo', ['run', '--offline', '--locked', '-q', '-p',
+    'ricemath-xprec-fft-wasm', '--example', 'fresh_binding_points'], { maxBuffer: 8 * 1024 * 1024 });
+  assert.equal(result, expected);
+});
