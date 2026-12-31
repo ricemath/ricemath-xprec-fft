@@ -141,3 +141,48 @@ fn binding_documents_name_the_public_api() {
         );
     }
 }
+
+#[test]
+fn guide_python_package_stages_the_platform_shared_library() {
+    if repository_text("tools/check_guides.py").is_none() {
+        return;
+    }
+    // Given mixed Cargo outputs, when guides stage Python, then only the platform library is used.
+    let result = std::process::Command::new("python3")
+        .args(["-I", "-c", r#"
+import pathlib, runpy, tempfile
+from unittest.mock import patch
+
+guide = runpy.run_path('tools/check_guides.py')
+stage = guide['python_env']
+with tempfile.TemporaryDirectory() as folder:
+    root = pathlib.Path(folder)
+    release = root / 'target/release'
+    release.mkdir(parents=True)
+    source = root / 'python/pyrmathxprecfft'
+    source.mkdir(parents=True)
+    (source / '__init__.py').write_text('# isolated package\n')
+    (release / 'libricemath_xprec_fft_capi.d').write_bytes(b'dependency metadata')
+    (release / 'libricemath_xprec_fft_capi.a').write_bytes(b'static archive')
+    for platform, library in [('linux', 'libricemath_xprec_fft_capi.so'),
+                              ('darwin', 'libricemath_xprec_fft_capi.dylib'),
+                              ('win32', 'ricemath_xprec_fft_capi.dll')]:
+        (release / library).write_bytes(b'platform shared library')
+        stage.__globals__['ROOT'] = root
+        with patch.dict(stage.__globals__, run=lambda words: ''), patch('sys.platform', platform):
+            env = stage(root / platform)
+        package = pathlib.Path(env['PYTHONPATH']) / 'pyrmathxprecfft'
+        assert (package / '__init__.py').is_file()
+        staged = list((package / '_lib').iterdir())
+        assert [path.name for path in staged] == [library], staged
+        assert staged[0].read_bytes() == b'platform shared library'
+"#])
+        .output()
+        .unwrap();
+    assert!(
+        result.status.success(),
+        "{}{}",
+        String::from_utf8_lossy(&result.stdout),
+        String::from_utf8_lossy(&result.stderr)
+    );
+}
