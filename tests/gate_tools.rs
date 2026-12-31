@@ -49,6 +49,9 @@ fn installed_commands_pass_the_probe() {
 #[test]
 fn aunit_is_found_in_a_project_search_path() {
     let Some(text) = gate_text() else { return };
+    let text = text
+        .replace("/usr/share/gpr", "/nonexistent/gpr")
+        .replace("/usr/local/share/gpr", "/nonexistent/local/gpr");
     let folder = std::env::temp_dir().join(format!("gate-aunit-{}", std::process::id()));
     let project = folder.join("project files");
     fs::create_dir_all(&project).unwrap();

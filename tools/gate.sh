@@ -18,6 +18,7 @@ esac
 # Report all absent tools in one pass. No build runs before this returns.
 require_tools() {
   local tool available installed d compiler
+  local -a project_paths=()
   local missing=0
   for tool in "$@"; do
     available=0
@@ -44,7 +45,8 @@ require_tools() {
           if [ -f "${compiler%/*}/../lib/kotlin-stdlib.jar" ]; then available=1; fi
         fi ;;
       AUnit)
-        for d in ${GPR_PROJECT_PATH:-} /usr/share/gpr /usr/local/share/gpr "$HOME/.local/share/gpr"; do
+        IFS=: read -r -a project_paths <<< "${GPR_PROJECT_PATH:-}"
+        for d in "${project_paths[@]}" /usr/share/gpr /usr/local/share/gpr "$HOME/.local/share/gpr"; do
           if [ -f "$d/aunit.gpr" ]; then available=1; fi
         done
         if command -v gnat >/dev/null 2>&1; then
