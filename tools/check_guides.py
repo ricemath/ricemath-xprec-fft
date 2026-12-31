@@ -65,12 +65,11 @@ def check_index(found: list[pathlib.Path]) -> None:
 def python_env(tmp: pathlib.Path) -> dict[str, str]:
     """Build the Python package from the C library and return the environment for it."""
     run(["cargo", "build", "--offline", "--locked", "--release", "-p", "ricemath-xprec-fft-capi"])
-    library = next((ROOT / "target/release").glob("libricemath_xprec_fft_capi.*"), None)
-    if library is None or library.suffix == ".a":
-        library = next(
-            p for p in (ROOT / "target/release").glob("libricemath_xprec_fft_capi*")
-            if p.suffix in (".so", ".dylib", ".dll")
-        )
+    library = next(
+        p
+        for p in sorted((ROOT / "target/release").glob("libricemath_xprec_fft_capi*"))
+        if p.suffix in (".so", ".dylib", ".dll")
+    )
     package = tmp / "pkg/pyrmathxprecfft"
     (package / "_lib").mkdir(parents=True)
     for f in (ROOT / "python/pyrmathxprecfft").glob("*.py"):
