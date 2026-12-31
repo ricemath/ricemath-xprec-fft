@@ -141,3 +141,10 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 The C names `czt_f32`, `czt_ratio`, `czt_i64`, and `deconvolve_f32` are excluded.
 The forms of this language come with its own task.
+
+| C name | Reason |
+| --- | --- |
+| `cztF32` | The forms of this language come with its own task. |
+| `cztRatio` | The forms of this language come with its own task. |
+| `cztI64` | The forms of this language come with its own task. |
+| `deconvolveF32` | The forms of this language come with its own task. |

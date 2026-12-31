@@ -96,10 +96,14 @@ pub unsafe extern "C" fn rm_xprecfft_czt_ratio(
 ) -> i32 {
     // SAFETY: This export forwards the documented C pointer contract.
     finish(detail, || {
-        if start.den == 1 && rust::ExactNumber::to_f64(start.num).is_none() {
+        let n = i128::from(start.num);
+        let d = i128::from(start.den);
+        if d != 0 && n % d == 0 && rust::ExactNumber::to_f64(n / d).is_none() {
             return Err(Fault(1, "start", "integer does not fit in f64"));
         }
-        if step.den == 1 && rust::ExactNumber::to_f64(step.num).is_none() {
+        let n = i128::from(step.num);
+        let d = i128::from(step.den);
+        if d != 0 && n % d == 0 && rust::ExactNumber::to_f64(n / d).is_none() {
             return Err(Fault(1, "step", "integer does not fit in f64"));
         }
         disjoint(&[
