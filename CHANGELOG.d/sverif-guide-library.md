@@ -1,0 +1,1 @@
+- Select the exact platform shared library when staging Python guide examples. Cargo metadata and libraries for other platforms can no longer replace it. Add a platform-selection regression and a focused guide check.
