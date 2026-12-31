@@ -36,9 +36,6 @@ def invoke(api: object, name: str, args: list) -> object:
         if base in {"fft", "czt"}:
             standard = pairs(standard, 2)
         result = fn(*args, std_dev=standard)
-        return result[0], [v * v for v in result[1]]
-        if base == "deconvolve":
-            return result[0], result[1], [v * v for v in result[2]]
         return result
     return fn(*args)
 
@@ -59,8 +56,11 @@ class FreshBitsTests(unittest.TestCase):
             seen[name].add(signature)
             assert packed(invoke(api, name, args)) == row["python_bits"], (name, signature)
         public = {
-            name for name, fn in vars(api).items()
+            name
+            for name, fn in vars(api).items()
             if not name.startswith("_") and inspect.isfunction(fn) and fn.__module__ == api.__name__
         }
-        assert set(seen) == public | {f"{n}_u" for n in ("fft", "rfft", "czt", "convolve", "deconvolve")}
+        assert set(seen) == public | {
+            f"{n}_u" for n in ("fft", "rfft", "czt", "convolve", "deconvolve")
+        }
         assert all(len(points) >= 50 for points in seen.values()), dict(seen)
