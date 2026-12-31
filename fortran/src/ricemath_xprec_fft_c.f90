@@ -35,6 +35,10 @@ module ricemath_xprec_fft_c
     real(c_double) :: amplitude = 0.0_c_double
     real(c_double) :: phase = 0.0_c_double
   end type
+  type, bind(c) :: ratio
+    integer(c_int64_t) :: num = 0
+    integer(c_int64_t) :: den = 0
+  end type
   interface
     !> C new: returns status and leaves results unchanged on error.
 !> See README.md for its rule, units, and tested examples.
@@ -552,6 +556,104 @@ module ricemath_xprec_fft_c
       type(cx), value :: value
       type(complex_variance), value :: variance
       type(polar_uncertainty), intent(inout) :: out
+      type(error_detail), intent(inout) :: detail
+    end function
+    !> C czt_f32: returns status and leaves results unchanged on error.
+!> See README.md for its rule, units, and tested examples.
+    function c_czt_f32( &
+      x, &
+      x_len, &
+      start, &
+      step, &
+      out, &
+      out_len, &
+      scratch, &
+      scratch_len, &
+      detail) bind(c, name="rm_xprecfft_czt_f32") result(status)
+      import
+      integer(c_int32_t) :: status
+      type(cx), intent(in) :: x(*)
+      integer(c_size_t), value :: x_len
+      real(c_float), value :: start
+      real(c_float), value :: step
+      type(cx), intent(inout) :: out(*)
+      integer(c_size_t), value :: out_len
+      type(cx), intent(inout) :: scratch(*)
+      integer(c_size_t), value :: scratch_len
+      type(error_detail), intent(inout) :: detail
+    end function
+    !> C czt_ratio: returns status and leaves results unchanged on error.
+!> See README.md for its rule, units, and tested examples.
+    function c_czt_ratio( &
+      x, &
+      x_len, &
+      start, &
+      step, &
+      out, &
+      out_len, &
+      scratch, &
+      scratch_len, &
+      detail) bind(c, name="rm_xprecfft_czt_ratio") result(status)
+      import
+      integer(c_int32_t) :: status
+      type(cx), intent(in) :: x(*)
+      integer(c_size_t), value :: x_len
+      type(ratio), value :: start
+      type(ratio), value :: step
+      type(cx), intent(inout) :: out(*)
+      integer(c_size_t), value :: out_len
+      type(cx), intent(inout) :: scratch(*)
+      integer(c_size_t), value :: scratch_len
+      type(error_detail), intent(inout) :: detail
+    end function
+    !> C czt_i64: returns status and leaves results unchanged on error.
+!> See README.md for its rule, units, and tested examples.
+    function c_czt_i64( &
+      x, &
+      x_len, &
+      start, &
+      step, &
+      out, &
+      out_len, &
+      scratch, &
+      scratch_len, &
+      detail) bind(c, name="rm_xprecfft_czt_i64") result(status)
+      import
+      integer(c_int32_t) :: status
+      type(cx), intent(in) :: x(*)
+      integer(c_size_t), value :: x_len
+      integer(c_int64_t), value :: start
+      integer(c_int64_t), value :: step
+      type(cx), intent(inout) :: out(*)
+      integer(c_size_t), value :: out_len
+      type(cx), intent(inout) :: scratch(*)
+      integer(c_size_t), value :: scratch_len
+      type(error_detail), intent(inout) :: detail
+    end function
+    !> C deconvolve_f32: returns status and leaves results unchanged on error.
+!> See README.md for its rule, units, and tested examples.
+    function c_deconvolve_f32( &
+      y, &
+      y_len, &
+      h, &
+      h_len, &
+      out, &
+      out_len, &
+      scratch, &
+      scratch_len, &
+      factor, &
+      detail) bind(c, name="rm_xprecfft_deconvolve_f32") result(status)
+      import
+      integer(c_int32_t) :: status
+      type(dd), intent(in) :: y(*)
+      integer(c_size_t), value :: y_len
+      type(dd), intent(in) :: h(*)
+      integer(c_size_t), value :: h_len
+      type(dd), intent(inout) :: out(*)
+      integer(c_size_t), value :: out_len
+      type(cx), intent(inout) :: scratch(*)
+      integer(c_size_t), value :: scratch_len
+      real(c_float), intent(inout) :: factor
       type(error_detail), intent(inout) :: detail
     end function
   end interface

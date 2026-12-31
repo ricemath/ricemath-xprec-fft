@@ -564,7 +564,9 @@ static void check_deconvolve(HMODULE xll)
 static int out_of_scope(const char *name)
 {
     static const char *const k_skip[] = {"new", "from", "hi",  "lo",  "is_finite", "add", "sub",
-                                         "mul", "div",  "neg", "sqrt", "amplitude_phase_uncertainty"};
+                                         "mul", "div",  "neg", "sqrt", "amplitude_phase_uncertainty",
+                                         /* The forms of this language come with its own task. */
+                                         "czt_f32", "czt_ratio", "czt_i64", "deconvolve_f32"};
     for (size_t i = 0; i < sizeof k_skip / sizeof k_skip[0]; i++) {
         if (strcmp(name, k_skip[i]) == 0) {
             return 1;
