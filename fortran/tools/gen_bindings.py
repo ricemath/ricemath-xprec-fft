@@ -7,6 +7,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 TYPES = {
     "double": "real(c_double)",
+    "float": "real(c_float)",
+    "int64_t": "integer(c_int64_t)",
+    "rm_ratio": "type(ratio)",
     "size_t": "integer(c_size_t)",
     "uint64_t": "integer(c_int64_t)",
     "int32_t": "integer(c_int32_t)",
