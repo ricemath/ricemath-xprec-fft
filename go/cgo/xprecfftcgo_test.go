@@ -738,7 +738,7 @@ func TestFreshTransformBits(t *testing.T) {
 				t.Fatalf("%s point %d: Go %v, C %v", shape.function, i, g.err, c.err)
 			}
 			if !sameBits(g.vals, c.vals) || math.Float64bits(g.factor) != math.Float64bits(c.factor) {
-				t.Fatalf("%s point %d: result bits differ", shape.function, i)
+				t.Fatalf("%s point %d: value bits equal %v; factor Go %.17g (%x), Rust %.17g (%x)", shape.function, i, sameBits(g.vals, c.vals), g.factor, math.Float64bits(g.factor), c.factor, math.Float64bits(c.factor))
 			}
 		}
 	}
