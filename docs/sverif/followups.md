@@ -11,7 +11,7 @@ coverage gap or a documentation omission.
 Scalar coverage is repaired and passes. Remaining limits are:
 
 - D1.11: no upstream port exists. There is no upstream inventory to compare.
-- D2.8, D2.10 and D2.20: independent fresh FFT lengths are only 6, 9, 10,
+- D2.8 and D2.20: independent fresh FFT lengths are only 6, 9, 10,
   13 and 64. Add the requested independent oracle lengths before marking
   these statements yes. Round trips do not replace oracle comparisons.
 - D5.8 and D5.16: reachable errors pass. Reserved error codes have no

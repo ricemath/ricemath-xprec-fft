@@ -13,21 +13,21 @@ Base: b759fa3ba6a8ad859391694c9ed646274211ea02. Recheck 1 base: 2975863a162006e4
 
 | id | result | evidence |
 |---|---|---|
-| D1.1 | yes | `src/lib.rs` lines 25-30 export the names; `tests/sverif.rs` compiles calls to each |
-| D1.2 | yes | `src/lib.rs` lines 25-30 export the names; `tests/sverif.rs` compiles calls to each |
-| D1.3 | yes | `src/lib.rs` lines 25-30 export the names; `tests/sverif.rs` compiles calls to each |
-| D1.4 | yes | `src/lib.rs` lines 25-30 export the names; `tests/sverif.rs` compiles calls to each |
-| D1.5 | yes | `src/lib.rs` lines 25-30 export the names; `tests/sverif.rs` compiles calls to each |
-| D1.6 | yes | `src/lib.rs` lines 25-30 export the names; `tests/sverif.rs` compiles calls to each |
-| D1.7 | yes | `src/lib.rs` lines 25-30 export the names; `tests/sverif.rs` compiles calls to each |
+| D1.1 | yes | `src/lib.rs` pub use statements export the names; `tests/sverif.rs` compiles calls to each |
+| D1.2 | yes | `src/lib.rs` pub use statements export the names; `tests/sverif.rs` compiles calls to each |
+| D1.3 | yes | `src/lib.rs` pub use statements export the names; `tests/sverif.rs` compiles calls to each |
+| D1.4 | yes | `src/lib.rs` pub use statements export the names; `tests/sverif.rs` compiles calls to each |
+| D1.5 | yes | `src/lib.rs` pub use statements export the names; `tests/sverif.rs` compiles calls to each |
+| D1.6 | yes | `src/lib.rs` pub use statements export the names; `tests/sverif.rs` compiles calls to each |
+| D1.7 | yes | `src/lib.rs` pub use statements export the names; `tests/sverif.rs` compiles calls to each |
 | D1.8 | yes | `src/lib.rs` `pub use` lines against `functions` of spec/*.yaml: no name missing |
 | D1.9 | yes | `src/lib.rs` `pub use` lines against `functions` of spec/*.yaml: no name missing |
-| D1.10 | no | Finding F18: public czt_f32 and deconvolve_f32 now exist; src/lib.rs exports them. Historical evidence:  `grep -n f32 src/*.rs` -> no output; no public item for the excluded features |
+| D1.10 | no | Finding F18: src/lib.rs exports czt_f32 and deconvolve_f32. The literal no-f32 statement is false on the current source. |
 | D1.11 | SKIPPED | Reason: PROVENANCE.md states that no upstream code is ported. The fresh generator supplies a dash for every upstream field. There is no upstream list to compare; F2 retains this limit. |
-| D1.12 | no | Finding F18: the excluded f32 surface now exists. Historical evidence:  `grep -n f32 src/*.rs` -> no output; no public item for the excluded features |
+| D1.12 | no | Finding F18: public f32 forms now exist, contrary to this historical exclusion. |
 | D1.13 | yes | `grep -rnE 'todo!|unimplemented!|panic!|unreachable!' src/` -> no output |
 | D1.14 | yes | `grep -L 'status: implemented' spec/*.yaml` -> no output |
-| D1.15 | no | Finding F18: Cargo.toml now has libm and num_core; the literal libm-only statement is stale. Historical evidence:  src/lib.rs:15-16 `no_std`, `forbid(unsafe_code)`; Cargo.toml `[dependencies]` holds `libm` only |
+| D1.15 | no | Finding F18: Cargo.toml lists libm and num_core. src/lib.rs still has no_std and forbid(unsafe_code), but the literal libm-only statement is stale. |
 | D2.1 | yes | `fresh_points_of_the_four_operations`, 200 independent points per operation; D2.1 count enforced by `fresh_scalar_point_counts_meet_the_statements`. |
 | D2.2 | yes | `subtraction_matches_addition_of_negative_for_1000_pairs`: 200 independent inputs times five offsets; compares both part bits. |
 | D2.3 | yes | `fresh_points_of_the_four_operations`: 200 independent multiplication points, including cross terms and exponent variation. |
@@ -37,7 +37,7 @@ Base: b759fa3ba6a8ad859391694c9ed646274211ea02. Recheck 1 base: 2975863a162006e4
 | D2.7 | yes | `fresh_points_of_sqrt_and_unit`: 200 unit pairs at absolute 2^-102 per component, including full-width u64 values. |
 | D2.8 | no | Finding F2: independent oracle coverage is only lengths 6, 9, 10, 13 and 64; the requested length set is not covered. Historical subset evidence:  fresh_points_of_dft_and_rfft (lengths 6, 9, 10, 13, 64; both directions; 13 and 64 cover Bluestein/Stockham sides) |
 | D2.9 | yes | fresh_points_of_dft_and_rfft (lengths 6, 9, 10, 13, 64; both directions; 13 and 64 cover Bluestein/Stockham sides) |
-| D2.10 | no | Finding F2: independent oracle coverage is only lengths 6, 9, 10, 13 and 64; the requested length set is not covered. Historical subset evidence:  fresh_points_of_dft_and_rfft (lengths 6, 9, 10, 13, 64; both directions; 13 and 64 cover Bluestein/Stockham sides) |
+| D2.10 | yes | fresh_points_of_dft_and_rfft checks independent rfft values at lengths 6, 9, 10, 13 and 64. fft_real_symmetry_and_half_spectrum compares with complex FFT. This row requests fresh points, not the full D2.8 length set. |
 | D2.11 | yes | `real_round_trips_and_czt_fft_identity`: real round trips at all lengths 1 through 30, bound sum(abs(x)) * 2^-95; missing inverse normalization would fail. |
 | D2.12 | yes | fresh_points_of_convolve_czt_and_deconvolve |
 | D2.13 | yes | fresh_points_of_convolve_czt_and_deconvolve |
@@ -793,7 +793,7 @@ The original four omissions persist. This is open F13, not a completed repair.
 
 - D1.11: PROVENANCE.md says no upstream code was ported. There is no
   upstream function inventory; independent oracle tests are the available route.
-- D2.8, D2.10 and D2.20: the requested independent transform sample set is
+- D2.8 and D2.20: the requested independent transform sample set is
   not present. Property tests and fixture replays do not fill that gap.
 - D5.8 and D5.16: reachable errors pass, but reserved codes have no natural
   public trigger. A test of two kinds cannot prove the full literal statement.
@@ -815,5 +815,26 @@ The original four omissions persist. This is open F13, not a completed repair.
   No current GATE GREEN is claimed. Merge tests must run tools/gate.sh and
   check exit 0 and the final line. The historical Ada caveat is not rerun
   evidence for this head, and this recheck does not mark it fixed.
+
+### Report validation after the update
+
+Command: `mw-test --full tools/sverif/recheck_checks.mjs`
+
+Output: 2 passed, 0 failed, 0 skipped; exit 0. Both tests failed before the
+current disposition table and follow-ups were written. The checks require
+each finding's disposition, compute the lowest open grade, validate the
+last line, and check that each open finding has a graded follow-up.
+Both tests finish in less than one second.
+
+Command: `mw-test --full tests/sverif.rs tests/sverif_repairs.rs`
+
+Output: 49 SVERIF tests and 7 repair tests pass after the document changes;
+0 failed and 0 ignored. The suites take 1.51 and 0.16 seconds respectively.
+The repair audit trail stays in followups.md because an existing regression
+requires those historical rows. They are not listed as new open tasks.
+
+Command: `git diff --check` and `node --check tools/sverif/recheck_checks.mjs`
+
+Output: both exit 0.
 
 SVERIF: B 2026-12-31 ad097e5f49c4408f0fd242b79f5df992f4458ed8

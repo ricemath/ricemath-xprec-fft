@@ -8,7 +8,9 @@ test('The last grade equals the lowest grade of the current open findings', () =
   const current = report.split('## Independent recheck after the last fixes\n')[1];
   assert.ok(current, 'missing independent recheck');
   const rows = [...current.matchAll(/^\| (F\d+|R\d+) \| (closed|open|limit) \| (-|[ABCDF]) \| (.+) \|$/gm)];
-  assert.ok(rows.length >= 18, 'missing current finding dispositions');
+  for (const id of [...Array.from({ length: 18 }, (_, i) => `F${i + 1}`), 'R1']) {
+    assert.ok(rows.some((row) => row[1] === id), `${id}: missing current disposition`);
+  }
   assert.equal(new Set(rows.map((row) => row[1])).size, rows.length);
   const grades = 'ABCDF';
   let worst = 0;
@@ -32,7 +34,9 @@ test('Every current open finding has a follow-up with its grade', () => {
   const current = report.split('## Independent recheck after the last fixes\n')[1];
   const followups = readFileSync('docs/sverif/followups.md', 'utf8');
   const rows = [...current.matchAll(/^\| (F\d+|R\d+) \| (?:open|limit) \| ([ABCDF]) \|/gm)];
-  assert.ok(rows.length > 0, 'this recheck retains open limits');
+  if (rows.length === 0) {
+    assert.ok(followups.includes('No follow-up rows: grade A.'));
+  }
   for (const [, id, grade] of rows) {
     assert.ok(followups.includes(`### ${id} (grade ${grade})`), `${id}: missing follow-up`);
   }
