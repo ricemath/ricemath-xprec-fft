@@ -868,9 +868,9 @@ typedef XLOPER12 *udf_result;
 #undef XLL_UDF
 
 #define XLL_UDF(fn, id, shape, types, args, help) \
-    udf_result xll_##fn XLL_ARGS_##shape \
-    {                                             \
-        return XLL_CALL_##shape(fn);              \
+    udf_result xll_##fn XLL_ARGS_##shape        \
+    {                                         \
+        return XLL_CALL_##shape(fn);           \
     }
 #include "udf_list.h"
 #undef XLL_UDF
