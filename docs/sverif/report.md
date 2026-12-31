@@ -646,3 +646,42 @@ with cached builds. Rust formatting and focused clippy pass. The oracle script
 passes Ruff lint and formatting. The Go cgo package passes golangci-lint with
 0 issues. Fixture hashes and the bibliography check pass. The source-generator
 number-form check passes for all four modules. No fixture row was changed.
+
+## Retained guide failure repair
+
+The retained gate failure reports a Python guide example that cannot load its
+native library. `tools/check_guides.py::python_env` used a filename glob that
+could choose Cargo dependency metadata instead of the shared library. It also
+required a `lib` prefix, which excluded the Windows DLL name. The helper now
+selects the exact filename for the current platform and copies it into `_lib`.
+No native loader or numerical implementation changed.
+
+Command: `mw-test --full tests/sverif_repairs.rs::guide_python_package_stages_the_platform_shared_library`
+before the repair.
+
+Output: 0 passed, 1 failed. With mixed release artifacts, the Windows case
+staged a macOS library. The regression checks the platform filename, package
+source and library bytes for Linux, macOS and Windows without a native build.
+
+Command: `mw-test --full tests/sverif_repairs.rs::every_open_finding_has_a_disposition_and_evidence`
+before adding the R1 disposition.
+
+Output: 0 passed, 1 failed, with `missing finding R1`. R1 now has its cause,
+repair and focused proof in `docs/sverif/followups.md`.
+
+Command: `mw-test --full tests/sverif_repairs.rs tests/sverif.rs tests/turn.rs tests/fourier.rs`
+after the helper repair.
+
+Output: 67 passed, 0 failed, 0 ignored. The seven repair tests took 0.19 seconds.
+After adding the R1 disposition, a separate run of the seven repair tests also
+passed, with 0 failures and 0 ignored tests, in 0.15 seconds.
+
+Command: `mw-test --full tools/sverif/guide_checks.mjs`.
+
+Output: 1 passed, 0 failed, 0 skipped, in 7.46 seconds. This runs the same guide
+checker and self-test as `tools/gate.d/61-guides.sh`. The guide examples match
+their output blocks. The self-test confirms that a wrong output is rejected.
+The Node test has a 55-second subprocess limit.
+
+The full gate is reserved for merge tests. This repair does not claim a new
+GATE GREEN result or assign a grade.
