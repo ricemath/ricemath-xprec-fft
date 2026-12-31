@@ -29,11 +29,7 @@ fn noise(state: &mut u64, std_dev: f64) -> DoubleDouble {
 }
 
 #[cfg(test)]
-fn perturb(
-    x: &[ComplexDouble],
-    sd: &[[f64; 2]],
-    state: &mut u64,
-) -> Vec<ComplexDouble> {
+fn perturb(x: &[ComplexDouble], sd: &[[f64; 2]], state: &mut u64) -> Vec<ComplexDouble> {
     x.iter()
         .enumerate()
         .map(|(j, x)| {
@@ -48,7 +44,10 @@ fn perturb(
 
 #[cfg(test)]
 fn real(values: &[DoubleDouble]) -> Vec<ComplexDouble> {
-    values.iter().map(|&re| ComplexDouble { re, ..ZERO }).collect()
+    values
+        .iter()
+        .map(|&re| ComplexDouble { re, ..ZERO })
+        .collect()
 }
 
 /// Measure centered second moments of plain outputs, without using propagation formulas.
@@ -78,8 +77,18 @@ fn compare_monte_carlo(
         let [re, im, rr, ii, ri] = sums.map(|v| v / f64::from(draws));
         for (label, observed, wanted, scale) in [
             ("real variance", rr - re * re, predicted.re, predicted.re),
-            ("imaginary variance", ii - im * im, predicted.im, predicted.im),
-            ("covariance", ri - re * im, predicted.cov, (predicted.re * predicted.im).sqrt()),
+            (
+                "imaginary variance",
+                ii - im * im,
+                predicted.im,
+                predicted.im,
+            ),
+            (
+                "covariance",
+                ri - re * im,
+                predicted.cov,
+                (predicted.re * predicted.im).sqrt(),
+            ),
         ] {
             assert!(
                 (observed - wanted).abs() <= 0.06 * scale + 1e-24,
@@ -91,15 +100,27 @@ fn compare_monte_carlo(
 
 #[cfg(test)]
 fn real_variances(values: &[f64]) -> Vec<ComplexVariance> {
-    values.iter().map(|&re| ComplexVariance { re, ..NO_VAR }).collect()
+    values
+        .iter()
+        .map(|&re| ComplexVariance { re, ..NO_VAR })
+        .collect()
 }
 
 #[test]
 fn monte_carlo_fft_u_forward_inverse_and_broadcast() {
     // Given unequal component errors, when either FFT direction runs, then scatter matches.
     for direction in [Direction::Forward, Direction::Inverse] {
-        for sd in [vec![[0.3, 0.1]], vec![[0.0, 0.2], [0.7, 0.1], [0.1, 0.6], [0.2, 0.0]]] {
-            let x = vec![ComplexDouble { re: DoubleDouble::ONE, ..ZERO }; 4];
+        for sd in [
+            vec![[0.3, 0.1]],
+            vec![[0.0, 0.2], [0.7, 0.1], [0.1, 0.6], [0.2, 0.0]],
+        ] {
+            let x = vec![
+                ComplexDouble {
+                    re: DoubleDouble::ONE,
+                    ..ZERO
+                };
+                4
+            ];
             let mut out = vec![ZERO; 4];
             let mut variance = vec![NO_VAR; 4];
             let mut scratch = vec![ZERO; fft_scratch_len(4).unwrap()];
@@ -125,7 +146,11 @@ fn monte_carlo_rfft_u_odd_even_and_zero_components() {
         let mut scratch = vec![ZERO; fft_scratch_len(n).unwrap()];
         rfft_u(&x, &sd[..n], &mut out, &mut variance, &mut scratch).unwrap();
         compare_monte_carlo(&out, &variance, |state| {
-            let sample: Vec<_> = x.iter().zip(sd).map(|(&x, s)| x + noise(state, s[0])).collect();
+            let sample: Vec<_> = x
+                .iter()
+                .zip(sd)
+                .map(|(&x, s)| x + noise(state, s[0]))
+                .collect();
             let mut result = vec![ZERO; out.len()];
             rfft(&sample, &mut result, &mut scratch).unwrap();
             result
@@ -136,7 +161,13 @@ fn monte_carlo_rfft_u_odd_even_and_zero_components() {
 #[test]
 fn monte_carlo_czt_u_includes_nonzero_covariance() {
     // Given unequal real and imaginary errors, when the CZT runs, then covariance matches too.
-    let x = vec![ComplexDouble { re: DoubleDouble::ONE, ..ZERO }; 3];
+    let x = vec![
+        ComplexDouble {
+            re: DoubleDouble::ONE,
+            ..ZERO
+        };
+        3
+    ];
     let sd = [[0.0, 0.2], [0.7, 0.1], [0.1, 0.6]];
     let (start, step) = (0.125, 0.0625);
     let mut out = vec![ZERO; 5];
@@ -165,8 +196,16 @@ fn monte_carlo_convolve_u_includes_noise_in_both_inputs() {
         let mut scratch = vec![ZERO; convolve_scratch_len(3, 2).unwrap()];
         convolve_u(&a, &b, &sa, &sb, &mut out, &mut variance, &mut scratch).unwrap();
         compare_monte_carlo(&real(&out), &real_variances(&variance), |state| {
-            let a: Vec<_> = a.iter().zip(sa).map(|(&x, s)| x + noise(state, s)).collect();
-            let b: Vec<_> = b.iter().zip(sb).map(|(&x, s)| x + noise(state, s)).collect();
+            let a: Vec<_> = a
+                .iter()
+                .zip(sa)
+                .map(|(&x, s)| x + noise(state, s))
+                .collect();
+            let b: Vec<_> = b
+                .iter()
+                .zip(sb)
+                .map(|(&x, s)| x + noise(state, s))
+                .collect();
             let mut result = vec![DoubleDouble::ZERO; 4];
             convolve(&a, &b, &mut result, &mut scratch).unwrap();
             real(&result)
@@ -185,9 +224,11 @@ fn monte_carlo_deconvolve_u_with_exact_kernel() {
         let mut scratch = vec![ZERO; deconvolve_scratch_len(4).unwrap()];
         deconvolve_u(&y, &h, &sd, &mut out, &mut variance, &mut scratch).unwrap();
         compare_monte_carlo(&real(&out), &real_variances(&variance), |state| {
-            let sample: Vec<_> = y.iter().enumerate().map(|(j, &x)| {
-                x + noise(state, *sd.get(j).unwrap_or(&sd[0]))
-            }).collect();
+            let sample: Vec<_> = y
+                .iter()
+                .enumerate()
+                .map(|(j, &x)| x + noise(state, *sd.get(j).unwrap_or(&sd[0])))
+                .collect();
             let mut result = vec![DoubleDouble::ZERO; 4];
             deconvolve(&sample, &h, &mut result, &mut scratch).unwrap();
             real(&result)

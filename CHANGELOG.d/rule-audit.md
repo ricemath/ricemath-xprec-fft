@@ -1,0 +1,1 @@
+- Add fixed-seed Monte Carlo tests for all five uncertainty transforms. Check complex covariance, inverse scaling, shared errors, zero error components, and convolution noise in both inputs.
