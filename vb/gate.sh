@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Gate of the Visual Basic package: build, replay, errors, page and example.
 set -euo pipefail
-command -v dotnet >/dev/null 2>&1 || { echo "SKIPPED: Visual Basic: dotnet is not installed, nothing was tested"; exit 0; }
+command -v dotnet >/dev/null 2>&1 || { echo "MISSING TOOL: dotnet" >&2; exit 1; }
 cd "$(dirname "$(readlink -f "$0")")/.."
 OUT=target/vb
 mkdir -p "$OUT/nosrc" "$OUT/example"

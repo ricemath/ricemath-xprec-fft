@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Gate of the Swift package: build, tests (coverage, replay, errors, threads, page) and example.
 set -euo pipefail
-command -v swift >/dev/null 2>&1 || { echo "SKIPPED: Swift: swift is not installed, nothing was tested"; exit 0; }
+command -v swift >/dev/null 2>&1 || { echo "MISSING TOOL: swift" >&2; exit 1; }
 cd "$(dirname "$(readlink -f "$0")")/.."
 OUT="$PWD/target/swift"
 mkdir -p "$OUT"

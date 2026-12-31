@@ -65,14 +65,17 @@ def check_index(found: list[pathlib.Path]) -> None:
 def python_env(tmp: pathlib.Path) -> dict[str, str]:
     """Build the Python package from the C library and return the environment for it."""
     run(["cargo", "build", "--offline", "--locked", "--release", "-p", "ricemath-xprec-fft-capi"])
-    suffix = ".dll" if sys.platform == "win32" else ".dylib" if sys.platform == "darwin" else ".so"
-    prefix = "" if sys.platform == "win32" else "lib"
-    library = ROOT / "target/release" / (prefix + "ricemath_xprec_fft_capi" + suffix)
+    names = {
+        "win32": "ricemath_xprec_fft_capi.dll",
+        "darwin": "libricemath_xprec_fft_capi.dylib",
+    }
+    name = names.get(sys.platform, "libricemath_xprec_fft_capi.so")
+    library = ROOT / "target/release" / name
     package = tmp / "pkg/pyrmathxprecfft"
     (package / "_lib").mkdir(parents=True)
     for f in (ROOT / "python/pyrmathxprecfft").glob("*.py"):
         shutil.copy(f, package)
-    shutil.copy(library, package / "_lib")
+    shutil.copy(library, package / "_lib" / name)
     return {"PYTHONPATH": str(tmp / "pkg"), "PATH": "/usr/bin:/bin"}
 
 

@@ -1,0 +1,1 @@
+- Recheck the verification repairs with focused Rust, C, and binding checks. Retain evidence limits and report the grade of the open findings.

@@ -1,0 +1,1 @@
+- Stop the gate before its checks when any required tool, module or Rust target is absent. Report all missing tools together.
