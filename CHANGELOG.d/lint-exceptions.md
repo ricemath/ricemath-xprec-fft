@@ -1,0 +1,1 @@
+- Remove the two lint exceptions in `examples/validation_report.rs` and delete its line from the lint baseline.
