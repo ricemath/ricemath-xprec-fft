@@ -683,3 +683,8 @@ pub fn czt_u(
     }
     Ok(())
 }
+
+#[rustfmt::skip]
+#[path = "generated/products.rs"]
+mod forms;
+pub use forms::*;

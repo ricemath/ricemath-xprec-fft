@@ -342,3 +342,8 @@ pub fn deconvolve_u(
     }
     Ok(factor)
 }
+
+#[rustfmt::skip]
+#[path = "generated/unfold.rs"]
+mod forms;
+pub use forms::*;
