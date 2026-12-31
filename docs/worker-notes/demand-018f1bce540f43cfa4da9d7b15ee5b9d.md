@@ -2,3 +2,5 @@ Read the repository rules and inspect the gate entry and its called scripts.
 Add a focused failing test for absent tools before changing the gate.
 Make missing dependencies fail early with one complete diagnostic list.
 Run focused checks only; the full gate belongs to merge tests.
+Found late skips for Rust targets, Perl modules, Excel tools and four package gates; added preflight regression tests and ran them before implementation.
+Added the aggregate dependency probe and replaced tool skips; mw-test file-only invocation failed because it passed a pytest option to cargo, so switched to its command form.
