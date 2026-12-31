@@ -832,6 +832,8 @@ static XLOPER12 *shape_deconvolveu(deconvolveu_fn fn, XLOPER12 *y, XLOPER12 *h, 
 
 /* ---- the UDFs: one signature and one body for each shape ---- */
 
+typedef XLOPER12 *udf_result;
+
 #define XLL_ARGS_UNIT (double k, double n)
 #define XLL_CALL_UNIT(fn) (shape_unit(rm_xprecfft_##fn, k, n))
 #define XLL_ARGS_SIZE (double n)
@@ -861,12 +863,12 @@ static XLOPER12 *shape_deconvolveu(deconvolveu_fn fn, XLOPER12 *y, XLOPER12 *h, 
 #define XLL_ARGS_DECONVOLVEU (XLOPER12 *y, XLOPER12 *h, XLOPER12 *std_dev, double out, double variance, double scratch)
 #define XLL_CALL_DECONVOLVEU(fn) (shape_deconvolveu(rm_xprecfft_##fn, y, h, std_dev, out, variance, scratch))
 
-#define XLL_UDF(fn, id, shape, types, args, help) XLL_EXPORT XLOPER12 *xll_##fn XLL_ARGS_##shape;
+#define XLL_UDF(fn, id, shape, types, args, help) XLL_EXPORT udf_result xll_##fn XLL_ARGS_##shape;
 #include "udf_list.h"
 #undef XLL_UDF
 
 #define XLL_UDF(fn, id, shape, types, args, help) \
-    XLOPER12 *xll_##fn XLL_ARGS_##shape                           \
+    udf_result xll_##fn XLL_ARGS_##shape \
     {                                             \
         return XLL_CALL_##shape(fn);              \
     }
