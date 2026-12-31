@@ -15,34 +15,34 @@ fn main() {
     let mut scratch = vec![zero; czt_scratch_len(4, 4).unwrap()];
     czt(&x, 0.0, 0.25, &mut out, &mut scratch).unwrap();
     for (k, v) in out.iter().enumerate() {
-        println!("out[{k}]: re = {:.1} im = {:.1}", v.re.hi(), v.im.hi());
+        println!("out[{k}]: re = {} im = {}", v.re.hi().round() + 0.0, v.im.hi().round() + 0.0);
     }
 }
 ```
 
 <!-- output:rust -->
 ```text
-out[0]: re = 4.0 im = -0.0
-out[1]: re = 0.0 im = -0.0
-out[2]: re = -0.0 im = 0.0
-out[3]: re = -0.0 im = -0.0
+out[0]: re = 4 im = 0
+out[1]: re = 0 im = 0
+out[2]: re = 0 im = 0
+out[3]: re = 0 im = 0
 ```
 
-The same call in Python:
+The output is rounded to whole numbers, so that rounding noise of the size `1e-32` does not show. The same call in Python:
 
 ```python
 import pyrmathxprecfft as fft
 
 for k, v in enumerate(fft.czt([1 + 0j] * 4, 0.0, 0.25, 4)):
-    print(f"out[{k}]: re = {v[0]:.1f} im = {v[2]:.1f}")
+    print(f"out[{k}]: re = {round(v[0]) + 0.0} im = {round(v[2]) + 0.0}")
 ```
 
 <!-- output:python -->
 ```text
-out[0]: re = 4.0 im = -0.0
-out[1]: re = 0.0 im = -0.0
-out[2]: re = -0.0 im = 0.0
-out[3]: re = -0.0 im = -0.0
+out[0]: re = 4.0 im = 0.0
+out[1]: re = 0.0 im = 0.0
+out[2]: re = 0.0 im = 0.0
+out[3]: re = 0.0 im = 0.0
 ```
 
 ## Inputs
