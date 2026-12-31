@@ -1,0 +1,1 @@
+- The fresh `fft` points now cover each length 1 to 64 and the lengths 97, 128, 210, 1000 and 1009 (`tools/sverif/fresh_points.py`, `tests/sverif/generated/fresh_fft_lengths.tsv`). The test `fresh_points_of_fft_lengths_of_d2_8_and_d2_20` compares `fft` with them and fails when a length has no point.

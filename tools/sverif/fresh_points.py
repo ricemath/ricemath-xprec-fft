@@ -17,6 +17,9 @@ from types import ModuleType
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "tests" / "sverif" / "generated" / "fresh_points.tsv"
+OUT_LENGTHS = ROOT / "tests" / "sverif" / "generated" / "fresh_fft_lengths.tsv"
+# Lengths of D2.8 (1 to 64, 97, 128, 210, 1000) and of D2.20 (7, 11, 13, 97, 1009).
+LENGTHS = sorted({*range(1, 65), 97, 128, 210, 1000, 7, 11, 13, 1009})
 FIXTURES = ROOT / "tests" / "fixtures" / "values.tsv"
 
 
@@ -120,6 +123,19 @@ def transforms() -> None:
         )
 
 
+def fft_lengths() -> None:
+    """Points of dft, forward and inverse, for each length of D2.8 and D2.20."""
+    for n in LENGTHS:
+        flat = rnd(2 * n, 2000 + n)
+        x = [
+            mp.mpc(G.exact(G.split(a)), G.exact(G.split(b)))
+            for a, b in zip(flat[::2], flat[1::2], strict=True)
+        ]
+        size = repr(float(mp.fsum(abs(v) for v in x)))
+        for sign in (-1, 1):
+            G.row("dft", [sign, G.parts(x)], G.parts(G.dft(x, sign)), scale=size)
+
+
 def products() -> None:
     """Points of convolve and czt."""
     for n, m in ((2, 2), (7, 3), (9, 24), (33, 5)):
@@ -177,6 +193,8 @@ def main() -> None:
     random.seed(0)
     for group in (arithmetic, roots, transforms, products, unfolding):
         group()
+    split_at = len(G.ROWS)
+    fft_lengths()
     known = {
         tuple(line.split("\t")[:2]) for line in FIXTURES.read_text().splitlines()[2:]
     }
@@ -190,11 +208,11 @@ def main() -> None:
     today = dt.datetime.now(tz=dt.UTC).date().isoformat()
     tool = "tools/sverif/fresh_points.py"
     head = f"# generator: {tool} {today} mpmath {mp.__version__} upstream {upstream}"
-    lines = [head, "function\targs\terror\tvalue\tscale\tupstream"] + [
-        r + "\t-" for r in rows
-    ]
-    OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    columns = "function\targs\terror\tvalue\tscale\tupstream"
+    for path, part in ((OUT, rows[:split_at]), (OUT_LENGTHS, rows[split_at:])):
+        lines = [head, columns] + [r + "\t-" for r in part]
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":
