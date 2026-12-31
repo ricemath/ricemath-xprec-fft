@@ -188,7 +188,7 @@ fn gate_requires_maturin_command_without_its_python_module() {
     assert!(!list.contains("python:build"));
     let out = run_probe(&text, "PATH=; maturin() { :; }", "maturin");
     assert!(out.status.success());
-    assert!(out.stderr.is_empty());
+    assert_eq!(out.stderr, b"");
     let out = run_probe(&text, "PATH=", "maturin");
     assert_eq!(out.status.code(), Some(1));
     assert_eq!(out.stderr, b"MISSING TOOL: maturin\n");
