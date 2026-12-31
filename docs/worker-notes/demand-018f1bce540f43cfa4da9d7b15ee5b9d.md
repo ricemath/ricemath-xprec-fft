@@ -9,3 +9,4 @@ Focused Cargo tests now pass, including aggregate missing dependencies and all f
 All eight new probe tests pass. The existing lint-script test exposed Python-dependent command wrappers in its restricted PATH; added the required interpreter and rerun the test. The lint standard and its self-test pass.
 The restricted-PATH lint test also needed launchers in place of symlinks so command wrappers can find their own support files. Its rerun is in progress; the gate probe tests remain green.
 Stopped the wrapper-dependent lint-script run and reverted its setup edits. Kept its new missing-tool assertion. Added a Rust test of the lint dependency probe in isolation. Full gate remains reserved for merge tests.
+Finished the code and tests. Nine gate-tool tests, the gate-scope test and three parts tests pass; Clippy, the lint standard, its self-test, shell syntax and formatting pass. The full gate and wrapper-dependent lint-script integration test need merge verification.
