@@ -68,9 +68,19 @@ See [numbers with an uncertainty](docs/guide/numbers-with-an-uncertainty.md) for
 See [the guides](docs/guide/index.md) for the common tasks, with examples in Rust and Python.
 
 - type `DoubleDouble` with `+`, `-`, `*` and `/`
-- `fft`, `rfft`, `irfft`, `fft_u`, `rfft_u`, `fft_scratch_len`, `Direction`: Fourier transforms of any length, with variances of the outputs
+- `fft`, `rfft`, `irfft`, `fft_u`, `rfft_u`, `fft_scratch_len`: Fourier transforms of any length, with variances of the outputs
+- `Direction`: the type that picks a forward or an inverse transform
+- `ComplexVariance`: the type that holds the variances of a complex output
+- `Error`: the type of each error that a function returns
 - `convolve`, `convolve_u`, `convolve_scratch_len`, `czt`, `czt_u`, `czt_scratch_len`: convolution and chirp z-transform, with variances of the outputs
 - `deconvolve`, `deconvolve_u`, `deconvolve_scratch_len`: circular deconvolution, with variances of the outputs
+- `ComplexDouble`: the type of a complex number with two `DoubleDouble` parts
+- `unit`: the function that gives the point of the unit circle for a turn
+- `ExactNumber`: the number form of an exact input (a type)
+- `Fraction`: the number form of an exact ratio of two integers (a type)
+- `czt_f32`: the function for the chirp z-transform of `f32` inputs
+- `czt_ratio`: the function for the chirp z-transform with an exact ratio for the chirp
+- `deconvolve_f32`: the function for the circular deconvolution of `f32` inputs
 
 ## Release notes
 
