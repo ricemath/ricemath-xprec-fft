@@ -45,5 +45,6 @@ and grade. The word repaired alone is not proof.
 | F14 | repaired by the D7.2 format correction; `tools/oracle/gen_fixtures.py` regenerates all 515 rows in memory without a write. |
 | F15 | repaired: `sqrt_replays_the_fixtures` and `unit_replays_the_fixtures` pass at 2^-102. |
 | F16 | repaired: `spec_references_the_double_parts_property` and the referenced accessor test pass. |
-| F17 | repaired by the D7.8 distinction between oracle accuracy and bit parity; `tools/sverif/binding_checks.mjs` passes all three binding checks. |
+| F17 | repaired by the D7.8 distinction between oracle accuracy and bit parity; `tools/sverif/binding_checks.mjs` passes all four binding checks. |
 | R1 | repaired: `guide_python_package_stages_the_platform_shared_library` and `tools/sverif/guide_checks.mjs` pass. The platform-file regression and wrong-output self-test both run. |
+| F18 | repaired: the function-comment, scope-document and dependency tests in `tests/number_form_docs.rs` pass, as do all six tests in `tests/number_forms.rs`. |

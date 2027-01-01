@@ -881,7 +881,7 @@ open implementation repair from this check. Limits retain their grade.
 | F14 | closed | - | `tools/oracle/gen_fixtures.py` regenerates all 515 data rows in memory, unchanged. D7.2 now distinguishes pairs, integer samples and metadata. |
 | F15 | closed | - | `sqrt_replays_the_fixtures` and `unit_replays_the_fixtures` pass. tests/turn.rs uses 2^-102 for both replay checks. |
 | F16 | closed | - | `spec_references_the_double_parts_property` and the referenced accessor test pass. The spec now names the correct property test. |
-| F17 | closed | - | `mw-test --full tools/sverif/binding_checks.mjs tools/sverif/guide_checks.mjs` passes all four checks. The wasm replay source checks both generator values and Rust bits; D7.8 now states their distinct purposes. |
+| F17 | closed | - | `mw-test --full tools/sverif/binding_checks.mjs tools/sverif/guide_checks.mjs` passes all five checks. The wasm replay source checks both generator values and Rust bits; D7.8 now states their distinct purposes. |
 | F18 | closed | - | `public_function_comments_state_their_f32_rule`, `scope_documents_name_available_forms_and_exclusions` and `crate_dependencies_and_source_limits_match_the_statement` pass. D1.10, D1.12, D1.15 and D6.3 now agree with the forms and both dependencies. |
 | R1 | closed | - | `guide_python_package_stages_the_platform_shared_library` passes for three platform names. The guide Node check passes real examples and its wrong-output self-test. |
 
@@ -999,6 +999,25 @@ The historical Ada caveat has not been rerun or declared fixed.
 The focused report regression was run before these changes. It failed on
 the old verification base; the existing follow-up test also failed because
 F18 had no graded follow-up. These failures exposed stale report state.
-The final checks and their results are recorded below.
+Command: `mw-test --full tools/sverif/recheck_checks.mjs`
+
+Output: 3 passed, 0 failed, 0 skipped; exit 0. The tests compute the lowest
+open grade, verify the last line and follow-up inventory, and check that
+the R5 repairs are closed while the four limits stay visible. Each test
+finishes in less than one second.
+
+Command: `mw-test --full tests/sverif.rs tests/sverif_repairs.rs`
+
+Output: 51 SVERIF and 7 repair tests pass after the report changes;
+0 failed and 0 ignored. The suites take 1.45 and 0.18 seconds.
+
+Command: the D7.6 Python spec-reference existence script.
+
+Output: `spec validation references found: 40`; exit 0. The separate
+accessor regression checks the semantics of the corrected reference.
+
+Command: `git diff --check` and `node --check tools/sverif/recheck_checks.mjs`
+
+Output: both exit 0.
 
 SVERIF: B 2026-12-31 65547e178c6b96a7a67f9f971823db1bac03dbe6
