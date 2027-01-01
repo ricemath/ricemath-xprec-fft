@@ -1,7 +1,7 @@
 namespace ricemath_xprec_fft
 
-// Ported from src/turn.rs: sqrt and unit. fill_roots is a private helper that no
-// ported function needs, so it is not ported. Neither function has an _f32 form.
+// Ported from src/turn.rs: sqrt, unit and fill_roots. None has an _f32 form.
+// fill_roots is pub(crate) in Rust; the Blood port is public so that the module fourier can call it.
 
 priv const PI_4_HI: f64 = 0.7853981633974483
 priv const PI_4_LO: f64 = 3.061616997868383e-17
@@ -77,4 +77,44 @@ pub fn unit(k: u64, n: u64) -> ComplexDouble fails { Error } {
         2 => ComplexDouble { re: c.neg(), im: s.neg() },
         _ => ComplexDouble { re: s, im: c.neg() }
     }
+}
+
+priv fn place(octant: u64, c: DoubleDouble, s: DoubleDouble) -> ComplexDouble {
+    match (octant / 2) % 4 {
+        0 => ComplexDouble { re: c, im: s },
+        1 => ComplexDouble { re: s.neg(), im: c },
+        2 => ComplexDouble { re: c.neg(), im: s.neg() },
+        _ => ComplexDouble { re: s, im: c.neg() }
+    }
+}
+
+/// Fills tw with the roots e^(2 pi i k / n), n the length of tw. Each entry has the bits of unit.
+/// When n is a multiple of 8 only the first eighth runs the series. Example: length 4 gives 1, i, -1, -i.
+pub fn fill_roots(mut tw: Vec<ComplexDouble>) {
+    let len = tw.len()
+    let n = len
+    if len == 0 { return }
+    if len % 8 != 0 {
+        for k in 0u64..len {
+            tw[k] = unit(k, n) ?? ComplexDouble { }
+        }
+        return
+    }
+    let e = len / 8
+    let pi_4 = DoubleDouble.new(PI_4_HI, PI_4_LO)
+    for r in 0u64..(e + 1) {
+        let cs = taylor(from_u64(8 * r).div(from_u64(n)).mul(pi_4))
+        tw[r] = ComplexDouble { re: cs.0, im: cs.1 }
+    }
+    for k in (e + 1)..len {
+        let octant = k / e
+        let r = k % e
+        let negative = octant % 2 != 0
+        let b = if negative { e - r } else { r }
+        let p = tw[b]
+        let s = if negative { p.im.neg() } else { p.im }
+        tw[k] = place(if negative { octant + 1 } else { octant }, p.re, s)
+    }
+    let p = tw[e]
+    tw[e] = place(2, p.re, p.im.neg())
 }

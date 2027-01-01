@@ -202,6 +202,12 @@ fn turn_cases(o: &mut Out) {
     for (k, n) in kn {
         o.line("unit", &format!("{k};{n}"), &unit_line(k, n));
     }
+    // fill_roots is pub(crate): its rule is that every entry has the bits of unit(k, n), so the
+    // expected text of a table of length n is the unit line of each k, joined by a semicolon.
+    for n in [1_u64, 2, 3, 4, 7, 8, 9, 16, 24, 40, 64, 100] {
+        let all: Vec<String> = (0..n).map(|k| unit_line(k, n)).collect();
+        o.line("fill_roots", &n.to_string(), &all.join(";"));
+    }
 }
 
 fn error_cases(o: &mut Out) {

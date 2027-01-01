@@ -57,3 +57,32 @@ test "unit reduces k modulo n and handles the largest counts" {
     assert near.re.hi() == 1.0
     assert std.f64.to_bits(near.im.hi()) == 0xbc1921fb54442d18
 }
+
+test "fill_roots has the bits of unit for small and multiple-of-8 lengths" {
+    for n in 1u64..70 {
+        let tw = Vec.filled<ComplexDouble>(n, ComplexDouble { })
+        fill_roots(mut tw)
+        for k in 0u64..n {
+            let u = unit(k, n)?
+            assert tw[k] == u
+        }
+    }
+    let t = Vec.filled<ComplexDouble>(4, ComplexDouble { })
+    fill_roots(mut t)
+    assert t[1].re.hi() == 0.0 && t[1].im.hi() == 1.0
+    // Rust panics on an empty table; the Blood port leaves it unchanged.
+    let empty = Vec.filled<ComplexDouble>(0, ComplexDouble { })
+    fill_roots(mut empty)
+    assert empty.len() == 0
+}
+
+test "fill_roots has the bits of unit for larger lengths" {
+    let lens: [u64; 4] = [96, 128, 200, 512]
+    for n in lens {
+        let tw = Vec.filled<ComplexDouble>(n, ComplexDouble { })
+        fill_roots(mut tw)
+        for k in 0u64..n {
+            assert tw[k] == unit(k, n)?
+        }
+    }
+}
