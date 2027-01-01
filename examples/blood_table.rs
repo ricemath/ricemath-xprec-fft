@@ -280,3 +280,23 @@ fn fixture_cases(o: &mut Out) {
         }
     }
 }
+
+#[cfg(test)]
+mod hypot_tests {
+    #[test]
+    fn deterministic_hypot_inputs_cover_range_and_boundaries() {
+        let inputs = super::hypot_inputs();
+        assert_eq!(inputs, super::hypot_inputs());
+        assert!(inputs.len() >= 2000);
+        for bits in [0, 1 << 63, 1, 0x000fffffffffffff, 0x7fefffffffffffff,
+                     0x7ff0000000000000, 0xfff0000000000000, 0x7ff8000000000000] {
+            assert!(inputs.iter().any(|&(x, _)| x == bits));
+        }
+        for boundary in [0x0010000000000000u64, 0x23d0000000000000,
+                         0x5fe0000000000000, 0x3bf0000000000000] {
+            for bits in [boundary - 1, boundary, boundary + 1] {
+                assert!(inputs.iter().any(|&(x, y)| x == bits || y == bits));
+            }
+        }
+    }
+}
