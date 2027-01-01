@@ -8,3 +8,4 @@ Blood refuses source symlinks by design. Replaced the link with an exact source 
 The Blood step passed: 25 native tests, zero lint findings, and 34,061 exact replay lines including every hypot case. No port correction or omitted function was needed. Two generated tables are identical; broader offline checks are running.
 Added full native replay tests, including a hypot line with one expected bit changed. Clippy required separators in Rust bit literals; fixed them without changing any values.
 Two generated table files compare equal with cmp. The native one-bit test now corrupts a hypot result in the complete external table and requires exactly one replay problem. Importer/name tests are selected through mw-test.
+The full replay tests needed an explicit Option for Blood calls with two failure types; corrected the test syntax. Clippy now passes. mw-test incorrectly selected Python collection options on its first call; retrying with --full.
