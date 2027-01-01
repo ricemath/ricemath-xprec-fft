@@ -2,64 +2,64 @@ namespace ricemath_xprec_fft
 
 /// The unevaluated sum of two f64 values. Arithmetic may give nonfinite parts.
 @derive(Copy, Eq)
-pub struct DoubleDouble { priv high: f64 = 0.0, priv low: f64 = 0.0 }
+pub struct DoubleDouble { priv hi: f64 = 0.0, priv lo: f64 = 0.0 }
 
 priv fn two_sum(a: f64, b: f64) -> DoubleDouble {
     let hi = a + b
     let part = hi - a
-    DoubleDouble { high: hi, low: (a - (hi - part)) + (b - part) }
+    DoubleDouble { hi: hi, lo: (a - (hi - part)) + (b - part) }
 }
 
 priv fn quick_two_sum(a: f64, b: f64) -> DoubleDouble {
     let hi = a + b
-    DoubleDouble { high: hi, low: b - (hi - a) }
+    DoubleDouble { hi: hi, lo: b - (hi - a) }
 }
 
 priv fn two_product(a: f64, b: f64) -> DoubleDouble {
     let hi = a * b
-    DoubleDouble { high: hi, low: std.f64.fma(a, b, -hi) }
+    DoubleDouble { hi: hi, lo: std.f64.fma(a, b, -hi) }
 }
 
 pub const DoubleDouble.ZERO: DoubleDouble = DoubleDouble { }
-pub const DoubleDouble.ONE: DoubleDouble = DoubleDouble { high: 1.0 }
+pub const DoubleDouble.ONE: DoubleDouble = DoubleDouble { hi: 1.0 }
 
 /// Normalize hi + lo. No errors. Example: new(1.0, 1e-20).lo() == 1e-20.
 pub fn DoubleDouble.new(hi: f64, lo: f64) -> DoubleDouble { two_sum(hi, lo) }
 /// Read the large part. No errors. Example: ONE.hi() == 1.0.
-pub fn DoubleDouble.hi(a: DoubleDouble) -> f64 { a.high }
+pub fn DoubleDouble.hi(a: DoubleDouble) -> f64 { a.hi }
 /// Read the small part. No errors. Example: ONE.lo() == 0.0.
-pub fn DoubleDouble.lo(a: DoubleDouble) -> f64 { a.low }
+pub fn DoubleDouble.lo(a: DoubleDouble) -> f64 { a.lo }
 /// Test both parts. No errors. Example: ZERO.is_finite() == true.
 pub fn DoubleDouble.is_finite(a: DoubleDouble) -> bool {
-    std.f64.is_finite(a.high) && std.f64.is_finite(a.low)
+    std.f64.is_finite(a.hi) && std.f64.is_finite(a.lo)
 }
 /// Embed an f64. No errors. Example: from(2.0).hi() == 2.0.
-pub fn DoubleDouble.from(v: f64) -> DoubleDouble { DoubleDouble { high: v } }
+pub fn DoubleDouble.from(v: f64) -> DoubleDouble { DoubleDouble { hi: v } }
 /// Negate both parts. No errors. Example: ONE.neg().hi() == -1.0.
 pub fn DoubleDouble.neg(a: DoubleDouble) -> DoubleDouble {
-    DoubleDouble { high: -a.high, low: -a.low }
+    DoubleDouble { hi: -a.hi, lo: -a.lo }
 }
 /// Add with error-free sums. No errors. Example: ONE.add(ONE).hi() == 2.0.
 pub fn DoubleDouble.add(a: DoubleDouble, b: DoubleDouble) -> DoubleDouble {
-    let s = two_sum(a.high, b.high)
-    let t = two_sum(a.low, b.low)
-    let s = quick_two_sum(s.high, s.low + t.high)
-    quick_two_sum(s.high, s.low + t.low)
+    let s = two_sum(a.hi, b.hi)
+    let t = two_sum(a.lo, b.lo)
+    let s = quick_two_sum(s.hi, s.lo + t.hi)
+    quick_two_sum(s.hi, s.lo + t.lo)
 }
 /// Subtract by negation and addition. No errors. Example: ONE.sub(ONE) == ZERO.
 pub fn DoubleDouble.sub(a: DoubleDouble, b: DoubleDouble) -> DoubleDouble { a.add(b.neg()) }
 /// Multiply with an fma residual. No errors. Example: ONE.mul(ONE) == ONE.
 pub fn DoubleDouble.mul(a: DoubleDouble, b: DoubleDouble) -> DoubleDouble {
-    let p = two_product(a.high, b.high)
-    quick_two_sum(p.high, p.low + (a.high * b.low + a.low * b.high))
+    let p = two_product(a.hi, b.hi)
+    quick_two_sum(p.hi, p.lo + (a.hi * b.lo + a.lo * b.hi))
 }
 /// Divide with two residual corrections. Zero division gives nonfinite parts.
 /// Example: ONE.div(ONE) == ONE.
 pub fn DoubleDouble.div(a: DoubleDouble, b: DoubleDouble) -> DoubleDouble {
-    let first = a.high / b.high
+    let first = a.hi / b.hi
     let rest = a.sub(b.mul(DoubleDouble.from(first)))
-    let second = rest.high / b.high
+    let second = rest.hi / b.hi
     let rest = rest.sub(b.mul(DoubleDouble.from(second)))
     let sum = quick_two_sum(first, second)
-    sum.add(DoubleDouble.from(rest.high / b.high))
+    sum.add(DoubleDouble.from(rest.hi / b.hi))
 }
