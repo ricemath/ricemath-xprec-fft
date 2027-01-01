@@ -15,7 +15,7 @@ PY
 cargo run --offline --locked --quiet --example blood_table > target/blood/table.tsv
 blood_run() { (cd target/blood/work && ulimit -v 8388608 && BLOOD_TOOLCHAIN_AUTO=0 BLOOD_OFFLINE=1 nice -n 10 blood "$@"); }
 blood_run check
-blood_run test 2>&1 | python3 -I -c 'import subprocess, sys; text=sys.stdin.read(); print(text, end=""); sys.exit(subprocess.run([sys.executable, "-I", "tools/check_blood.py", "--summary"], input=text, text=True, check=False).returncode)'
+blood_run test 2>&1 | tee /dev/stderr | python3 -I tools/check_blood.py --summary
 blood_run lint
 blood_run build check.main -o ../check_bin
 python3 -I - <<'PY'

@@ -135,7 +135,9 @@ def self_test() -> None:
         (root / "check").mkdir()
         valid = {
             "workspace.blood": 'Workspace { members: ["xprec_fft", "check"], toolchain: "0.0.25" }',
-            "xprec_fft/package.blood": 'Package { name: "ricemath_xprec_fft", version: "0.1.0", caps: [] }',
+            "xprec_fft/package.blood": (
+                'Package { name: "ricemath_xprec_fft", version: "0.1.0", caps: [] }'
+            ),
             "check/package.blood": 'Package { name: "check", caps: [.Fs] }',
             "xprec_fft/main.blood": "// extern fn; std.f64.sin(0); std.sys.Fs\n",
         }

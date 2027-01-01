@@ -114,7 +114,7 @@ def gate_text() -> str:
     for path in sorted((ROOT / "tools/gate.d").glob("[0-9][0-9]-*.sh")):
         body = path.read_text()
         # Each part runs in a subshell, as in the full gate. Keep its title visible.
-        title = STEP.search(body) or re.search(r'^step "([^"]*)"', body, re.MULTILINE)
+        title = re.search(r'^step "([^"]*)"', body, re.MULTILINE)
         if title:
             parts.append(
                 f"{title[0]}\n(\n{body[: title.start()]}{body[title.end() :]}\n)\n"
@@ -256,6 +256,14 @@ def self_test() -> int:
         )
         if kept(files) != want
     ]
+    titles = [title for title, _ in sections(text) if title]
+    blood = [i for i, title in enumerate(titles) if language(title) == "blood"]
+    if len(blood) != 1 or any(
+        language(title) is not None for title in titles[blood[0] + 1 :]
+    ):
+        errors.append("Blood: expected one step after the other language steps")
+    if language("Blood: native checks") != "blood":
+        errors.append("Blood: wrong title owner")
     for lang in LANGUAGES:
         short, left_out = shorten(text, {lang})
         if not valid(short):
