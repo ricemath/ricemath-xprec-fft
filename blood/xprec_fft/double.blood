@@ -63,3 +63,24 @@ pub fn DoubleDouble.div(a: DoubleDouble, b: DoubleDouble) -> DoubleDouble {
     let sum = quick_two_sum(first, second)
     sum.add(DoubleDouble.from(rest.hi / b.hi))
 }
+
+/// Compare the parts in order, as Rust PartialOrd does. NaN gives no ordering.
+/// Example: ONE.partial_cmp(ONE) == .Some(.Equal).
+pub fn DoubleDouble.partial_cmp(a: DoubleDouble, b: DoubleDouble) -> Option<std.Ordering> {
+    if a.lt(b) { return .Some(.Less) }
+    if a.gt(b) { return .Some(.Greater) }
+    if a == b { return .Some(.Equal) }
+    .None
+}
+/// Lexicographic less-than. No errors. Example: ZERO.lt(ONE) == true.
+pub fn DoubleDouble.lt(a: DoubleDouble, b: DoubleDouble) -> bool {
+    a.hi < b.hi || (a.hi == b.hi && a.lo < b.lo)
+}
+/// Lexicographic less-or-equal. No errors. Example: ONE.le(ONE) == true.
+pub fn DoubleDouble.le(a: DoubleDouble, b: DoubleDouble) -> bool { a.lt(b) || a == b }
+/// Lexicographic greater-than. No errors. Example: ONE.gt(ZERO) == true.
+pub fn DoubleDouble.gt(a: DoubleDouble, b: DoubleDouble) -> bool {
+    a.hi > b.hi || (a.hi == b.hi && a.lo > b.lo)
+}
+/// Lexicographic greater-or-equal. No errors. Example: ONE.ge(ONE) == true.
+pub fn DoubleDouble.ge(a: DoubleDouble, b: DoubleDouble) -> bool { a.gt(b) || a == b }

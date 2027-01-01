@@ -23,3 +23,21 @@ test "wide division zero boundaries and maximum" {
     assert wide_divrem(Wide { hi: max, lo: max }, 1) == .Some((Wide { hi: max, lo: max }, 0))
     assert wide_divrem(Wide { hi: 7, lo: max - 7 }, max) == .Some((wide_from(8), 0))
 }
+
+test "wide high word overflow and borrow rejection" {
+    let max: u64 = 18446744073709551615
+    assert wide_add(Wide { hi: max, lo: 0 }, Wide { hi: 1, lo: 0 }) == .None
+    assert wide_sub(wide_from(max), Wide { hi: 1, lo: 0 }) == .None
+    assert wide_sub(Wide { hi: max, lo: 0 }, wide_from(1)) == .Some(Wide { hi: max - 1, lo: max })
+    assert wide_mul8(wide_from(0)) == .Some(wide_from(0))
+}
+
+test "wide division agrees with native u64 division" {
+    let inputs: [u64; 7] = [0, 1, 7, 8, 4294967296, 9223372036854775808, 18446744073709551615]
+    let divisors: [u64; 6] = [1, 2, 3, 8, 4294967296, 18446744073709551615]
+    for a in inputs {
+        for b in divisors {
+            assert wide_divrem(wide_from(a), b) == .Some((wide_from(a / b), a % b))
+        }
+    }
+}

@@ -56,3 +56,24 @@ test "Rust edge inputs keep small parts and signed zero" {
     assert DoubleDouble.from(-3e-100).div(DoubleDouble.ONE).hi() == -3e-100
     assert DoubleDouble.from(std.f64.MIN_POSITIVE).mul(DoubleDouble.ONE).hi() == std.f64.MIN_POSITIVE
 }
+
+test "derived Rust comparisons use lexicographic parts and unordered NaN" {
+    let one = DoubleDouble.ONE
+    let more = DoubleDouble.new(1.0, 1e-20)
+    assert one.lt(more)
+    assert one.le(more)
+    assert more.gt(one)
+    assert more.ge(one)
+    assert one.le(one)
+    assert one.ge(one)
+    assert DoubleDouble.from(1e200).gt(one)
+    assert one.partial_cmp(more) == .Some(.Less)
+    assert more.partial_cmp(one) == .Some(.Greater)
+    assert one.partial_cmp(one) == .Some(.Equal)
+    let nan = DoubleDouble.from(std.f64.NAN)
+    assert nan.partial_cmp(one) == .None
+    assert !nan.lt(one) && !nan.le(one) && !nan.gt(one) && !nan.ge(one)
+    let low_nan = DoubleDouble { hi: 1.0, lo: std.f64.NAN }
+    assert low_nan.partial_cmp(one) == .None
+    assert low_nan.partial_cmp(DoubleDouble.from(2.0)) == .Some(.Less)
+}
