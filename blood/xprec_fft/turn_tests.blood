@@ -1,0 +1,59 @@
+namespace ricemath_xprec_fft
+
+// Expected bits below come from the Rust library through the example blood_table;
+// the replay in blood/check/ compares every case again on each gate run.
+
+test "sqrt normal and zero cases" {
+    let r = DoubleDouble.from(4.0).sqrt()?
+    assert r.hi() == 2.0
+    assert r.lo() == 0.0
+    let s = DoubleDouble.from(2.0).sqrt()?
+    assert std.f64.to_bits(s.hi()) == 0x3ff6a09e667f3bcd
+    assert std.f64.to_bits(s.lo()) == 0xbc9bdd3413b26455
+    assert DoubleDouble.ZERO.sqrt()? == DoubleDouble.ZERO
+    assert DoubleDouble.new(-0.0, 0.0).sqrt()? == DoubleDouble.ZERO
+}
+
+test "sqrt errors and the order of the checks" {
+    let neg = try DoubleDouble.from(-1.0).sqrt()
+    assert neg.err() == .Some(Error.InvalidInput { name: "self", reason: "must not be negative" })
+    let nan = try DoubleDouble.from(std.f64.NAN).sqrt()
+    assert nan.err() == .Some(Error.InvalidInput { name: "self", reason: "must be finite" })
+    // Finite check comes first: negative infinity reports "must be finite".
+    let ninf = try DoubleDouble.from(std.f64.NEG_INFINITY).sqrt()
+    assert ninf.err() == .Some(Error.InvalidInput { name: "self", reason: "must be finite" })
+    let lo_inf = try (DoubleDouble { lo: std.f64.INFINITY }).sqrt()
+    assert lo_inf.err() == .Some(Error.InvalidInput { name: "self", reason: "must be finite" })
+    let big = try DoubleDouble.from(std.f64.MAX).sqrt()
+    assert big.err() == .Some(Error.Overflow { function: "sqrt" })
+}
+
+test "unit quadrants octants and zero count error" {
+    let q = unit(1, 4)?
+    assert q.re.hi() == 0.0 && q.im.hi() == 1.0
+    let one = unit(0, 1)?
+    assert one.re == DoubleDouble.ONE && one.im == DoubleDouble.ZERO
+    let e = unit(1, 8)?
+    assert std.f64.to_bits(e.re.hi()) == 0x3fe6a09e667f3bcd
+    assert std.f64.to_bits(e.re.lo()) == 0xbc8bdd3413b26455
+    assert e.re == e.im
+    let h = unit(4, 8)?
+    assert h.re.hi() == -1.0 && h.im.hi() == 0.0
+    let t = unit(3, 8)?
+    assert t.re.hi() == -e.re.hi() && t.im == e.im
+    let zero = try unit(1, 0)
+    assert zero.err() == .Some(Error.InvalidInput { name: "n", reason: "must not be 0" })
+    let zz = try unit(0, 0)
+    assert zz.is_err()
+}
+
+test "unit reduces k modulo n and handles the largest counts" {
+    let a = unit(5, 7)?
+    let b = unit(12, 7)?
+    assert a == b
+    let m = unit(18446744073709551615, 18446744073709551615)?
+    assert m.re == DoubleDouble.ONE && m.im == DoubleDouble.ZERO
+    let near = unit(18446744073709551614, 18446744073709551615)?
+    assert near.re.hi() == 1.0
+    assert std.f64.to_bits(near.im.hi()) == 0xbc1921fb54442d18
+}
