@@ -148,7 +148,7 @@ priv fn replay(path: str) -> u64 needs { std.sys.Fs, std.sys.Stdio } fails { std
         }
         compared = compared + 1
         if got != c[3] {
-            std.sys.Stdio.eprintln("differs: $id expected ${c[3]} got $got")
+            std.sys.Stdio.eprintln("differs: $id input ${c[2]} expected ${c[3]} got $got")
             problems = problems + 1
         }
     }

@@ -57,7 +57,25 @@ def faults(root: Path, version: str) -> list[str]:
             reasons.append("ffi is forbidden")
         reasons.extend(package_faults(path, root, text, code, version))
         reasons.extend(source_faults(path, root, code))
+        if re.search(r"\b(?:ffi|link|links|link_name|linker_args|libraries|native)\b", code):
+            reasons.append("native linkage is forbidden")
+        if path.name == "package.blood":
+            # The replay may depend only on the native Blood library in this workspace.
+            deps = re.sub(
+                r'\bDep\s*\{\s*name\s*:\s*"ricemath_xprec_fft"\s*\}',
+                "",
+                text,
+            )
+            if re.search(r"\bDep\s*\{", deps):
+                reasons.append("only the workspace Blood dependency is permitted")
         out.extend(f"{path}: {reason}" for reason in reasons)
+    out.extend(
+        f"{path}: native library artifact is forbidden"
+        for path in sorted(root.rglob("*"))
+        if path.is_file()
+        and ".blood" not in path.relative_to(root).parts
+        and re.search(r"\.(?:a|so(?:\.\d+)*|dylib|dll|lib|o|obj|rlib|rmeta)$", path.name)
+    )
     out.extend(
         f"{root / name}: missing"
         for name in (
@@ -107,6 +125,41 @@ def source_faults(path: Path, root: Path, code: str) -> list[str]:
     return reasons
 
 
+def gate_faults(text: str) -> list[str]:
+    """Reject native builds, library paths and linkage in the Blood gate part."""
+    # Drop shell comments, but keep quoted command arguments and here-document code.
+    code = "\n".join(line for line in text.splitlines() if not line.lstrip().startswith("#"))
+    forbidden = (
+        r"\b(?:cc|gcc|g\+\+|clang|clang\+\+|rustc|ld|ar|make|cmake|ninja)\s",
+        r"\bcargo\s+(?!run\s+--offline\s+--locked\s+--quiet\s+--example\s+blood_table\s*>)[^\n]+",
+        r"\b(?:LD_LIBRARY_PATH|DYLD_LIBRARY_PATH|DYLD_FALLBACK_LIBRARY_PATH|LIBRARY_PATH|LIBPATH|LD_PRELOAD|RUSTFLAGS|RICEMATH_XPREC_FFT_LIB)\b",
+        r"(?:^|\s)-(?:l|L)\S*",
+        r"--(?:link|library)[\w-]*|(?:^|\s)-Wl,",
+        r"\b(?:capi|ctypes|dlopen|load_library|link_args)\b",
+        r"\.(?:so|dylib|dll|a|lib|rlib|rmeta)\b",
+    )
+    return ["Blood gate: native build or linkage is forbidden"] if any(
+        re.search(pattern, code, re.MULTILINE) for pattern in forbidden
+    ) else []
+
+
+def execution_faults(text: str) -> list[str]:
+    """Require one constrained wrapper for every Blood compiler invocation."""
+    wrapper = (
+        'blood_run() { (cd target/blood/work && ulimit -v 8388608 && '
+        'BLOOD_TOOLCHAIN_AUTO=0 BLOOD_OFFLINE=1 nice -n 10 blood "$@"); }'
+    )
+    if text.count(wrapper) != 1:
+        return ["Blood gate: compiler calls require the offline, memory and priority wrapper"]
+    rest = text.replace(wrapper, "")
+    for line in rest.splitlines():
+        if line.lstrip().startswith("#"):
+            continue
+        if re.search(r"(?:^|[;&|])\s*(?:env\s+)?blood\s", line):
+            return ["Blood gate: compiler calls must use blood_run"]
+    return []
+
+
 def test_count(root: Path) -> int:
     """Count declared source tests rather than cached compiler results."""
     return sum(
@@ -149,6 +202,11 @@ def self_test() -> None:
         changes = [
             ("check/package.blood", "Package { ffi: [] }"),
             ("check/main.blood", "extern fn f()"),
+            ("check/main.blood", '@link("libnative.a") fn f() {}'),
+            ("check/main.blood", "fn f() { std.ffi.load() }"),
+            ("check/package.blood", 'Package { links: ["native"] }'),
+            ("check/package.blood", 'Package { linker_args: ["-lnative"] }'),
+            ("check/package.blood", 'Package { deps: [Dep { path: "../../capi" }] }'),
             ("xprec_fft/main.blood", "fn f() needs { std.sys.Fs } {}"),
             ("workspace.blood", 'Workspace { members: ["xprec_fft", "check"] }'),
             ("workspace.blood", valid["workspace.blood"].replace("0.0.25", "0.0.24")),
@@ -177,12 +235,45 @@ def self_test() -> None:
                 path.write_text(valid[name])
             else:
                 path.unlink()
+        for name in ("libnative.a", "libnative.so.1", "libnative.rlib", "native.dll"):
+            artifact = root / "check" / name
+            artifact.write_bytes(b"")
+            assert any(str(artifact) in error for error in faults(root, "0.1.0"))
+            artifact.unlink()
         good = "picked=2 executed=2 passed=2 failed=0 skipped=0 refused=0"
         assert summary(good, 2)
         assert not summary(good, 0)
         assert not summary(good + "\n" + good, 2)
         for field in ("picked", "executed", "passed", "failed", "skipped", "refused"):
             assert not summary(re.sub(field + r"=\d+", field + "=1", good), 2)
+    gate = "cargo run --offline --locked --quiet --example blood_table > target/blood/table.tsv"
+    assert not gate_faults(gate)
+    for command in (
+        "cargo build --offline -p ricemath-xprec-fft-capi",
+        "cargo run --example native_bridge",
+        "cc bridge.c -o bridge",
+        "rustc bridge.rs",
+        "export LD_LIBRARY_PATH=target/release",
+        "export DYLD_LIBRARY_PATH=target/release",
+        "export LIBRARY_PATH=target/release",
+        "export LD_PRELOAD=bridge.so",
+        "export RUSTFLAGS=-lnative",
+        "blood build -Ltarget/release -lnative",
+        "python3 -c 'import ctypes'",
+        "blood build --link libnative.rlib",
+        "export DYLD_FALLBACK_LIBRARY_PATH=target/release",
+    ):
+        assert gate_faults(gate + "\n" + command), command
+    part = (ROOT / "tools/gate.d/77-step-3.sh").read_text()
+    assert not execution_faults(part)
+    for before, after in (
+        ("ulimit -v 8388608", "ulimit -v 0"),
+        ("BLOOD_TOOLCHAIN_AUTO=0", "BLOOD_TOOLCHAIN_AUTO=1"),
+        ("BLOOD_OFFLINE=1", "BLOOD_OFFLINE=0"),
+        ("nice -n 10", "nice -n 0"),
+    ):
+        assert execution_faults(part.replace(before, after))
+    assert execution_faults(part + "\nblood check\n")
     print("Blood policy self-test: ok")
 
 
@@ -203,6 +294,9 @@ def main() -> None:
         return
     version = tomllib.loads((ROOT / "Cargo.toml").read_text())["package"]["version"]
     errors = faults(root, version)
+    part = (ROOT / "tools/gate.d/77-step-3.sh").read_text()
+    errors.extend(gate_faults(part))
+    errors.extend(execution_faults(part))
     if errors:
         sys.exit("\n".join(errors))
     print("Blood package policy: ok")

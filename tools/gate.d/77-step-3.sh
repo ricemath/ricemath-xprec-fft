@@ -1,6 +1,10 @@
 # Blood uses a fresh compiler store and a freshly generated Rust table on each run.
 step "Blood: native checks, fresh tests, lint and bit replay"
-have blood || exit 1
+if ! command -v blood >/dev/null 2>&1; then
+  printf 'MISSING TOOL: blood\n' >&2
+  exit 1
+fi
+node tools/test_blood_gate.mjs
 python3 -I tools/check_blood.py --self-test
 python3 -I tools/check_blood.py
 python3 -I - <<'PY'
@@ -39,7 +43,9 @@ changed = lines.copy()
 for i, line in enumerate(changed):
     fields = line.decode().rstrip('\n').split('\t')
     if fields[1] == 'hi':
+        actual = fields[3]
         fields[3] = f'{int(fields[3], 16) ^ 1:016x}'
+        diagnostic = f'differs: {fields[0]} input {fields[2]} expected {fields[3]} got {actual}'
         changed[i] = ('\t'.join(fields) + '\n').encode()
         break
 else:
@@ -54,6 +60,8 @@ for name, data in (
     result = subprocess.run([program, str(path.resolve())], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, check=False)
     assert result.returncode != 0, f'{name}: replay accepted a corrupt table'
     assert result.stdout.splitlines()[-1].startswith('ERROR: the Blood functions and the table'), (name, result.stdout)
+    if name == 'bit':
+        assert diagnostic in result.stdout, result.stdout
     print(f'Blood replay fault {name}: rejected')
 assert table.read_bytes() == original, 'the original table changed'
 PY

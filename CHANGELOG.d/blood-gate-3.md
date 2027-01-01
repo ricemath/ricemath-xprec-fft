@@ -1,0 +1,1 @@
+- Enforce native Blood linkage and gate commands. Check a missing Blood executable and retain exact hypot replay diagnostics.
