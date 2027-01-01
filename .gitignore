@@ -39,3 +39,7 @@ vb/**/obj/
 
 # Output of gnatcheck and gprbuild.
 /ada/obj/
+
+# Blood compiler stores stay out of the source tree.
+blood/.blood/
+blood/*/.blood/
