@@ -53,7 +53,7 @@ impl DoubleDouble {
     /// The square root of a number that is not negative, with about 32 digits and a relative error
     /// of at most `2^-102`.
     ///
-    /// The crate has no `f32` form and computes in [`DoubleDouble`].
+    /// No _f32 form: the function computes in `DoubleDouble`; convert an `f32` input to `f64` without error.
     ///
     /// # How it fits
     ///
@@ -110,7 +110,7 @@ impl DoubleDouble {
 /// absolute error of at most `2^-102` for each part. Use it to get
 /// [roots of unity](https://en.wikipedia.org/wiki/Root_of_unity) with about 32 digits.
 ///
-/// The crate has no `f32` form and computes in [`DoubleDouble`].
+/// No _f32 form: `k` and `n` are exact integer counts.
 ///
 /// The turn `k / n` is reduced to at most one eighth of a turn with integers; then the Taylor
 /// series runs in double-double with `pi / 4` as a stored pair.

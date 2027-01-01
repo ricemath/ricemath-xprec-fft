@@ -56,17 +56,16 @@ current source. D6.7 now records four historical omissions, but a record of
 an omission does not repair it. README.md is outside this recheck's named
 edit set. A separate documentation task must reconcile that inventory.
 
-### F18 (grade B)
+### F18
 
-The report and public documentation disagree on number forms and dependencies.
-`src/lib.rs` describes f32 forms and exports `czt_f32` and `deconvolve_f32`.
-Function docs and PLAN.md still say no f32 form. Cargo.toml depends on
-both `libm` and `num_core`, while D1.15 says libm only.
+Repaired: function comments state their own f32 rule. PLAN.md and README.md
+name `czt_f32`, `deconvolve_f32` and `czt_ratio`. D1.10, D1.12, D1.15 and
+D6.3 now agree with these forms and with both dependencies, `libm` and
+`ricemath-core` (alias `num_core`). The implementation is unchanged.
 
-Evidence: read `src/lib.rs`, the public function doc blocks and Cargo.toml.
-D1.10, D1.12, D1.15 and D6.3 are marked no in the report. Reconcile the
-statements and documentation through an authorized task. Do not alter the
-fixed plan in this recheck. The implementation is unchanged.
+Evidence: `mw-test --full tests/number_form_docs.rs tests/number_forms.rs tests/sverif_repairs.rs` passes all 18 tests. The new comment regression
+failed on the old crate-wide claim before the repair. The independent
+report is unchanged; its next check can assess these corrections.
 
 ## Repair regression dispositions
 

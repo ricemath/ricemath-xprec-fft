@@ -2,7 +2,8 @@
 //!
 //! Sample buffers use [`DoubleDouble`]. Number forms convert scalar parameters or results.
 //!
-//! The `_f32` forms take `f32`. The `_ratio` forms take integers and exact ratios ([`ExactNumber`]).
+//! [`czt_f32`] takes `f32` frequencies; [`deconvolve_f32`] returns an `f32` condition number.
+//! [`czt_ratio`] takes integers and exact ratios ([`ExactNumber`]).
 //!
 //! For a system without the standard library, use this dependency line in `Cargo.toml`:
 //!

@@ -105,7 +105,7 @@ fn cdiv(a: ComplexDouble, b: ComplexDouble) -> ComplexDouble {
 /// Tells how long the `scratch` buffer must be for [`deconvolve`] or [`deconvolve_u`], for `n`
 /// samples.
 ///
-/// The crate has no `f32` form and computes in [`DoubleDouble`].
+/// No _f32 form: buffer length uses counts only.
 ///
 /// # How it fits
 ///
@@ -256,7 +256,7 @@ pub fn deconvolve(
 /// The same as [`deconvolve`], and it also gives the uncertainty of each output. Use it when the
 /// smeared data are measurements.
 ///
-/// The crate has no `f32` form and computes in [`DoubleDouble`].
+/// No _f32 form: the function computes in `DoubleDouble`; uncertainties and the condition number use `f64`.
 ///
 /// `std_dev` has one standard uncertainty for each sample of `y`, or one for all samples. Each
 /// value is finite and not negative. The errors of the samples are independent, and `h` has no
