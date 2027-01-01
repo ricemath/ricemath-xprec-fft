@@ -1,0 +1,1 @@
+- Remove 16 XLL lint exceptions by using parameter-list macros and private test headers. One required f64 to f32 rounding exception remains in src/number.rs. Public names, signatures and calculations stay the same.

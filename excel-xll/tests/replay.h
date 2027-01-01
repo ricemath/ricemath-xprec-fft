@@ -1,3 +1,6 @@
+#ifndef XPRECFFT_TEST_REPLAY_H
+#define XPRECFFT_TEST_REPLAY_H
+
 /* Replay of the results file for the harness (included by harness.c, so it shares its helpers).
  * The file has one line for each fixture row: R, type, function number, name:case, arguments,
  * results, status, detail, and a last line END with the count of R lines. A floating-point number
@@ -410,3 +413,5 @@ static void check_replay(HMODULE xll, const char *path)
     check(end == (long)g_rp.lines, "END counts the R lines");
     check(g_rp.differences == 0u, "the replay has no difference");
 }
+
+#endif

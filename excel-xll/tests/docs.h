@@ -1,3 +1,6 @@
+#ifndef XPRECFFT_TEST_DOCS_H
+#define XPRECFFT_TEST_DOCS_H
+
 /* Check of the user document for the harness (included by harness.c, so it shares its helpers).
  * It prints the example lines through the exported UDFs and compares them with the text block
  * that follows the marker line in docs/excel-xll.md. It also checks that the document names each
@@ -135,3 +138,5 @@ static void check_docs(HMODULE xll)
     }
     free(doc);
 }
+
+#endif
