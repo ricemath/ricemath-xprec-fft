@@ -130,16 +130,34 @@ def gate_faults(text: str) -> list[str]:
     # Drop shell comments, but keep quoted command arguments and here-document code.
     code = "\n".join(line for line in text.splitlines() if not line.lstrip().startswith("#"))
     forbidden = (
-        r"\b(?:cc|gcc|g\+\+|clang|clang\+\+|rustc|ld|ar)\s",
+        r"\b(?:cc|gcc|g\+\+|clang|clang\+\+|rustc|ld|ar|make|cmake|ninja)\s",
         r"\bcargo\s+(?!run\s+--offline\s+--locked\s+--quiet\s+--example\s+blood_table\s*>)[^\n]+",
         r"\b(?:LD_LIBRARY_PATH|DYLD_LIBRARY_PATH|LIBRARY_PATH|LD_PRELOAD|RUSTFLAGS|RICEMATH_XPREC_FFT_LIB)\b",
         r"(?:^|\s)-(?:l|L)\S*",
+        r"--(?:link|library)[\w-]*|(?:^|\s)-Wl,",
         r"\b(?:capi|ctypes|dlopen|load_library|link_args)\b",
         r"\.(?:so|dylib|dll|a|lib)\b",
     )
     return ["Blood gate: native build or linkage is forbidden"] if any(
         re.search(pattern, code, re.MULTILINE) for pattern in forbidden
     ) else []
+
+
+def execution_faults(text: str) -> list[str]:
+    """Require one constrained wrapper for every Blood compiler invocation."""
+    wrapper = (
+        'blood_run() { (cd target/blood/work && ulimit -v 8388608 && '
+        'BLOOD_TOOLCHAIN_AUTO=0 BLOOD_OFFLINE=1 nice -n 10 blood "$@"); }'
+    )
+    if text.count(wrapper) != 1:
+        return ["Blood gate: compiler calls require the offline, memory and priority wrapper"]
+    rest = text.replace(wrapper, "")
+    for line in rest.splitlines():
+        if line.lstrip().startswith("#"):
+            continue
+        if re.search(r"(?:^|[;&|])\s*(?:env\s+)?blood\s", line):
+            return ["Blood gate: compiler calls must use blood_run"]
+    return []
 
 
 def test_count(root: Path) -> int:
@@ -243,6 +261,16 @@ def self_test() -> None:
         "python3 -c 'import ctypes'",
     ):
         assert gate_faults(gate + "\n" + command), command
+    part = (ROOT / "tools/gate.d/77-step-3.sh").read_text()
+    assert not execution_faults(part)
+    for before, after in (
+        ("ulimit -v 8388608", "ulimit -v 0"),
+        ("BLOOD_TOOLCHAIN_AUTO=0", "BLOOD_TOOLCHAIN_AUTO=1"),
+        ("BLOOD_OFFLINE=1", "BLOOD_OFFLINE=0"),
+        ("nice -n 10", "nice -n 0"),
+    ):
+        assert execution_faults(part.replace(before, after))
+    assert execution_faults(part + "\nblood check\n")
     print("Blood policy self-test: ok")
 
 
@@ -263,7 +291,9 @@ def main() -> None:
         return
     version = tomllib.loads((ROOT / "Cargo.toml").read_text())["package"]["version"]
     errors = faults(root, version)
-    errors.extend(gate_faults((ROOT / "tools/gate.d/77-step-3.sh").read_text()))
+    part = (ROOT / "tools/gate.d/77-step-3.sh").read_text()
+    errors.extend(gate_faults(part))
+    errors.extend(execution_faults(part))
     if errors:
         sys.exit("\n".join(errors))
     print("Blood package policy: ok")
