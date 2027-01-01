@@ -848,3 +848,157 @@ Command: `git diff --check` and `node --check tools/sverif/recheck_checks.mjs`
 Output: both exit 0.
 
 SVERIF: B 2026-12-31 ad097e5f49c4408f0fd242b79f5df992f4458ed8
+
+## Independent recheck after the last fixes
+
+Verification base: 65547e178c6b96a7a67f9f971823db1bac03dbe6.
+Date: 2026-12-31. This R5 repair recheck supersedes earlier dispositions.
+Earlier command records remain historical. No library code, fixture, plan,
+gate control or lint exception changed in this recheck.
+
+The grade is **B**, the lowest grade of the remaining findings. F2 retains
+only the four owner-defined limits below. F13 and F18 are closed by fresh
+checks, as are the FFT-length and binding-parity gaps of F2. There is no
+open implementation repair from this check. Limits retain their grade.
+
+### Current finding dispositions
+
+| Finding | Status | Grade | Evidence and disposition |
+|---|---|---|---|
+| F1 | closed | - | `public_function_comments_state_their_f32_rule` passes. Number-form text is present and the former F18 inconsistency is now closed. |
+| F2 | limit | B | `fresh_points_of_fft_lengths_of_d2_8_and_d2_20` and `tools/sverif/binding_checks.mjs` pass. The R5 FFT and binding gaps are closed. Only D1.11, D5.8, D5.16 and D6.8 remain as limits with the reasons below. |
+| F3 | closed | - | `neg_negates_both_parts_and_rejects_a_null_result_pointer` passes. The C boundary test now calls negation for finite input and a null result. Binding replay checks also pass. |
+| F4 | closed | - | `fft_overflow_never_gives_ok_with_nan` passes, enabled. The test covers both directions and both transform paths, with output preservation on overflow. |
+| F5 | closed | - | `uniform_uncertainty_conserves_total_variance` passes. D4.19 now distinguishes one uncertain component from two. |
+| F6 | closed | - | `real_round_trips_and_czt_fft_identity` and `non_dyadic_czt_step_cannot_represent_exact_fft_grid` pass. D2.14 and D4.18 distinguish exact dyadic grids from rounded steps. |
+| F7 | closed | - | `deconvolution_ratio_f64_limits_requested_tolerance` passes. D2.16 now uses an f64 rounding bound for the f64 factor. |
+| F8 | closed | - | `fft_real_symmetry_and_half_spectrum` passes. D4.9 permits its stated roundoff bound and records a nonzero residual. |
+| F9 | closed | - | `RUSTDOCFLAGS='-D missing_docs' cargo doc --offline --locked --no-deps -p ricemath-xprec-fft` exits 0. D6.1 now separates item text from method-level explanations; the method pages were read. This is a statement correction. |
+| F10 | closed | - | `double_parts_example_reads_both_parts_and_finiteness` passes. D6.2 permits the shared example and this explicit accessor test. |
+| F11 | closed | - | `irfft_rejected_inputs_preserve_output` passes. The irfft doc now states validation and overflow preservation. |
+| F12 | closed | - | `python3 -I tools/bibliography.py --check` prints bibliography: ok. The sqrt method derives the step; its unread citation is see-also. Six incomplete methods stay in the gap register. |
+| F13 | closed | - | `readme_functions_names_each_export` and `readme_without_czt_f32_line_fails_naming_it` pass. An independent comparison finds 26 exports and no omitted names in README Functions. |
+| F14 | closed | - | `tools/oracle/gen_fixtures.py` regenerates all 515 data rows in memory, unchanged. D7.2 now distinguishes pairs, integer samples and metadata. |
+| F15 | closed | - | `sqrt_replays_the_fixtures` and `unit_replays_the_fixtures` pass. tests/turn.rs uses 2^-102 for both replay checks. |
+| F16 | closed | - | `spec_references_the_double_parts_property` and the referenced accessor test pass. The spec now names the correct property test. |
+| F17 | closed | - | `mw-test --full tools/sverif/binding_checks.mjs tools/sverif/guide_checks.mjs` passes all four checks. The wasm replay source checks both generator values and Rust bits; D7.8 now states their distinct purposes. |
+| F18 | closed | - | `public_function_comments_state_their_f32_rule`, `scope_documents_name_available_forms_and_exclusions` and `crate_dependencies_and_source_limits_match_the_statement` pass. D1.10, D1.12, D1.15 and D6.3 now agree with the forms and both dependencies. |
+| R1 | closed | - | `guide_python_package_stages_the_platform_shared_library` passes for three platform names. The guide Node check passes real examples and its wrong-output self-test. |
+
+### Current command evidence
+
+Command: `python3 -I -c 'import mpmath; print(mpmath.__version__)'`
+
+Output: `1.3.0`; exit 0. The fallback interpreter was not needed.
+
+Command: `mw-test --full tests/sverif.rs tests/sverif_repairs.rs tests/turn.rs tests/fourier.rs tests/number_form_docs.rs tests/number_forms.rs tests/readme_exports.rs`
+
+Output: exit 0. SVERIF passes 51 tests, repair checks 7, roots 5, Fourier 6,
+number-form docs 5, number forms 6 and README exports 2. No failures or
+ignored tests. SVERIF takes 8.38 seconds, including its C and wasm probes.
+The initial runner reported a result-service connection failure, then
+returned the successful test results. No test failure was suppressed.
+
+Command: `mw-test --full tests/double.rs tests/products.rs tests/unfold.rs`
+
+Output: 2, 7 and 7 tests pass; exit 0. No failures or ignored tests.
+
+Command: `mw-test --full -p ricemath-xprec-fft-capi tests/parity.rs tests/parity_products.rs tests/parity_unfold.rs tests/scalars.rs tests/boundary.rs`
+
+Output: exit 0. The three parity suites pass 7 tests each, scalars passes 1
+and boundary passes 3. Total: 25 passed, with no failures or ignored tests.
+This reruns the F3 negation regression and the C fixture and error checks.
+
+Command: `cargo build --offline --locked --release -p ricemath-xprec-fft-capi`
+and `cargo run --offline --locked -q -p ricemath-xprec-fft-wasm --example reference > target/python-reference.txt`
+
+Output: both exit 0. They build the binding-check prerequisites.
+
+Command: `mw-test --full tools/sverif/binding_checks.mjs tools/sverif/guide_checks.mjs`
+
+Output: 5 passed, 0 failed, 0 skipped; exit 0 in 18 seconds. Go arithmetic,
+transforms and C parity pass. Python oracle, exceptions, threaded replay
+and fresh bits pass. Wasm oracle replay and fresh bits pass. The fresh
+binding reference regenerates exactly. The guide examples and the
+wrong-output self-test pass. Each subprocess has a 55-second limit.
+
+D5.19 now checks fresh Python and wasm inputs rather than only fixture
+replays. Their tests require 50 distinct inputs per public function and
+reject fixture inputs, removed points and changed result bits. The Go
+fresh-transform check now uses exact factor bits, with no epsilon bound.
+`TestSpectrumMagnitudeScaling` also passes in the Go binding check.
+Rust bit references prove parity; they do not replace the numerical oracle.
+
+Command: `mw-test --full --doc src/double.rs`, then separately
+`src/turn.rs`, `src/fourier.rs`, `src/products.rs` and `src/unfold.rs`.
+
+Output: 1, 2, 6, 6 and 3 doc tests pass; 18 total. Each command exits 0.
+These rerun the shared constructor example and the fallible function examples.
+
+Command: `RUSTDOCFLAGS='-D missing_docs' cargo doc --offline --locked --no-deps -p ricemath-xprec-fft`
+
+Output: documentation generated; exit 0. This checks doc presence. The
+method pages supply method-level explanations. In docs/methods/turn.md,
+the sqrt derivation follows Newton's rule for y*y-x. Its unread citation
+is see-also, not proof. The six incomplete methods remain in the gap list.
+
+Command: `python3 -I tools/bibliography.py --check` and
+`python3 -I tools/check_fixtures.py`
+
+Output: `bibliography: ok` and `fixtures: OK`; both exit 0.
+
+Command: an isolated Python run loads `tools/sverif/fresh_points.py` with
+`runpy.run_path`, calls arithmetic, roots, transforms, products and
+unfolding, then compares every data row with fresh_points.tsv. It clears
+the in-memory rows, calls fft_lengths and compares fresh_fft_lengths.tsv.
+It also loads `tools/oracle/gen_fixtures.py`, calls GROUPS and compares ROWS
+with the stored fixture data. No writer is called. Repeated expjpi calls
+are cached with functools.lru_cache; the formula and 80-digit precision
+stay unchanged.
+
+Output: `fresh oracle regeneration: 1125 data rows equal`;
+`fresh FFT regeneration: 138 rows equal; 69 lengths; both directions`;
+`fixture regeneration: 515 data rows equal; no file written`; exit 0.
+The FFT corpus covers lengths 1 through 64, 97, 128, 210, 1000 and 1009.
+The enabled numerical test compares outputs at each of these lengths.
+Its companion missing-length test proves that dropping a length fails.
+
+Command: the Python export-comparison script in the D6.7 command audit,
+with an assertion that its missing-name list is empty.
+
+Output: `exports compared: 26 ; missing: []`; exit 0. The README regression
+also rejects removal of the czt_f32 entry. This closes F13.
+
+### Limits and skipped checks
+
+- D1.11: PROVENANCE.md states that no upstream code is ported. There is no
+  upstream inventory to compare. Independent oracle values do not create one.
+- D5.8: `node_probe_wasm_error_kinds` passes for reachable invalid_input and
+  overflow. Reserved kinds have no natural public-call trigger. The full
+  four-kind statement stays SKIPPED; no trigger was invented.
+- D5.16: the Python error and example checks pass for reachable exceptions.
+  The reserved internal code has no natural public-call trigger. The full
+  literal statement stays SKIPPED.
+- D6.8: the same path-prefix scan as the D6.8 command audit finds only the
+  historical search patterns in dod.md and report.md. No complete prohibited
+  name inventory exists. This partial scan cannot prove the universal claim.
+
+These are F2 limits at B. None is closed by the passing repair tests.
+The source register still lists DoubleDouble::new, fft, fft_u, czt, czt_u
+and unit as gaps. No unread or prohibited source was used to close a gap.
+The public-API tool and coverage skips above remain historical; this run
+uses source export comparisons and claims no new coverage percentage.
+
+D7.9 and acceptance criterion 3 require merge tests. The final run
+instruction forbids a full gate here. No current GATE GREEN is claimed.
+Merge tests must run tools/gate.sh, check exit 0 and its final line.
+The historical Ada caveat has not been rerun or declared fixed.
+
+### Report validation
+
+The focused report regression was run before these changes. It failed on
+the old verification base; the existing follow-up test also failed because
+F18 had no graded follow-up. These failures exposed stale report state.
+The final checks and their results are recorded below.
+
+SVERIF: B 2026-12-31 65547e178c6b96a7a67f9f971823db1bac03dbe6
