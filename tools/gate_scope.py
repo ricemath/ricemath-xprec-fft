@@ -20,6 +20,7 @@ GATE = ROOT / "tools/gate.sh"
 WHOLE = 3
 # Language: the start of its step titles, its folders, and the names of its pages and tools.
 LANGUAGES = {
+    "blood": (r"Blood", ("blood/",), ("blood",)),
     "wasm": (r"WebAssembly|wasm", ("wasm/",), ("wasm",)),
     "excel": (r"Excel(?! XLL)", ("excel/",), ("excel",)),
     "xll": (r"XLL|Excel XLL", ("excel-xll/", "xll/"), ("excel-xll", "excel_xll", "xll")),
@@ -95,6 +96,22 @@ def language(title: str) -> str | None:
         "MATLAB and Octave"
     )
     return found[0] if len(found) == 1 and not listed else None
+
+
+def gate_text() -> str:
+    """Expose the step titles of sourced parts to the scope selector."""
+    text = GATE.read_text()
+    loop = re.compile(r"(?m)^for part in tools/gate\.d/.*?^done\n", re.DOTALL)
+    parts = []
+    for path in sorted((ROOT / "tools/gate.d").glob("[0-9][0-9]-*.sh")):
+        body = path.read_text()
+        # Each part runs in a subshell, as in the full gate. Keep its title visible.
+        title = STEP.search(body) or re.search(r'^step "([^"]*)"', body, re.MULTILINE)
+        if title:
+            parts.append(f'{title[0]}\n(\n{body[:title.start()]}{body[title.end():]}\n)\n')
+        else:
+            parts.append(f"(\n{body}\n)\n")
+    return loop.sub(lambda _: "".join(parts), text)
 
 
 def sections(text: str) -> list[tuple[str, str]]:
@@ -202,7 +219,7 @@ def valid(text: str) -> bool:
 
 def self_test() -> int:
     """Check the rules for each language on the gate of this library."""
-    text = GATE.read_text()
+    text = gate_text()
     errors = [
         f"{files}: wrong languages"
         for files, want in (
@@ -211,6 +228,8 @@ def self_test() -> int:
             ([], None),
             (["perl/a.pm", "CHANGELOG.md"], {"perl"}),
             (["perl/a.pm", "r/b.R"], {"perl", "r"}),
+            (["blood/xprec_fft/turn.blood"], {"blood"}),
+            (["docs/blood.md"], {"blood"}),
         )
         if kept(files) != want
     ]
@@ -233,7 +252,7 @@ def main() -> int:
     langs = kept(changed_files(os.environ.get("SKYBUILD_REVIEW_BASE", "")))
     if langs is None or len(sys.argv) != 2:
         return WHOLE
-    short, left_out = shorten(GATE.read_text(), langs)
+    short, left_out = shorten(gate_text(), langs)
     if not left_out or not valid(short):
         return WHOLE
     Path(sys.argv[1]).write_text(short)

@@ -1,0 +1,145 @@
+"""Check the native Blood package policy and fresh test counts, without a compiler."""
+
+import re
+import sys
+import tempfile
+import tomllib
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+MATH = (
+    "exp exp2 expm1 ln log1p log2 log10 pow sin cos sin_cos tan asin acos atan "
+    "atan2 sinh cosh tanh cbrt hypot erf erfc"
+).split()
+TOKEN = re.compile(r'//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\])*"', re.DOTALL)
+
+
+def clean(text: str, *, strings: bool = False) -> str:
+    """Remove comments and, for code checks, string contents."""
+    return TOKEN.sub(
+        lambda m: " " if strings or not m[0].startswith('"') else m[0], text
+    )
+
+
+def faults(root: Path, version: str) -> list[str]:
+    """Return file-specific policy failures for a Blood workspace."""
+    out = []
+    for path in sorted(root.rglob("*.blood")):
+        if ".blood" in path.relative_to(root).parts:
+            continue
+        text = clean(path.read_text())
+        code = clean(text, strings=True)
+        reasons = []
+        if re.search(r"\bextern\b", code):
+            reasons.append("extern is forbidden")
+        if path.name == "package.blood" and re.search(r"\bffi\s*:", code):
+            reasons.append("ffi is forbidden")
+        if path.parent == root / "xprec_fft" and path.name == "package.blood":
+            if not re.search(r'\bversion\s*:\s*"' + re.escape(version) + '"', text):
+                reasons.append("version must equal Cargo.toml")
+            if not re.search(r"\bcaps\s*:\s*\[\s*\]", code):
+                reasons.append("caps must be []")
+            if re.search(r"\b(?:deps|test_deps)\s*:", code):
+                reasons.append("dependencies are forbidden")
+        if path.is_relative_to(root / "xprec_fft"):
+            if re.search(r"\bstd\s*\.\s*(?:\w+\s*\.\s*)*(?:" + "|".join(MATH) + r")\b", code):
+                reasons.append("standard math is forbidden")
+            if not path.stem.endswith("_tests") and re.search(r"\bstd\s*\.\s*sys\s*\.", code):
+                reasons.append("non-test system access is forbidden")
+        if path == root / "workspace.blood":
+            if not re.search(r'\btoolchain\s*:\s*"0\.0\.25"', text):
+                reasons.append("toolchain must be pinned to 0.0.25")
+            if not re.search(r'\bmembers\s*:\s*\[\s*"xprec_fft"\s*,\s*"check"\s*\]', text):
+                reasons.append("members must be xprec_fft and check")
+        out.extend(f"{path}: {reason}" for reason in reasons)
+    for name in ("workspace.blood", "xprec_fft/package.blood", "check/package.blood"):
+        if not (root / name).is_file():
+            out.append(f"{root / name}: missing")
+    return out
+
+
+def test_count(root: Path) -> int:
+    """Count declared source tests rather than cached compiler results."""
+    return sum(
+        len(re.findall(r'^\s*test\s+"', clean(p.read_text()), re.MULTILINE))
+        for p in root.rglob("*.blood")
+        if ".blood" not in p.relative_to(root).parts
+    )
+
+
+def summary(text: str, count: int) -> bool:
+    """Accept only a positive, fully executed test selection with no failures."""
+    found = re.findall(
+        r"\bpicked=(\d+) executed=(\d+) passed=(\d+) failed=(\d+) skipped=(\d+) refused=(\d+)\b",
+        text,
+    )
+    return count > 0 and len(found) == 1 and tuple(map(int, found[0])) == (count, count, count, 0, 0, 0)
+
+
+def self_test() -> None:
+    """Prove each policy rejects an isolated invalid workspace and names its file."""
+    with tempfile.TemporaryDirectory(prefix="blood-policy-") as tmp:
+        root = Path(tmp)
+        (root / "xprec_fft").mkdir()
+        (root / "check").mkdir()
+        valid = {
+            "workspace.blood": 'Workspace { members: ["xprec_fft", "check"], toolchain: "0.0.25" }',
+            "xprec_fft/package.blood": 'Package { name: "ricemath_xprec_fft", version: "0.1.0", caps: [] }',
+            "check/package.blood": 'Package { name: "check", caps: [.Fs] }',
+            "xprec_fft/main.blood": '// extern fn; std.f64.sin(0); std.sys.Fs\n',
+        }
+        for name, text in valid.items():
+            (root / name).write_text(text)
+        assert not faults(root, "0.1.0")
+        changes = [
+            ("check/package.blood", 'Package { ffi: [] }'),
+            ("check/main.blood", 'extern fn f()'),
+            ("xprec_fft/main.blood", 'fn f() needs { std.sys.Fs } {}'),
+            ("workspace.blood", 'Workspace { members: ["xprec_fft", "check"] }'),
+            ("workspace.blood", valid["workspace.blood"].replace("0.0.25", "0.0.24")),
+        ]
+        package = valid["xprec_fft/package.blood"]
+        changes += [("xprec_fft/package.blood", package.replace(a, b)) for a, b in (
+            ('"0.1.0"', '"0.2.0"'), ('caps: []', 'caps: [.Fs]'),
+            ('caps: []', 'caps: [], deps: []'), ('caps: []', 'caps: [], test_deps: []'),
+        )]
+        changes += [("xprec_fft/main.blood", f'fn f() {{ std.f64.{name}(0) }}') for name in MATH]
+        for name, text in changes:
+            path = root / name
+            path.write_text(text)
+            errors = faults(root, "0.1.0")
+            assert errors and any(str(path) in error for error in errors), (name, text, errors)
+            if name in valid:
+                path.write_text(valid[name])
+            else:
+                path.unlink()
+        good = "picked=2 executed=2 passed=2 failed=0 skipped=0 refused=0"
+        assert summary(good, 2)
+        assert not summary(good, 0)
+        assert not summary(good + "\n" + good, 2)
+        for field in ("picked", "executed", "passed", "failed", "skipped", "refused"):
+            assert not summary(re.sub(field + r"=\d+", field + "=1", good), 2)
+    print("Blood policy self-test: ok")
+
+
+def main() -> None:
+    """Check package policy or validate one fresh Blood test summary from standard input."""
+    if sys.argv[1:] == ["--self-test"]:
+        self_test()
+        return
+    root = ROOT / "blood"
+    if sys.argv[1:] == ["--summary"]:
+        count = test_count(root)
+        if not summary(sys.stdin.read(), count):
+            sys.exit(f"blood/: expected {count} picked, executed and passed tests; no failed, skipped or refused")
+        print(f"Blood fresh tests: {count} passed")
+        return
+    version = tomllib.loads((ROOT / "Cargo.toml").read_text())["package"]["version"]
+    errors = faults(root, version)
+    if errors:
+        sys.exit("\n".join(errors))
+    print("Blood package policy: ok")
+
+
+if __name__ == "__main__":
+    main()
