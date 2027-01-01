@@ -70,6 +70,7 @@ priv fn cmp_text(o: Option<std.Ordering>) -> str {
 /// The result text of function `name` for the inputs `args`, or .None for an unknown function.
 priv fn run(name: str, args: str) -> Option<str> {
     let ab = args.split(";")
+    if name == "hypot" { return .Some(f(ricemath_xprec_fft.check_hypot(std.f64.from_bits(hex_u64(ab[0])), std.f64.from_bits(hex_u64(ab[1]))))) }
     if name == "hi" { return .Some(f(dd(args).hi())) }
     if name == "lo" { return .Some(f(dd(args).lo())) }
     if name == "is_finite" { return .Some(b(dd(args).is_finite())) }
@@ -107,7 +108,7 @@ priv fn required() -> Vec<(str, u64)> {
     [("hi", 12), ("lo", 12), ("is_finite", 12), ("neg", 12), ("new", 12), ("from", 6),
      ("zero", 1), ("one", 1), ("add", 120), ("sub", 120), ("mul", 120), ("div", 120),
      ("partial_cmp", 12), ("lt", 12), ("le", 12), ("gt", 12), ("ge", 12),
-     ("sqrt", 18), ("unit", 44), ("error_message", 7)]
+     ("sqrt", 18), ("unit", 44), ("error_message", 7), ("hypot", 33384)]
 }
 
 priv fn replay(path: str) -> u64 needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
@@ -175,3 +176,9 @@ pub fn main() -> u8 {
         1
     }
 }
+
+// This adapter belongs to the check package. The source link compiles the exact
+// private port in this package too, without adding a library export or FFI.
+namespace ricemath_xprec_fft
+
+pub fn check_hypot(x: f64, y: f64) -> f64 { hypot_plain(x, y) }

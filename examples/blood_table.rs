@@ -94,6 +94,7 @@ fn main() {
     turn_cases(&mut o);
     error_cases(&mut o);
     fixture_cases(&mut o);
+    hypot_cases(&mut o);
 }
 
 /// Unit line of the roots of unity.
@@ -281,6 +282,82 @@ fn fixture_cases(o: &mut Out) {
     }
 }
 
+/// Fixed input bits for libm's magnitude, scaling and exponent-gap branches.
+fn hypot_inputs() -> Vec<(u64, u64)> {
+    let mut inputs = Vec::new();
+    let special = [
+        0,
+        1 << 63,
+        1,
+        0x8000000000000001,
+        0x000fffffffffffff,
+        0x0010000000000000,
+        0x3ff0000000000000,
+        0xbff0000000000000,
+        0x7fefffffffffffff,
+        0xffefffffffffffff,
+        0x7ff0000000000000,
+        0xfff0000000000000,
+        0x7ff8000000000000,
+        0xfff8000000000000,
+        0x7ff8000000000123,
+        0x7ff0000000000001,
+    ];
+    for x in special {
+        for y in special {
+            inputs.push((x, y));
+        }
+    }
+    // Branches in libm 0.2.16 src/math/hypot.rs: ex > 0x5fd,
+    // ey < 0x23d, and ex - ey > 64. Include adjacent representable values.
+    for boundary in [
+        0x0010000000000000u64,
+        0x23d0000000000000,
+        0x5fe0000000000000,
+        0x3bf0000000000000,
+        0x3be0000000000000,
+    ] {
+        for x in [boundary - 1, boundary, boundary + 1] {
+            for y in [x, boundary, 0x3ff0000000000000] {
+                hypot_permutations(&mut inputs, x, y);
+            }
+        }
+    }
+    // Each finite exponent occurs. Integer arithmetic fixes the mantissas and
+    // the second exponent; no platform math or random state supplies inputs.
+    for i in 0u64..2048 {
+        let exponent = i % 2047;
+        let mantissa = i.wrapping_mul(0x9e3779b97f4a7c15) & 0x000fffffffffffff;
+        let x = (exponent << 52) | mantissa;
+        let y = (((i * 719 + 37) % 2047) << 52) | (mantissa ^ 0x000aaaaaaaaaaaaa);
+        hypot_permutations(&mut inputs, x, y);
+        // Nearby magnitudes also exercise the compensated square path across
+        // the range instead of taking only the exponent-gap shortcut.
+        hypot_permutations(&mut inputs, x, (exponent << 52) | (mantissa >> 1));
+    }
+    inputs
+}
+
+fn hypot_permutations(inputs: &mut Vec<(u64, u64)>, x: u64, y: u64) {
+    for sx in [0, 1u64 << 63] {
+        for sy in [0, 1u64 << 63] {
+            inputs.push((x | sx, y | sy));
+            inputs.push((y | sy, x | sx));
+        }
+    }
+}
+
+fn hypot_cases(o: &mut Out) {
+    for (x, y) in hypot_inputs() {
+        let (a, b) = (f64::from_bits(x), f64::from_bits(y));
+        o.line(
+            "hypot",
+            &format!("{};{}", f(a), f(b)),
+            &f(libm::hypot(a, b)),
+        );
+    }
+}
+
 #[cfg(test)]
 mod hypot_tests {
     #[test]
@@ -288,12 +365,24 @@ mod hypot_tests {
         let inputs = super::hypot_inputs();
         assert_eq!(inputs, super::hypot_inputs());
         assert!(inputs.len() >= 2000);
-        for bits in [0, 1 << 63, 1, 0x000fffffffffffff, 0x7fefffffffffffff,
-                     0x7ff0000000000000, 0xfff0000000000000, 0x7ff8000000000000] {
+        for bits in [
+            0,
+            1 << 63,
+            1,
+            0x000fffffffffffff,
+            0x7fefffffffffffff,
+            0x7ff0000000000000,
+            0xfff0000000000000,
+            0x7ff8000000000000,
+        ] {
             assert!(inputs.iter().any(|&(x, _)| x == bits));
         }
-        for boundary in [0x0010000000000000u64, 0x23d0000000000000,
-                         0x5fe0000000000000, 0x3bf0000000000000] {
+        for boundary in [
+            0x0010000000000000u64,
+            0x23d0000000000000,
+            0x5fe0000000000000,
+            0x3bf0000000000000,
+        ] {
             for bits in [boundary - 1, boundary, boundary + 1] {
                 assert!(inputs.iter().any(|&(x, y)| x == bits || y == bits));
             }
