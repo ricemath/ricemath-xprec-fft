@@ -10,9 +10,12 @@ root = Path('target/blood')
 if root.exists():
     shutil.rmtree(root)
 root.mkdir(parents=True)
-shutil.copytree('blood', root / 'work', ignore=shutil.ignore_patterns('.blood'))
 PY
 cargo run --offline --locked --quiet --example blood_table > target/blood/table.tsv
+python3 -I - <<'PY_COPY'
+import shutil
+shutil.copytree('blood', 'target/blood/work', ignore=shutil.ignore_patterns('.blood'))
+PY_COPY
 blood_run() { (cd target/blood/work && ulimit -v 8388608 && BLOOD_TOOLCHAIN_AUTO=0 BLOOD_OFFLINE=1 nice -n 10 blood "$@"); }
 blood_run check
 blood_run test 2>&1 | tee /dev/stderr | python3 -I tools/check_blood.py --summary
