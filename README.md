@@ -68,9 +68,19 @@ See [numbers with an uncertainty](docs/guide/numbers-with-an-uncertainty.md) for
 See [the guides](docs/guide/index.md) for the common tasks, with examples in Rust and Python.
 
 - type `DoubleDouble` with `+`, `-`, `*` and `/`
-- `fft`, `rfft`, `irfft`, `fft_u`, `rfft_u`, `fft_scratch_len`, `Direction`: Fourier transforms of any length, with variances of the outputs
+- `fft`, `rfft`, `irfft`, `fft_u`, `rfft_u`, `fft_scratch_len`: Fourier transforms of any length, with variances of the outputs
+- `Direction`: the type that picks a forward or an inverse transform
+- `ComplexVariance`: the type that holds the variances of a complex output
+- `Error`: the type of each error that a function returns
 - `convolve`, `convolve_u`, `convolve_scratch_len`, `czt`, `czt_u`, `czt_scratch_len`: convolution and chirp z-transform, with variances of the outputs
 - `deconvolve`, `deconvolve_u`, `deconvolve_scratch_len`: circular deconvolution, with variances of the outputs
+- `ComplexDouble`: the type of a complex number with two `DoubleDouble` parts
+- `unit`: the function that gives the point `k / n` of a turn on the unit circle
+- `ExactNumber`: the number form of an exact input (a type)
+- `Fraction`: the number form of an exact ratio of two integers (a type)
+- `czt_f32`: the function for the chirp z-transform of `f32` inputs
+- `czt_ratio`: the function for the chirp z-transform with an exact ratio for the chirp
+- `deconvolve_f32`: the function for the circular deconvolution of `f32` inputs
 
 ## Release notes
 
@@ -80,7 +90,7 @@ The [bibliography](docs/bibliography/README.md) names the source of each functio
 
 ## Limits
 
-No arbitrary precision (mpmath serves that need) and no quad-double. No f32 form. The double-double constants of `ricemath-expmath` are not used: no library depends on another. Each library has its own private FFT: no library of this family depends on another.
+No arbitrary precision (mpmath serves that need) and no quad-double. Number forms apply to scalar parameters or results: `czt_f32` takes `f32` frequencies, `deconvolve_f32` returns an `f32` condition number, and `czt_ratio` takes integers and exact ratios. Sample buffers stay double-double; counts and double-double functions have no separate `_f32` or `_ratio` form. The double-double constants of `ricemath-expmath` are not used: no library depends on another. Each library has its own private FFT: no library of this family depends on another.
 
 ## Licence
 

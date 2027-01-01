@@ -122,7 +122,7 @@ fn base_len(n: usize) -> Option<usize> {
 /// Tells how long the `scratch` buffer must be for a transform of `n` samples. Call it before
 /// [`fft`], [`rfft`], [`irfft`], [`fft_u`] or [`rfft_u`].
 ///
-/// The crate has no `f32` form and computes in [`DoubleDouble`].
+/// No _f32 form: buffer length uses counts only.
 ///
 /// The length is the same for `fft`, `rfft`, `irfft`, `fft_u` and `rfft_u`. For `n` equal to 0 it
 /// is 0.
@@ -354,7 +354,7 @@ fn scale_all(out: &mut [ComplexDouble], n: usize) {
 /// the [spectrum](https://en.wikipedia.org/wiki/Frequency_spectrum) of a signal with about 32
 /// digits.
 ///
-/// The crate has no `f32` form and computes in [`DoubleDouble`].
+/// No _f32 form: the generator does not convert `ComplexDouble` sample buffers.
 ///
 /// The inverse has the factor `1 / n`. The error is below `2^-95` of the sum of the sizes of `x`.
 /// `out` has the length of `x`; `scratch` has at least `fft_scratch_len(x.len())` items.
@@ -446,7 +446,7 @@ fn real_spectrum(
 /// The Fourier transform of real samples. It gives the first half of the spectrum, because the
 /// second half repeats it: the outputs `0` to `n / 2` of the forward transform.
 ///
-/// The crate has no `f32` form and computes in [`DoubleDouble`].
+/// No _f32 form: the generator does not convert `DoubleDouble` sample buffers.
 ///
 /// `out` has `x.len() / 2 + 1` items; `scratch` has at least `fft_scratch_len(x.len())` items.
 ///
@@ -492,7 +492,7 @@ pub fn rfft(
 /// Goes back from the half spectrum of [`rfft`] to the real samples: `x` has `out.len() / 2 + 1`
 /// items and `out` has the number of samples.
 ///
-/// The crate has no `f32` form and computes in [`DoubleDouble`].
+/// No _f32 form: the generator does not convert complex and double-double buffers.
 ///
 /// The imaginary parts of `x[0]` and, for an even length, of the last item are ignored. The
 /// factor `1 / n` is included.
@@ -648,7 +648,7 @@ fn variances(
 /// The same as [`fft`], and it also gives the uncertainty of each output. Use it when the samples
 /// are measurements with known errors.
 ///
-/// The crate has no `f32` form and computes in [`DoubleDouble`].
+/// No _f32 form: the generator does not convert `ComplexDouble` sample buffers; uncertainties use `f64`.
 ///
 /// `std_dev` has one item `[re, im]` for each sample, or one item for all. Each value is finite
 /// and not negative. The errors of the samples are independent. `variance` has the length of `x`.
@@ -703,7 +703,7 @@ pub fn fft_u(
 
 /// The same as [`rfft`], and it also gives the uncertainty of each output.
 ///
-/// The crate has no `f32` form and computes in [`DoubleDouble`].
+/// No _f32 form: the generator does not convert `DoubleDouble` sample buffers; uncertainties use `f64`.
 ///
 /// `std_dev` has one item `[s, 0]` for each sample, or one for all; only the first number of an
 /// item counts. `variance` has `x.len() / 2 + 1` items.

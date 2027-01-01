@@ -18,7 +18,7 @@ Signatures are the short form: a function that can fail gives `Result<_, Error>`
 
 ## Limits of the scope
 
-No arbitrary precision (mpmath serves that need) and no quad-double. No f32 form. The double-double constants of `ricemath-expmath` are not used: no library depends on another. Each library has its own private FFT: no library of this family depends on another.
+No arbitrary precision (mpmath serves that need) and no quad-double. Number forms apply to scalar parameters or results: `czt_f32` takes `f32` frequencies, `deconvolve_f32` returns an `f32` condition number, and `czt_ratio` takes integers and exact ratios. Sample buffers stay double-double; counts and double-double functions have no separate `_f32` or `_ratio` form. Rule note (2026-12-31): the number forms and the shared number crate (`ricemath-core`, alias `num_core`) follow AGENTS.md. The double-double constants of `ricemath-expmath` are not used: no library depends on another. Each library has its own private FFT: no library of this family depends on another.
 
 ## Design
 

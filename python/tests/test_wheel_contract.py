@@ -68,11 +68,11 @@ class WheelContractTests(unittest.TestCase):
             legacy = Path(folder) / LIBRARY
             legacy.touch()
             with patch("ctypes.CDLL", return_value=MagicMock()) as load:
-                runpy.run_path(str(source))
+                runpy.run_path(str(source), run_name=PACKAGE + "._native")
             load.assert_called_once_with(str(staged))
             staged.unlink()
             with patch("ctypes.CDLL", return_value=MagicMock()) as load:
-                runpy.run_path(str(source))
+                runpy.run_path(str(source), run_name=PACKAGE + "._native")
             load.assert_called_once_with(str(legacy))
 
     def test_unpacked_wheel_calls_its_own_library(self) -> None:

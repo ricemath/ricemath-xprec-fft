@@ -3,6 +3,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { init, XprecFftError } from '../index.js';
+import { freshBits } from './fresh_bits.mjs';
 
 const [wasmPath, refPath, root] = process.argv.slice(2);
 assert.ok(wasmPath && refPath && root, 'usage: replay.mjs <wasm> <reference> <root>');
@@ -177,3 +178,12 @@ for (const rust of names) {
 }
 assert.ok(names.size >= 20 && compared >= 60, `too few checks: ${names.size} ${compared}`);
 process.stdout.write(`wasm replay ok: ${compared} bit comparisons, ${names.size} functions\n`);
+
+freshBits(api, root, hex);
+
+// Missing fresh points and a changed result bit must both be rejected.
+const freshLines = readFileSync(`${root}/tests/sverif/generated/binding_points.jsonl`, 'utf8').trim().split('\n');
+assert.throws(() => freshBits(api, root, hex, freshLines.slice(1)), /fresh points/);
+const changed = JSON.parse(freshLines[0]);
+changed.bits = '0000000000000000,0000000000000000';
+assert.throws(() => freshBits(api, root, hex, [JSON.stringify(changed), ...freshLines.slice(1)]), /new:/);

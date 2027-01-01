@@ -1807,3 +1807,82 @@ fn subtraction_matches_addition_of_negative_for_1000_pairs() {
         }
     }
 }
+
+/// Lengths of D2.8 (1 to 64, 97, 128, 210, 1000) and of D2.20 (7, 11, 13, 97, 1009).
+#[cfg(test)]
+fn needed_fft_lengths() -> Vec<usize> {
+    let mut v: Vec<usize> = (1..=64).collect();
+    v.extend([97, 128, 210, 1000, 1009]);
+    v
+}
+
+/// Count the `dft` points of each length in a table text; name the first length that lacks one.
+#[cfg(test)]
+fn missing_fft_length(text: &str) -> Option<usize> {
+    let mut seen = std::collections::BTreeMap::<usize, [bool; 2]>::new();
+    for line in text.lines().skip(2) {
+        let c: Vec<&str> = line.split('\t').collect();
+        if c[0] != "dft" {
+            continue;
+        }
+        let a: Vec<&str> = c[1].split(';').collect();
+        let n = common::list::<f64>(a[1]).len() / 4;
+        seen.entry(n).or_default()[usize::from(a[0] == "1")] = true;
+    }
+    needed_fft_lengths()
+        .into_iter()
+        .find(|n| seen.get(n) != Some(&[true, true]))
+}
+
+#[test]
+fn fresh_points_of_fft_lengths_of_d2_8_and_d2_20() {
+    let text = include_str!("sverif/generated/fresh_fft_lengths.tsv");
+    if let Some(n) = missing_fft_length(text) {
+        panic!("no fresh fft point of length {n}");
+    }
+    for line in text.lines().skip(2) {
+        let c: Vec<&str> = line.split('\t').collect();
+        let a: Vec<&str> = c[1].split(';').collect();
+        let dir = if a[0] == "-1" {
+            Direction::Forward
+        } else {
+            Direction::Inverse
+        };
+        let x = cx(&common::list::<f64>(a[1]));
+        let e = cx(&common::list::<f64>(c[3]));
+        let scale: f64 = c[4].parse().unwrap();
+        let n = x.len();
+        let mut out = vec![ZERO; n];
+        let mut scratch = vec![ZERO; fft_scratch_len(n).unwrap()];
+        fft(&x, dir, &mut out, &mut scratch).unwrap();
+        let f = DoubleDouble::from(as_f64(n));
+        let lim = scale * eps(100);
+        for (k, (y, w)) in out.iter().zip(&e).enumerate() {
+            let (re, im) = if dir == Direction::Inverse {
+                (y.re * f, y.im * f)
+            } else {
+                (y.re, y.im)
+            };
+            assert!(gap(re, w.re.hi(), w.re.lo()) <= lim, "fft n {n} k {k} re");
+            assert!(gap(im, w.im.hi(), w.im.lo()) <= lim, "fft n {n} k {k} im");
+        }
+    }
+}
+
+#[test]
+fn fft_length_count_check_names_a_removed_length() {
+    let text = include_str!("sverif/generated/fresh_fft_lengths.tsv");
+    let kept: Vec<&str> = text
+        .lines()
+        .enumerate()
+        .filter(|(i, line)| {
+            if *i < 2 || !line.starts_with("dft\t") {
+                return true;
+            }
+            let a: Vec<&str> = line.split('\t').nth(1).unwrap().split(';').collect();
+            common::list::<f64>(a[1]).len() / 4 != 97
+        })
+        .map(|(_, line)| line)
+        .collect();
+    assert_eq!(missing_fft_length(&kept.join("\n")), Some(97));
+}

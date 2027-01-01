@@ -832,43 +832,45 @@ static XLOPER12 *shape_deconvolveu(deconvolveu_fn fn, XLOPER12 *y, XLOPER12 *h, 
 
 /* ---- the UDFs: one signature and one body for each shape ---- */
 
-#define XLL_SIG_UNIT(fn) XLOPER12 *xll_##fn(double k, double n) // NOLINT(bugprone-macro-parentheses): a function head cannot have parentheses
+typedef XLOPER12 *udf_result;
+
+#define XLL_ARGS_UNIT (double k, double n)
 #define XLL_CALL_UNIT(fn) (shape_unit(rm_xprecfft_##fn, k, n))
-#define XLL_SIG_SIZE(fn) XLOPER12 *xll_##fn(double n) // NOLINT(bugprone-macro-parentheses): a function head cannot have parentheses
+#define XLL_ARGS_SIZE (double n)
 #define XLL_CALL_SIZE(fn) (shape_size(rm_xprecfft_##fn, n))
-#define XLL_SIG_FFT(fn) XLOPER12 *xll_##fn(XLOPER12 *x, double direction, double out, double scratch) // NOLINT(bugprone-macro-parentheses): a function head cannot have parentheses
+#define XLL_ARGS_FFT (XLOPER12 *x, double direction, double out, double scratch)
 #define XLL_CALL_FFT(fn) (shape_fft(rm_xprecfft_##fn, x, direction, out, scratch))
-#define XLL_SIG_RFFT(fn) XLOPER12 *xll_##fn(XLOPER12 *x, double out, double scratch) // NOLINT(bugprone-macro-parentheses): a function head cannot have parentheses
+#define XLL_ARGS_RFFT (XLOPER12 *x, double out, double scratch)
 #define XLL_CALL_RFFT(fn) (shape_rfft(rm_xprecfft_##fn, x, out, scratch))
-#define XLL_SIG_SIZE2(fn) XLOPER12 *xll_##fn(double n, double m) // NOLINT(bugprone-macro-parentheses): a function head cannot have parentheses
+#define XLL_ARGS_SIZE2 (double n, double m)
 #define XLL_CALL_SIZE2(fn) (shape_size2(rm_xprecfft_##fn, n, m))
-#define XLL_SIG_IRFFT(fn) XLOPER12 *xll_##fn(XLOPER12 *x, double out, double scratch) // NOLINT(bugprone-macro-parentheses): a function head cannot have parentheses
+#define XLL_ARGS_IRFFT (XLOPER12 *x, double out, double scratch)
 #define XLL_CALL_IRFFT(fn) (shape_irfft(rm_xprecfft_##fn, x, out, scratch))
-#define XLL_SIG_FFTU(fn) XLOPER12 *xll_##fn(XLOPER12 *x, double direction, XLOPER12 *std_dev, double out, double variance, double scratch) // NOLINT(bugprone-macro-parentheses): a function head cannot have parentheses
+#define XLL_ARGS_FFTU (XLOPER12 *x, double direction, XLOPER12 *std_dev, double out, double variance, double scratch)
 #define XLL_CALL_FFTU(fn) (shape_fftu(rm_xprecfft_##fn, x, direction, std_dev, out, variance, scratch))
-#define XLL_SIG_RFFTU(fn) XLOPER12 *xll_##fn(XLOPER12 *x, XLOPER12 *std_dev, double out, double variance, double scratch) // NOLINT(bugprone-macro-parentheses): a function head cannot have parentheses
+#define XLL_ARGS_RFFTU (XLOPER12 *x, XLOPER12 *std_dev, double out, double variance, double scratch)
 #define XLL_CALL_RFFTU(fn) (shape_rfftu(rm_xprecfft_##fn, x, std_dev, out, variance, scratch))
-#define XLL_SIG_CONVOLVE(fn) XLOPER12 *xll_##fn(XLOPER12 *a, XLOPER12 *b, double out, double scratch) // NOLINT(bugprone-macro-parentheses): a function head cannot have parentheses
+#define XLL_ARGS_CONVOLVE (XLOPER12 *a, XLOPER12 *b, double out, double scratch)
 #define XLL_CALL_CONVOLVE(fn) (shape_convolve(rm_xprecfft_##fn, a, b, out, scratch))
-#define XLL_SIG_CONVOLVEU(fn) XLOPER12 *xll_##fn(XLOPER12 *a, XLOPER12 *b, XLOPER12 *std_dev_a, XLOPER12 *std_dev_b, double out, double variance, double scratch) // NOLINT(bugprone-macro-parentheses): a function head cannot have parentheses
+#define XLL_ARGS_CONVOLVEU (XLOPER12 *a, XLOPER12 *b, XLOPER12 *std_dev_a, XLOPER12 *std_dev_b, double out, double variance, double scratch)
 #define XLL_CALL_CONVOLVEU(fn) (shape_convolveu(rm_xprecfft_##fn, a, b, std_dev_a, std_dev_b, out, variance, scratch))
-#define XLL_SIG_CZT(fn) XLOPER12 *xll_##fn(XLOPER12 *x, double start, double step, double out, double scratch) // NOLINT(bugprone-macro-parentheses): a function head cannot have parentheses
+#define XLL_ARGS_CZT (XLOPER12 *x, double start, double step, double out, double scratch)
 #define XLL_CALL_CZT(fn) (shape_czt(rm_xprecfft_##fn, x, start, step, out, scratch))
-#define XLL_SIG_CZTU(fn) XLOPER12 *xll_##fn(XLOPER12 *x, double start, double step, XLOPER12 *std_dev, double out, double variance, double scratch) // NOLINT(bugprone-macro-parentheses): a function head cannot have parentheses
+#define XLL_ARGS_CZTU (XLOPER12 *x, double start, double step, XLOPER12 *std_dev, double out, double variance, double scratch)
 #define XLL_CALL_CZTU(fn) (shape_cztu(rm_xprecfft_##fn, x, start, step, std_dev, out, variance, scratch))
-#define XLL_SIG_DECONVOLVE(fn) XLOPER12 *xll_##fn(XLOPER12 *y, XLOPER12 *h, double out, double scratch) // NOLINT(bugprone-macro-parentheses): a function head cannot have parentheses
+#define XLL_ARGS_DECONVOLVE (XLOPER12 *y, XLOPER12 *h, double out, double scratch)
 #define XLL_CALL_DECONVOLVE(fn) (shape_deconvolve(rm_xprecfft_##fn, y, h, out, scratch))
-#define XLL_SIG_DECONVOLVEU(fn) XLOPER12 *xll_##fn(XLOPER12 *y, XLOPER12 *h, XLOPER12 *std_dev, double out, double variance, double scratch) // NOLINT(bugprone-macro-parentheses): a function head cannot have parentheses
+#define XLL_ARGS_DECONVOLVEU (XLOPER12 *y, XLOPER12 *h, XLOPER12 *std_dev, double out, double variance, double scratch)
 #define XLL_CALL_DECONVOLVEU(fn) (shape_deconvolveu(rm_xprecfft_##fn, y, h, std_dev, out, variance, scratch))
 
-#define XLL_UDF(fn, id, shape, types, args, help) XLL_EXPORT XLL_SIG_##shape(fn);
+#define XLL_UDF(fn, id, shape, types, args, help) XLL_EXPORT udf_result xll_##fn XLL_ARGS_##shape;
 #include "udf_list.h"
 #undef XLL_UDF
 
 #define XLL_UDF(fn, id, shape, types, args, help) \
-    XLL_SIG_##shape(fn)                           \
-    {                                             \
-        return XLL_CALL_##shape(fn);              \
+    udf_result xll_##fn XLL_ARGS_##shape        \
+    {                                         \
+        return XLL_CALL_##shape(fn);           \
     }
 #include "udf_list.h"
 #undef XLL_UDF

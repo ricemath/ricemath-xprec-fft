@@ -49,10 +49,7 @@ The list is empty today.
 | wasm | div | the name is `ddDiv` |
 | wasm | neg | the name is `ddNeg` |
 | wasm | czt_i64 | `cztRatio` accepts `bigint` integer arguments. There is no separate integer function. |
-| python | czt_f32 | the forms of this language come with its own task. |
-| python | czt_ratio | the forms of this language come with its own task. |
-| python | czt_i64 | the forms of this language come with its own task. |
-| python | deconvolve_f32 | the forms of this language come with its own task. |
+| python | deconvolve_f32 | Buffer inputs do not select the scalar output type. The Python page gives this limit. |
 | go | czt_f32 | the forms of this language come with its own task. |
 | go | czt_ratio | the forms of this language come with its own task. |
 | go | czt_i64 | the forms of this language come with its own task. |
