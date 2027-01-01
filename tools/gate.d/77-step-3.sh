@@ -1,6 +1,10 @@
 # Blood uses a fresh compiler store and a freshly generated Rust table on each run.
 step "Blood: native checks, fresh tests, lint and bit replay"
-have blood || exit 1
+if ! command -v blood >/dev/null 2>&1; then
+  printf 'MISSING TOOL: blood\n' >&2
+  exit 1
+fi
+node tools/test_blood_gate.mjs
 python3 -I tools/check_blood.py --self-test
 python3 -I tools/check_blood.py
 python3 -I - <<'PY'
