@@ -25,6 +25,9 @@ const UNBOUND = [
   "ddNeg",
   "ddSqrt",
   "amplitudePhaseUncertainty",
+  "cztF32",
+  "cztRatio",
+  "deconvolveF32",
 ];
 
 /** The functions that the wrapper does not give: the list is empty and fails when it changes. */

@@ -113,3 +113,52 @@ Version 0.1.0 adds the WebAssembly package `@ricemath/xprec-fft` with a JavaScri
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-xprec-fft/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-xprec-fft/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
+
+## Number types
+
+Each function has the plain form. It takes `number` values and gives `number` values.
+Some functions have more forms. The name has an ending.
+
+- `nameF32` rounds each real argument to single precision (`Math.fround`). A finite number
+  above the range of `f32` is an error. The function then runs as the plain form.
+- `nameRatio` takes each real argument as a `bigint` or as `{ num, den }` with `bigint` parts.
+  The two kinds can be mixed. The value is rounded one time to a `number`. A part above
+  2^53 or below -2^53 is an error, because `number` cannot hold it exact. A part outside the
+  range of a 64-bit integer is an error. A denominator of 0 is an error.
+
+```js
+import { readFileSync } from 'node:fs';
+import { init } from '@ricemath/xprec-fft';
+
+const api = await init(readFileSync(new URL(import.meta.resolve('@ricemath/xprec-fft/xprec_fft.wasm'))));
+const x = [1, 0, 0, 0, 0, 0, 0, 0];
+console.log(api.czt(x, 0.125, 0.25, 2)[0]);
+console.log(api.cztF32(x, 0.1, 0.25, 2)[0]); // start becomes Math.fround(0.1)
+console.log(api.cztRatio(x, { num: 1n, den: 8n }, 1n, 2)[0]);
+console.log(api.cztRatio(x, 1n, 2n, 2)[0]);
+console.log(api.deconvolveF32([3, 0, 4, 0], [1, 0, 0, 0]).factor);
+try {
+  api.cztRatio(x, 2n ** 53n + 1n, 1n, 2);
+} catch (e) {
+  console.log(e.kind, e.argument);
+}
+```
+
+Output:
+
+```text
+1
+1
+1
+1
+1
+invalid_input start
+```
+
+`czt` has `cztF32` and `cztRatio`. `deconvolve` has `deconvolveF32`. The result of `deconvolve`
+has no real argument, so it has no ratio form.
+
+These functions have no such form, because their arguments are sample lists, counts or
+buffers that this package fills itself: `fft`, `rfft`, `irfft`, `convolve`, `unit`,
+`fftScratchLen`, `convolveScratchLen`, `cztScratchLen`, `deconvolveScratchLen`.
+`fft`, `rfft`, `convolve` and `czt` take uncertainties through `options`.

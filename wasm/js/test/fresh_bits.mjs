@@ -38,7 +38,7 @@ export function freshBits(api, root, hex, lines = readFileSync(`${root}/tests/sv
     assert.equal(hex(result), row.bits, `${name}: ${signature}`);
   }
   const covered = new Set([...seen.keys()].map((n) => special[n] ?? camel(n.replace(/_u$/, ''))));
-  assert.deepEqual([...covered].sort(), Object.keys(api).filter((n) => typeof api[n] === 'function').sort());
+  assert.deepEqual([...covered].sort(), Object.keys(api).filter((n) => typeof api[n] === 'function' && !/(F32|Ratio)$/.test(n)).sort());
   for (const [name, points] of seen) assert.ok(points.size >= 50, `${name}: ${points.size} fresh points`);
   for (const name of ['fft', 'rfft', 'czt', 'convolve', 'deconvolve']) assert.ok(seen.has(`${name}_u`));
   process.stdout.write(`fresh binding bits ok: ${seen.size} functions/forms, 50 points each\n`);

@@ -11,7 +11,7 @@
     ".": { "types": "./index.d.ts", "default": "./index.js" },
     "./xprec_fft.wasm": "./xprec_fft.wasm"
   },
-  "files": ["index.js", "index.d.ts", "xprec_fft.wasm", "README.md", "LICENSE-MIT", "LICENSE-APACHE", "NOTICE"],
+  "files": ["index.js", "index.d.ts", "number_forms.js", "number_forms.d.ts", "xprec_fft.wasm", "README.md", "LICENSE-MIT", "LICENSE-APACHE", "NOTICE"],
   "sideEffects": false,
   "repository": { "type": "git", "url": "https://github.com/ricemath/ricemath-xprec-fft" },
   "keywords": ["fft", "double-double", "high-precision", "deconvolution", "wasm"],

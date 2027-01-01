@@ -150,6 +150,7 @@ if have node && have tsc; then
   cargo run --offline --locked $J -q -p ricemath-xprec-fft-wasm --example reference > target/wasm-reference.txt
   node wasm/js/test/replay.mjs "$WASM" target/wasm-reference.txt .
   node wasm/js/test/npm_page.mjs .
+  node wasm/js/test/number_forms.mjs "$WASM" .
 fi
 step "third-party notices: NOTICE holds the licence texts of the compiled crates"
 python3 -I tools/third_party_notices.py --check
