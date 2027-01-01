@@ -6,3 +6,4 @@ The whole gate is reserved for external acceptance.
 Progress: policy self-test first rejected missing linkage enforcement; added source, manifest and gate checks plus a missing-tool regression.
 Progress: policy and missing-tool regressions pass; workspace and Blood step are running. mw-test is incompatible with Rust collection (--collect-only); direct Cargo tests provide verification.
 Progress: Blood step passed 26 native tests, zero lint findings and 34,061 exact replay lines (33,384 hypot); corruption checks rejected all three malformed tables. Added wrapper enforcement.
+Progress: workspace rerun follows its C shared-library prerequisite. Source notice, libm MIT licence, thresholds and operation order verified against the locked dependency.
