@@ -1,0 +1,333 @@
+namespace ricemath_xprec_fft
+
+// Ported from src/fourier.rs: Direction, ComplexVariance, fft_scratch_len, fft, rfft, irfft,
+// fft_u and rfft_u. None has an _f32 form: the Rust functions are not generic over f32.
+// The working buffers are allocated inside the functions; a `scratch` argument gives the length
+// check of the Rust code (same error text, same order) and no other use.
+// Bluestein's k * k uses wide_mul64 and wide_rem in place of u128.
+
+/// The sign of the exponent of a transform. Forward has sign -; Inverse has sign + and the factor 1 / n.
+@derive(Copy, Eq)
+pub enum Direction { Forward, Inverse }
+
+/// The scatter of one complex output: variances of the real and imaginary parts and their covariance.
+@derive(Copy, Eq)
+pub struct ComplexVariance { re: f64 = 0.0, im: f64 = 0.0, cov: f64 = 0.0 }
+
+priv fn rd(s: Vec<ComplexDouble>, i: u64) -> ComplexDouble {
+    if i < s.len() { s[i] } else { ComplexDouble { } }
+}
+
+priv fn wr(mut s: Vec<ComplexDouble>, i: u64, v: ComplexDouble) {
+    if i < s.len() { s[i] = v }
+}
+
+priv fn cadd(a: ComplexDouble, b: ComplexDouble) -> ComplexDouble {
+    ComplexDouble { re: a.re.add(b.re), im: a.im.add(b.im) }
+}
+
+priv fn cmul(a: ComplexDouble, b: ComplexDouble) -> ComplexDouble {
+    ComplexDouble { re: a.re.mul(b.re).sub(a.im.mul(b.im)), im: a.re.mul(b.im).add(a.im.mul(b.re)) }
+}
+
+priv fn conj(a: ComplexDouble) -> ComplexDouble { ComplexDouble { re: a.re, im: a.im.neg() } }
+
+priv fn real(v: DoubleDouble) -> ComplexDouble { ComplexDouble { re: v, im: DoubleDouble.ZERO } }
+
+priv fn is_smooth(n: u64) -> bool {
+    let m = n
+    for r in [2u64, 3u64, 5u64] {
+        while m % r == 0 { m = m / r }
+    }
+    m == 1
+}
+
+// The power of 2 for Bluestein's method of length n.
+priv fn bluestein_size(n: u64) -> Option<u64> {
+    if n == 0 || n > std.u64.MAX / 2 { return .None }
+    let v = n * 2 - 1
+    if v > 9223372036854775808 { return .None }
+    let p: u64 = 1
+    while p < v { p = p * 2 }
+    .Some(p)
+}
+
+// The length of the transform part of the scratch.
+priv fn base_len(n: u64) -> Option<u64> {
+    if is_smooth(n) {
+        if n > std.u64.MAX / 2 { return .None }
+        return .Some(n * 2)
+    }
+    let .Some(m) = bluestein_size(n) else { return .None }
+    if m > std.u64.MAX / 4 { return .None }
+    .Some(m * 4)
+}
+
+/// Tells how long the scratch buffer must be for a transform of n samples. No _f32 form.
+/// Errors: Overflow fft_scratch_len when the length does not fit in u64. Example: n 0 gives 0.
+pub fn fft_scratch_len(n: u64) -> u64 fails { Error } {
+    if n == 0 { return 0 }
+    let .Some(base) = base_len(n) else { fail .Overflow { function: "fft_scratch_len" } }
+    if n > std.u64.MAX / 2 { fail .Overflow { function: "fft_scratch_len" } }
+    if base > std.u64.MAX - n * 2 { fail .Overflow { function: "fft_scratch_len" } }
+    base + n * 2
+}
+
+priv fn tw_at(tw: Vec<ComplexDouble>, big: u64, k: u64, inverse: bool) -> ComplexDouble {
+    let kk = k % big
+    if inverse { rd(tw, kk) } else { rd(tw, (big - kk) % big) }
+}
+
+// One pass of the Stockham transform from src into dst.
+priv fn stock_pass(src: Vec<ComplexDouble>, mut dst: Vec<ComplexDouble>, tw: Vec<ComplexDouble>,
+                   inverse: bool, big: u64, n: u64, s: u64, r: u64) {
+    let m = n / r
+    let v = Vec.filled<ComplexDouble>(5, ComplexDouble { })
+    for p in 0u64..m {
+        for q in 0u64..s {
+            for i in 0u64..r { v[i] = rd(src, q + s * (p + m * i)) }
+            for j in 0u64..r {
+                let acc = ComplexDouble { }
+                for i in 0u64..r {
+                    acc = cadd(acc, cmul(v[i], tw_at(tw, big, big / r * (i * j % r), inverse)))
+                }
+                let t = cmul(acc, tw_at(tw, big, big / n * p * j, inverse))
+                wr(mut dst, q + s * (r * p + j), t)
+            }
+        }
+    }
+}
+
+// The in-place Stockham transform of data, with the table tw of the same length.
+priv fn stockham(mut data: Vec<ComplexDouble>, mut work: Vec<ComplexDouble>, tw: Vec<ComplexDouble>, inverse: bool) {
+    let big = data.len()
+    let n = big
+    let s: u64 = 1
+    let in_data = true
+    while n > 1 {
+        let r: u64 = if n % 5 == 0 { 5 } else if n % 3 == 0 { 3 } else if n % 2 == 0 { 2 } else if n < 5 { n } else { 5 }
+        if in_data { stock_pass(data, mut work, tw, inverse, big, n, s, r) }
+        else { stock_pass(work, mut data, tw, inverse, big, n, s, r) }
+        n = n / r
+        s = s * r
+        in_data = !in_data
+    }
+    if !in_data {
+        for i in 0u64..data.len() { data[i] = work[i] }
+    }
+}
+
+// The unscaled transform of x into out (same length).
+priv fn transform(x: Vec<ComplexDouble>, inverse: bool, mut out: Vec<ComplexDouble>) {
+    let n = x.len()
+    if is_smooth(n) {
+        for i in 0u64..n { out[i] = x[i] }
+        let work = Vec.filled<ComplexDouble>(n, ComplexDouble { })
+        let tw = Vec.filled<ComplexDouble>(n, ComplexDouble { })
+        fill_roots(mut tw)
+        stockham(mut out, mut work, tw, inverse)
+        return
+    }
+    let m = bluestein_size(n) ?? 0
+    let a = Vec.filled<ComplexDouble>(m, ComplexDouble { })
+    let b = Vec.filled<ComplexDouble>(m, ComplexDouble { })
+    let work = Vec.filled<ComplexDouble>(m, ComplexDouble { })
+    let tw = Vec.filled<ComplexDouble>(m, ComplexDouble { })
+    fill_roots(mut tw)
+    // The chirp c_k = e^(sign pi i k^2 / n) goes in out.
+    let n2 = 2 * n
+    for k in 0u64..n {
+        let k2 = wide_rem(wide_mul64(k, k), n2) ?? 0
+        let c = unit(k2, n2) ?? ComplexDouble { }
+        out[k] = if inverse { c } else { conj(c) }
+    }
+    for j in 0u64..n {
+        let cj = out[j]
+        a[j] = cmul(x[j], cj)
+        b[j] = conj(cj)
+        if j > 0 { b[m - j] = conj(cj) }
+    }
+    stockham(mut a, mut work, tw, false)
+    stockham(mut b, mut work, tw, false)
+    for i in 0u64..m { a[i] = cmul(a[i], b[i]) }
+    stockham(mut a, mut work, tw, true)
+    let scale = DoubleDouble.ONE.div(from_u64(m))
+    for k in 0u64..n {
+        let v = cmul(rd(a, k), out[k])
+        out[k] = ComplexDouble { re: v.re.mul(scale), im: v.im.mul(scale) }
+    }
+}
+
+priv fn check_len(name: str, found: u64, expected: u64) fails { Error } {
+    if found != expected { fail .Length { name: name.clone(), expected: expected, found: found } }
+}
+
+priv fn check_scratch(n: u64, scratch: Vec<ComplexDouble>) fails { Error } {
+    let need = fft_scratch_len(n)?
+    if scratch.len() < need { fail .Length { name: "scratch", expected: need, found: scratch.len() } }
+}
+
+priv fn check_finite(name: str, x: Vec<ComplexDouble>) fails { Error } {
+    if x.len() == 0 { fail .InvalidInput { name: name.clone(), reason: "must not be empty" } }
+    for v in x {
+        if !(v.re.is_finite() && v.im.is_finite()) {
+            fail .InvalidInput { name: name.clone(), reason: "must be finite" }
+        }
+    }
+}
+
+priv fn check_real(name: str, x: Vec<DoubleDouble>) fails { Error } {
+    if x.len() == 0 { fail .InvalidInput { name: name.clone(), reason: "must not be empty" } }
+    for v in x {
+        if !v.is_finite() { fail .InvalidInput { name: name.clone(), reason: "must be finite" } }
+    }
+}
+
+priv fn scale_all(mut out: Vec<ComplexDouble>, n: u64) {
+    let f = DoubleDouble.ONE.div(from_u64(n))
+    for i in 0u64..out.len() {
+        out[i] = ComplexDouble { re: out[i].re.mul(f), im: out[i].im.mul(f) }
+    }
+}
+
+priv fn any_nonfinite(v: Vec<ComplexDouble>) -> bool {
+    for w in v {
+        if !w.re.is_finite() || !w.im.is_finite() { return true }
+    }
+    false
+}
+
+/// Turns a list of complex samples into the list of its frequencies, or back. The inverse has the
+/// factor 1 / n. Errors: InvalidInput x (empty, not finite); Length out or scratch; Overflow.
+/// On an error out is unchanged. No _f32 form.
+pub fn fft(x: Vec<ComplexDouble>, direction: Direction, mut out: Vec<ComplexDouble>,
+           scratch: Vec<ComplexDouble>) -> () fails { Error } {
+    check_finite("x", x)?
+    check_len("out", out.len(), x.len())?
+    check_scratch(x.len(), scratch)?
+    let inverse = direction == Direction.Inverse
+    let result = Vec.filled<ComplexDouble>(x.len(), ComplexDouble { })
+    transform(x, inverse, mut result)
+    if inverse { scale_all(mut result, x.len()) }
+    if any_nonfinite(result) { fail .Overflow { function: "fft" } }
+    for i in 0u64..x.len() { out[i] = result[i] }
+}
+
+priv fn real_spectrum(x: Vec<DoubleDouble>, mut out: Vec<ComplexDouble>) fails { Error } {
+    let n = x.len()
+    let input = Vec.filled<ComplexDouble>(n, ComplexDouble { })
+    let full = Vec.filled<ComplexDouble>(n, ComplexDouble { })
+    for i in 0u64..n { input[i] = real(x[i]) }
+    transform(input, false, mut full)
+    if any_nonfinite(full) { fail .Overflow { function: "rfft" } }
+    for i in 0u64..out.len() { out[i] = full[i] }
+}
+
+/// The spectrum of real samples: n / 2 + 1 outputs. Errors: InvalidInput x; Length out, scratch;
+/// Overflow rfft. No _f32 form.
+pub fn rfft(x: Vec<DoubleDouble>, mut out: Vec<ComplexDouble>, scratch: Vec<ComplexDouble>) -> () fails { Error } {
+    check_real("x", x)?
+    let n = x.len()
+    check_len("out", out.len(), n / 2 + 1)?
+    check_scratch(n, scratch)?
+    real_spectrum(x, mut out)?
+}
+
+/// The real samples of a half spectrum. n is the length of out. Errors: InvalidInput out (empty),
+/// x; Length x, scratch; Overflow irfft. No _f32 form.
+pub fn irfft(x: Vec<ComplexDouble>, mut out: Vec<DoubleDouble>, scratch: Vec<ComplexDouble>) -> () fails { Error } {
+    let n = out.len()
+    if n == 0 { fail .InvalidInput { name: "out", reason: "must not be empty" } }
+    check_len("x", x.len(), n / 2 + 1)?
+    check_finite("x", x)?
+    check_scratch(n, scratch)?
+    let input = Vec.filled<ComplexDouble>(n, ComplexDouble { })
+    let full = Vec.filled<ComplexDouble>(n, ComplexDouble { })
+    for k in 0u64..n {
+        let v = if k <= n / 2 { rd(x, k) } else { conj(rd(x, n - k)) }
+        let v2 = if k == 0 || 2 * k == n { real(v.re) } else { v }
+        input[k] = v2
+    }
+    transform(input, true, mut full)
+    let f = DoubleDouble.ONE.div(from_u64(n))
+    for v in full {
+        if !v.re.mul(f).is_finite() { fail .Overflow { function: "irfft" } }
+    }
+    for i in 0u64..n { out[i] = full[i].re.mul(f) }
+}
+
+priv fn check_std(std_dev: Vec<[f64; 2]>, n: u64) fails { Error } {
+    if std_dev.len() != 1 && std_dev.len() != n {
+        fail .Length { name: "std_dev", expected: n, found: std_dev.len() }
+    }
+    for s in std_dev {
+        for i in 0u64..2 {
+            if !(std.f64.is_finite(s[i]) && s[i] >= 0.0) {
+                fail .InvalidInput { name: "std_dev", reason: "must be finite and not negative" }
+            }
+        }
+    }
+}
+
+priv fn std_at(std_dev: Vec<[f64; 2]>, j: u64) -> [f64; 2] {
+    if j < std_dev.len() { return std_dev[j] }
+    if std_dev.len() > 0 { return std_dev[0] }
+    [0.0, 0.0]
+}
+
+priv fn max0(x: f64) -> f64 { if x > 0.0 { x } else { 0.0 } }
+
+priv fn variances(std_dev: Vec<[f64; 2]>, n: u64, real_only: bool, inverse: bool,
+                  mut out: Vec<ComplexVariance>) fails { Error } {
+    let diff = Vec.filled<ComplexDouble>(n, ComplexDouble { })
+    let spec = Vec.filled<ComplexDouble>(n, ComplexDouble { })
+    let sum = DoubleDouble.ZERO
+    for j in 0u64..n {
+        let sd = std_at(std_dev, j)
+        let p = DoubleDouble.from(sd[0]).mul(DoubleDouble.from(sd[0]))
+        let q = if real_only { DoubleDouble.ZERO } else { DoubleDouble.from(sd[1]).mul(DoubleDouble.from(sd[1])) }
+        sum = sum.add(p).add(q)
+        diff[j] = real(p.sub(q))
+    }
+    transform(diff, inverse, mut spec)
+    let half = DoubleDouble.from(0.5)
+    let norm = if inverse { DoubleDouble.ONE.div(from_u64(n).mul(from_u64(n))) } else { DoubleDouble.ONE }
+    for k in 0u64..out.len() {
+        let pk = rd(spec, 2 * k % n)
+        let re = max0(sum.add(pk.re).mul(half).mul(norm).hi())
+        let im = max0(sum.sub(pk.re).mul(half).mul(norm).hi())
+        let cov = pk.im.mul(half).mul(norm).hi()
+        out[k] = ComplexVariance { re: re, im: im, cov: cov }
+        if !(std.f64.is_finite(re) && std.f64.is_finite(im) && std.f64.is_finite(cov)) {
+            fail .Overflow { function: "variances" }
+        }
+    }
+}
+
+/// Like fft, and it also gives the variances. std_dev has 1 or n pairs. Errors: as fft, plus
+/// Length variance, Length std_dev, InvalidInput std_dev. No _f32 form.
+pub fn fft_u(x: Vec<ComplexDouble>, direction: Direction, std_dev: Vec<[f64; 2]>,
+             mut out: Vec<ComplexDouble>, mut variance: Vec<ComplexVariance>,
+             scratch: Vec<ComplexDouble>) -> () fails { Error } {
+    check_finite("x", x)?
+    check_len("out", out.len(), x.len())?
+    check_len("variance", variance.len(), x.len())?
+    check_std(std_dev, x.len())?
+    check_scratch(x.len(), scratch)?
+    fft(x, direction, mut out, scratch)?
+    let inverse = direction == Direction.Inverse
+    variances(std_dev, x.len(), false, inverse, mut variance)?
+}
+
+/// Like rfft, and it also gives the variances. Errors: as rfft, plus variance and std_dev. No _f32 form.
+pub fn rfft_u(x: Vec<DoubleDouble>, std_dev: Vec<[f64; 2]>, mut out: Vec<ComplexDouble>,
+              mut variance: Vec<ComplexVariance>, scratch: Vec<ComplexDouble>) -> () fails { Error } {
+    check_real("x", x)?
+    let n = x.len()
+    check_len("out", out.len(), n / 2 + 1)?
+    check_len("variance", variance.len(), n / 2 + 1)?
+    check_std(std_dev, n)?
+    check_scratch(n, scratch)?
+    real_spectrum(x, mut out)?
+    variances(std_dev, n, true, false, mut variance)?
+}
