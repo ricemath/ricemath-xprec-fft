@@ -12,6 +12,12 @@ from fractions import Fraction
 from typing import TypeAlias
 
 from . import _native as _n
+from . import _number_dispatch as _numbers
+from ._errors import XprecFftError as XprecFftError
+from ._errors import XprecFftOverflowError as XprecFftOverflowError
+from ._number_forms import phase_arguments as _phase_arguments
+
+Phase: TypeAlias = _numbers.Phase
 
 Real: TypeAlias = int | float | Fraction | Sequence[float]
 Complex: TypeAlias = complex | Real
@@ -21,21 +27,6 @@ Values: TypeAlias = list[list[float]]
 Transform: TypeAlias = Values | tuple[Values, Values]
 RealTransform: TypeAlias = Values | tuple[Values, list[float]]
 Deconvolved: TypeAlias = tuple[Values, float] | tuple[Values, float, list[float]]
-
-
-class XprecFftError(ValueError):
-    """A C or Python input error with kind, name and reason."""
-
-    def __init__(self, kind: str, name: str, reason: str) -> None:
-        """Store the C error fields and a readable message."""
-        self.kind = kind
-        self.name = name
-        self.reason = reason
-        super().__init__(f"{kind}: {name}: {reason}")
-
-
-class XprecFftOverflowError(XprecFftError, OverflowError):
-    """An integer or length that does not fit the C interface."""
 
 
 def _call(name: str, *args: object) -> None:
@@ -193,19 +184,22 @@ def irfft(x: Sequence[Complex], n: int) -> Values:
 
 def czt(
     x: Sequence[Complex],
-    start: float,
-    step: float,
+    start: Phase,
+    step: Phase,
     count: int,
     std_dev: ComplexStandard | None = None,
 ) -> Transform:
     """Transform x at start+k*step turns per sample for count bins.
 
     Outputs have sample units. Independent errors give exact variances.
+    Integers and Fraction select the ratio form; floats keep their bits.
+    Two loaded numpy.float32 scalars select f32. Bool is refused.
     Invalid x, start, step, count or std_dev raises XprecFftError.
     >>> czt([1+0j], 0.0, 0.25, 1)
     [[1.0, 0.0, 0.0, 0.0]]
     """
-    return _transform("czt", x, (count, _length("czt", len(x), count)), [start, step], std_dev)
+    ending, phases = _phase_arguments(start, step, measured=std_dev is not None)
+    return _transform("czt" + ending, x, (count, _length("czt", len(x), count)), phases, std_dev)
 
 
 def convolve(
