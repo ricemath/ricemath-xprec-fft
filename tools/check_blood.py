@@ -217,13 +217,17 @@ def self_test() -> None:
                 path.write_text(valid[name])
             else:
                 path.unlink()
+        artifact = root / "check/libnative.a"
+        artifact.write_bytes(b"")
+        assert any(str(artifact) in error for error in faults(root, "0.1.0"))
+        artifact.unlink()
         good = "picked=2 executed=2 passed=2 failed=0 skipped=0 refused=0"
         assert summary(good, 2)
         assert not summary(good, 0)
         assert not summary(good + "\n" + good, 2)
         for field in ("picked", "executed", "passed", "failed", "skipped", "refused"):
             assert not summary(re.sub(field + r"=\d+", field + "=1", good), 2)
-    gate = 'cargo run --offline --locked --quiet --example blood_table > target/blood/table.tsv'
+    gate = "cargo run --offline --locked --quiet --example blood_table > target/blood/table.tsv"
     assert not gate_faults(gate)
     for command in (
         "cargo build --offline -p ricemath-xprec-fft-capi",
