@@ -8,3 +8,4 @@ Progress: policy and missing-tool regressions pass; workspace and Blood step are
 Progress: Blood step passed 26 native tests, zero lint findings and 34,061 exact replay lines (33,384 hypot); corruption checks rejected all three malformed tables. Added wrapper enforcement.
 Progress: workspace rerun follows its C shared-library prerequisite. Source notice, libm MIT licence, thresholds and operation order verified against the locked dependency.
 Progress: final Blood rerun passed all checks after wrapper enforcement; new regressions are timed below one minute. Individual name, page, generation, bibliography, exact-number and lint-standard checks passed.
+Progress: workspace tests now pass in full. General language lint found only a read-only Go cache; rerunning Go lint with a writable cache environment. Whole gate, coverage instrumentation and platform/package replay steps remain for external acceptance.
