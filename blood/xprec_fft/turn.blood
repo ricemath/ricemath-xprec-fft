@@ -1,0 +1,80 @@
+namespace ricemath_xprec_fft
+
+// Ported from src/turn.rs: sqrt and unit. fill_roots is a private helper that no
+// ported function needs, so it is not ported. Neither function has an _f32 form.
+
+priv const PI_4_HI: f64 = 0.7853981633974483
+priv const PI_4_LO: f64 = 3.061616997868383e-17
+priv const TERMS: u32 = 16
+
+/// A complex number with double-double parts. Example: re and im fields.
+@derive(Copy, Eq)
+pub struct ComplexDouble { re: DoubleDouble = DoubleDouble { }, im: DoubleDouble = DoubleDouble { } }
+
+priv fn from_u64(v: u64) -> DoubleDouble {
+    let high = DoubleDouble.from((v >> 32).to_f64()).mul(DoubleDouble.from(4294967296.0))
+    high.add(DoubleDouble.from((v & 4294967295).to_f64()))
+}
+
+priv fn taylor(x: DoubleDouble) -> (DoubleDouble, DoubleDouble) {
+    let x2 = x.mul(x)
+    let cos = DoubleDouble.ONE
+    let sin = x
+    let cos_term = DoubleDouble.ONE
+    let sin_term = x
+    let i = 1.0
+    for _ in 0u32..TERMS {
+        cos_term = cos_term.mul(x2).neg().div(DoubleDouble.from((2.0 * i - 1.0) * (2.0 * i)))
+        sin_term = sin_term.mul(x2).neg().div(DoubleDouble.from((2.0 * i) * (2.0 * i + 1.0)))
+        cos = cos.add(cos_term)
+        sin = sin.add(sin_term)
+        i = i + 1.0
+    }
+    (cos, sin)
+}
+
+/// Square root of a number that is not negative. Errors: InvalidInput self, Overflow sqrt.
+/// Example: from(4.0).sqrt() gives hi 2.0. No _f32 form: it computes in DoubleDouble.
+pub fn DoubleDouble.sqrt(a: DoubleDouble) -> DoubleDouble fails { Error } {
+    if !a.is_finite() {
+        fail .InvalidInput { name: "self", reason: "must be finite" }
+    }
+    if a.hi() < 0.0 {
+        fail .InvalidInput { name: "self", reason: "must not be negative" }
+    }
+    if a.hi() == 0.0 { return DoubleDouble.ZERO }
+    let y = DoubleDouble.from(std.f64.sqrt(a.hi()))
+    let y = y.add(a.sub(y.mul(y)).div(y.add(y)))
+    let y = y.add(a.sub(y.mul(y)).div(y.add(y)))
+    if y.is_finite() { return y }
+    fail .Overflow { function: "sqrt" }
+}
+
+/// Cosine and sine of 2 pi k / n as a ComplexDouble. Errors: InvalidInput n when n is 0.
+/// Example: unit(1, 4) has re 0.0 and im 1.0. No _f32 form: k and n are exact counts.
+pub fn unit(k: u64, n: u64) -> ComplexDouble fails { Error } {
+    if n == 0 {
+        fail .InvalidInput { name: "n", reason: "must not be 0" }
+    }
+    let t = wide_mul8(wide_from(k % n)) ?? Wide { hi: 0, lo: 0 }
+    let qr = wide_divrem(t, n) ?? (wide_from(0), 0)
+    let octant = qr.0.lo
+    let r = qr.1
+    let negative = false
+    if octant % 2 == 1 {
+        octant = octant + 1
+        r = n - r
+        negative = true
+    }
+    let pi_4 = DoubleDouble.new(PI_4_HI, PI_4_LO)
+    let x = from_u64(r).div(from_u64(n)).mul(pi_4)
+    let cs = taylor(x)
+    let c = cs.0
+    let s = if negative { cs.1.neg() } else { cs.1 }
+    match (octant / 2) % 4 {
+        0 => ComplexDouble { re: c, im: s },
+        1 => ComplexDouble { re: s.neg(), im: c },
+        2 => ComplexDouble { re: c.neg(), im: s.neg() },
+        _ => ComplexDouble { re: s, im: c.neg() }
+    }
+}
