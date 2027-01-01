@@ -1,7 +1,7 @@
 # Open verification follow-ups
 
-Independent recheck: 2026-12-31.
-Base: 65547e178c6b96a7a67f9f971823db1bac03dbe6.
+Independent recheck: 2027-01-01.
+Base: 70e4a22a32c05a965bf58b9202ab8ae6b36fba05.
 Grade: B. F2 retains only the four limits below. F13 and F18 are closed.
 No implementation repair row remains open from this recheck.
 

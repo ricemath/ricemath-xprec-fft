@@ -78,9 +78,9 @@ See [the guides](docs/guide/index.md) for the common tasks, with examples in Rus
 - `unit`: the function that gives the point `k / n` of a turn on the unit circle
 - `ExactNumber`: the number form of an exact input (a type)
 - `Fraction`: the number form of an exact ratio of two integers (a type)
-- `czt_f32`: the chirp z-transform with `f32` frequencies; sample buffers stay double-double
+- `czt_f32`: the function for the chirp z-transform of `f32` inputs
 - `czt_ratio`: the function for the chirp z-transform with an exact ratio for the chirp
-- `deconvolve_f32`: circular deconvolution with an `f32` condition number; sample buffers stay double-double
+- `deconvolve_f32`: the function for the circular deconvolution of `f32` inputs
 
 ## Release notes
 
