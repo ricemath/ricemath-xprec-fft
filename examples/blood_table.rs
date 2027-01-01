@@ -372,7 +372,15 @@ mod hypot_tests {
     fn deterministic_hypot_inputs_cover_range_and_boundaries() {
         let inputs = super::hypot_inputs();
         assert_eq!(inputs, super::hypot_inputs());
-        assert!(inputs.len() >= 2000);
+        assert_eq!(inputs.len(), 33_384);
+        let mut exponents = [false; 2047];
+        for &(x, _) in &inputs {
+            let exponent = ((x & 0x7fff_ffff_ffff_ffff) >> 52) as usize;
+            if let Some(present) = exponents.get_mut(exponent) {
+                *present = true;
+            }
+        }
+        assert!(exponents.into_iter().all(|present| present));
         for bits in [
             0,
             1 << 63,

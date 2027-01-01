@@ -9,3 +9,6 @@ The Blood step passed: 25 native tests, zero lint findings, and 34,061 exact rep
 Added full native replay tests, including a hypot line with one expected bit changed. Clippy required separators in Rust bit literals; fixed them without changing any values.
 Two generated table files compare equal with cmp. The native one-bit test now corrupts a hypot result in the complete external table and requires exactly one replay problem. Importer/name tests are selected through mw-test.
 The full replay tests needed an explicit Option for Blood calls with two failure types; corrected the test syntax. Clippy now passes. mw-test incorrectly selected Python collection options on its first call; retrying with --full.
+The revised Blood step passes all 26 native tests, native lint and all 34,061 replay lines. Full-table hypot bit corruption is rejected with exactly one problem. Strengthened the Rust test to require the exact case count and every finite exponent.
+The workspace run passed the Rust and importer tests except capi/tests/soname.rs: the development shared library was not built. Building the existing C package, then rerunning that test; no source change is needed.
+All 26 Blood tests and the exact replay are green. Rust example tests run in 0.01 seconds. Focused mw-test --full passes all five selected name, page and gate-scope tests in 10 seconds.
