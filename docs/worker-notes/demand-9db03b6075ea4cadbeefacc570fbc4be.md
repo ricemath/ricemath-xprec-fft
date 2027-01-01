@@ -6,3 +6,4 @@ Read the locked hypot source and existing notices. The table and replay lack hyp
 The new Rust coverage test failed before implementation, then passed with 33,384 hypot cases. Added a check-only source link so the replay can compile the private port without exporting library math.
 Blood refuses source symlinks by design. Replaced the link with an exact source copy and a Rust equality test. Running the declared Blood step and individual policy, lint, page and function-list checks.
 The Blood step passed: 25 native tests, zero lint findings, and 34,061 exact replay lines including every hypot case. No port correction or omitted function was needed. Two generated tables are identical; broader offline checks are running.
+Added full native replay tests, including a hypot line with one expected bit changed. Clippy required separators in Rust bit literals; fixed them without changing any values.
