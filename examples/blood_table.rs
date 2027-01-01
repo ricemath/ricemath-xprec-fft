@@ -6,7 +6,10 @@
 //! The inputs are in this source (the fixture rows come in at compile time). The results are
 //! computed when the example runs; no result is stored.
 
-use ricemath_xprec_fft::{DoubleDouble, Error, unit};
+use ricemath_xprec_fft::{
+    ComplexDouble, ComplexVariance, Direction, DoubleDouble, Error, fft, fft_scratch_len, fft_u,
+    irfft, rfft, rfft_u, unit,
+};
 use std::io::Write;
 
 /// The fixture rows that hold inputs for the ported functions.
@@ -95,6 +98,7 @@ fn main() {
     error_cases(&mut o);
     fixture_cases(&mut o);
     hypot_cases(&mut o);
+    fourier_cases(&mut o);
 }
 
 /// Unit line of the roots of unity.
@@ -362,6 +366,337 @@ fn hypot_cases(o: &mut Out) {
             &f(libm::hypot(a, b)),
         );
     }
+}
+
+/// A list of complex samples as `re.hi,re.lo,im.hi,im.lo` words, joined by `,`.
+fn clist(v: &[ComplexDouble]) -> String {
+    let w: Vec<String> = v
+        .iter()
+        .map(|c| format!("{},{}", d(c.re), d(c.im)))
+        .collect();
+    w.join(",")
+}
+
+/// A list of double-doubles as `hi,lo` words, joined by `,`.
+fn dlist(v: &[DoubleDouble]) -> String {
+    let w: Vec<String> = v.iter().map(|x| d(*x)).collect();
+    w.join(",")
+}
+
+/// A list of deviation pairs as float words, joined by `,`.
+fn slist(v: &[[f64; 2]]) -> String {
+    let w: Vec<String> = v
+        .iter()
+        .map(|p| format!("{},{}", f(p[0]), f(p[1])))
+        .collect();
+    w.join(",")
+}
+
+/// A list of variances as float words, joined by `,`.
+fn vlist(v: &[ComplexVariance]) -> String {
+    let w: Vec<String> = v
+        .iter()
+        .map(|c| format!("{},{},{}", f(c.re), f(c.im), f(c.cov)))
+        .collect();
+    w.join(",")
+}
+
+fn dir_name(x: Direction) -> &'static str {
+    match x {
+        Direction::Forward => "Forward",
+        Direction::Inverse => "Inverse",
+    }
+}
+
+/// An exact small count as `f64`.
+fn fl(i: usize) -> f64 {
+    f64::from(u32::try_from(i).unwrap_or(0))
+}
+
+/// Deterministic complex samples from integer arithmetic.
+fn samples(n: usize) -> Vec<ComplexDouble> {
+    (0..n)
+        .map(|i| {
+            let a = fl((i * 7 + 3) % 11) - 4.5;
+            let b = fl((i * 5 + 1) % 9) * 0.37 - 1.0;
+            ComplexDouble {
+                re: DoubleDouble::new(a, 1e-18 * (fl(i) + 1.0)),
+                im: DoubleDouble::new(b, -1e-19 * (fl(i) + 2.0)),
+            }
+        })
+        .collect()
+}
+
+/// Deterministic real samples.
+fn reals(n: usize) -> Vec<DoubleDouble> {
+    (0..n)
+        .map(|i| DoubleDouble::new(fl((i * 3 + 2) % 7) * 0.41 - 1.2, 1e-17 * (fl(i) + 1.0)))
+        .collect()
+}
+
+fn zeros(n: usize) -> Vec<ComplexDouble> {
+    vec![
+        ComplexDouble {
+            re: DoubleDouble::ZERO,
+            im: DoubleDouble::ZERO
+        };
+        n
+    ]
+}
+
+/// One `fft` line: the inputs are `x;direction;out length;scratch length`.
+fn fft_line(o: &mut Out, x: &[ComplexDouble], dir: Direction, out_len: usize, sc_len: usize) {
+    let mut out = zeros(out_len);
+    let mut sc = zeros(sc_len);
+    let r = match fft(x, dir, &mut out, &mut sc) {
+        Ok(()) => clist(&out),
+        Err(e) => err(e),
+    };
+    let inp = format!("{};{};{out_len};{sc_len}", clist(x), dir_name(dir));
+    o.line("fft", &inp, &r);
+}
+
+fn rfft_line(o: &mut Out, x: &[DoubleDouble], out_len: usize, sc_len: usize) {
+    let mut out = zeros(out_len);
+    let mut sc = zeros(sc_len);
+    let r = match rfft(x, &mut out, &mut sc) {
+        Ok(()) => clist(&out),
+        Err(e) => err(e),
+    };
+    o.line("rfft", &format!("{};{out_len};{sc_len}", dlist(x)), &r);
+}
+
+fn irfft_line(o: &mut Out, x: &[ComplexDouble], out_len: usize, sc_len: usize) {
+    let mut out = vec![DoubleDouble::ZERO; out_len];
+    let mut sc = zeros(sc_len);
+    let r = match irfft(x, &mut out, &mut sc) {
+        Ok(()) => dlist(&out),
+        Err(e) => err(e),
+    };
+    o.line("irfft", &format!("{};{out_len};{sc_len}", clist(x)), &r);
+}
+
+fn fft_u_line(
+    o: &mut Out,
+    x: &[ComplexDouble],
+    dir: Direction,
+    sd: &[[f64; 2]],
+    out_len: usize,
+    var_len: usize,
+    sc_len: usize,
+) {
+    let mut out = zeros(out_len);
+    let mut var = vec![
+        ComplexVariance {
+            re: 0.0,
+            im: 0.0,
+            cov: 0.0
+        };
+        var_len
+    ];
+    let mut sc = zeros(sc_len);
+    let r = match fft_u(x, dir, sd, &mut out, &mut var, &mut sc) {
+        Ok(()) => format!("{};{}", clist(&out), vlist(&var)),
+        Err(e) => err(e),
+    };
+    let inp = format!(
+        "{};{};{};{out_len};{var_len};{sc_len}",
+        clist(x),
+        dir_name(dir),
+        slist(sd)
+    );
+    o.line("fft_u", &inp, &r);
+}
+
+fn rfft_u_line(
+    o: &mut Out,
+    x: &[DoubleDouble],
+    sd: &[[f64; 2]],
+    out_len: usize,
+    var_len: usize,
+    sc_len: usize,
+) {
+    let mut out = zeros(out_len);
+    let mut var = vec![
+        ComplexVariance {
+            re: 0.0,
+            im: 0.0,
+            cov: 0.0
+        };
+        var_len
+    ];
+    let mut sc = zeros(sc_len);
+    let r = match rfft_u(x, sd, &mut out, &mut var, &mut sc) {
+        Ok(()) => format!("{};{}", clist(&out), vlist(&var)),
+        Err(e) => err(e),
+    };
+    let inp = format!("{};{};{out_len};{var_len};{sc_len}", dlist(x), slist(sd));
+    o.line("rfft_u", &inp, &r);
+}
+
+/// The fixture `rfft` rows give the real inputs; the error cases and edge values follow.
+fn fourier_cases(o: &mut Out) {
+    let need = |n: usize| fft_scratch_len(n).unwrap_or(0);
+    for n in [0_usize, 1, 2, 3, 5, 7, 8, 12, 17, 30, 64] {
+        let r = match fft_scratch_len(n) {
+            Ok(v) => v.to_string(),
+            Err(e) => err(e),
+        };
+        o.line("fft_scratch_len", &n.to_string(), &r);
+    }
+    o.line(
+        "fft_scratch_len",
+        &usize::MAX.to_string(),
+        &fft_scratch_len(usize::MAX).map_or_else(err, |v| v.to_string()),
+    );
+    // Normal cases: smooth lengths, Bluestein lengths, both directions.
+    for n in [1_usize, 2, 3, 4, 5, 6, 7, 9, 10, 11, 16, 17, 20] {
+        let x = samples(n);
+        fft_line(o, &x, Direction::Forward, n, need(n));
+        fft_line(o, &x, Direction::Inverse, n, need(n) + 3);
+    }
+    // Error cases in the order of the checks.
+    let x = samples(3);
+    let mut bad = samples(3);
+    if let Some(v) = bad.get_mut(1) {
+        v.im = DoubleDouble::from(f64::NAN);
+    }
+    let mut inf = samples(3);
+    if let Some(v) = inf.get_mut(0) {
+        v.re = DoubleDouble::new(1.0, f64::INFINITY);
+    }
+    fft_line(o, &[], Direction::Forward, 0, 0);
+    fft_line(o, &bad, Direction::Forward, 2, 0);
+    fft_line(o, &inf, Direction::Inverse, 3, need(3));
+    fft_line(o, &x, Direction::Forward, 2, need(3));
+    fft_line(o, &x, Direction::Forward, 3, need(3) - 1);
+    let huge = vec![
+        ComplexDouble {
+            re: DoubleDouble::from(1.7e308),
+            im: DoubleDouble::ZERO
+        };
+        4
+    ];
+    fft_line(o, &huge, Direction::Forward, 4, need(4));
+    fft_line(o, &huge, Direction::Inverse, 4, need(4));
+
+    rfft_cases(o);
+    fourier_u_cases(o);
+}
+
+/// `rfft` and `irfft`: the fixture rows, then errors and edge values.
+fn rfft_cases(o: &mut Out) {
+    let need = |n: usize| fft_scratch_len(n).unwrap_or(0);
+    let mut bad = samples(3);
+    if let Some(v) = bad.get_mut(1) {
+        v.im = DoubleDouble::from(f64::NAN);
+    }
+    for row in FIXTURES.lines().skip(2) {
+        let c: Vec<&str> = row.split('\t').collect();
+        if c.first() != Some(&"rfft") {
+            continue;
+        }
+        let nums: Vec<f64> = c
+            .get(1)
+            .unwrap_or(&"")
+            .split(',')
+            .filter_map(|v| v.parse().ok())
+            .collect();
+        let x: Vec<DoubleDouble> = nums.chunks(2).map(din_dd).collect();
+        rfft_line(o, &x, x.len() / 2 + 1, need(x.len()));
+    }
+    for n in [2_usize, 3, 4, 5, 8, 9, 13] {
+        let x = reals(n);
+        rfft_line(o, &x, n / 2 + 1, need(n));
+        let spec = half_spectrum(&x);
+        irfft_line(o, &spec, n, need(n));
+    }
+    let r5 = reals(5);
+    rfft_line(o, &[], 1, 0);
+    rfft_line(o, &[DoubleDouble::from(f64::INFINITY)], 1, 4);
+    rfft_line(o, &r5, 2, need(5));
+    rfft_line(o, &r5, 3, need(5) - 1);
+    rfft_line(o, &[DoubleDouble::from(1.7e308); 4], 3, need(4));
+    // irfft errors.
+    let sp = half_spectrum(&r5);
+    irfft_line(o, &sp, 0, 0);
+    irfft_line(o, sp.get(..2).unwrap_or(&[]), 5, need(5));
+    irfft_line(o, &bad, 4, need(4));
+    irfft_line(o, &sp, 5, need(5) - 1);
+    irfft_line(
+        o,
+        &[ComplexDouble {
+            re: DoubleDouble::from(1.7e308),
+            im: DoubleDouble::ZERO,
+        }; 3],
+        4,
+        need(4),
+    );
+}
+
+/// `fft_u` and `rfft_u`: one deviation, n deviations, each error.
+fn fourier_u_cases(o: &mut Out) {
+    let need = |n: usize| fft_scratch_len(n).unwrap_or(0);
+    let one = [[0.5, 0.25]];
+    for n in [1_usize, 3, 4, 6, 7, 8] {
+        let x = samples(n);
+        let many: Vec<[f64; 2]> = (0..n)
+            .map(|i| [0.1 * (fl(i) + 1.0), 0.05 * fl(i)])
+            .collect();
+        fft_u_line(o, &x, Direction::Forward, &one, n, n, need(n));
+        fft_u_line(o, &x, Direction::Inverse, &many, n, n, need(n));
+        let r = reals(n);
+        rfft_u_line(o, &r, &one, n / 2 + 1, n / 2 + 1, need(n));
+        rfft_u_line(o, &r, &many, n / 2 + 1, n / 2 + 1, need(n));
+    }
+    let x6 = samples(6);
+    fft_u_line(o, &[], Direction::Forward, &one, 0, 0, 0);
+    fft_u_line(o, &x6, Direction::Forward, &one, 5, 6, need(6));
+    fft_u_line(o, &x6, Direction::Forward, &one, 6, 5, need(6));
+    fft_u_line(
+        o,
+        &x6,
+        Direction::Forward,
+        &[[0.5, 0.5], [0.5, 0.5]],
+        6,
+        6,
+        need(6),
+    );
+    fft_u_line(o, &x6, Direction::Forward, &[[0.5, -1.0]], 6, 6, need(6));
+    fft_u_line(
+        o,
+        &x6,
+        Direction::Forward,
+        &[[f64::NAN, 0.0]],
+        6,
+        6,
+        need(6),
+    );
+    fft_u_line(o, &x6, Direction::Forward, &one, 6, 6, need(6) - 1);
+    fft_u_line(o, &x6, Direction::Forward, &[[1e200, 1e200]], 6, 6, need(6));
+    let r6 = reals(6);
+    rfft_u_line(o, &[], &one, 1, 1, 0);
+    rfft_u_line(o, &r6, &one, 3, 4, need(6));
+    rfft_u_line(o, &r6, &one, 4, 4, need(6));
+    rfft_u_line(o, &r6, &[[0.5, 0.5], [0.5, 0.5]], 4, 4, need(6));
+    rfft_u_line(o, &r6, &[[f64::INFINITY, 0.0]], 4, 4, need(6));
+    rfft_u_line(o, &r6, &one, 4, 4, need(6) - 1);
+    rfft_u_line(o, &r6, &[[1e200, 0.0]], 4, 4, need(6));
+}
+
+fn din_dd(p: &[f64]) -> DoubleDouble {
+    DoubleDouble::new(
+        p.first().copied().unwrap_or(0.0),
+        p.get(1).copied().unwrap_or(0.0),
+    )
+}
+
+/// The half spectrum of real samples, as a valid input of `irfft`.
+fn half_spectrum(x: &[DoubleDouble]) -> Vec<ComplexDouble> {
+    let mut out = zeros(x.len() / 2 + 1);
+    let mut sc = zeros(fft_scratch_len(x.len()).unwrap_or(0));
+    let _ = rfft(x, &mut out, &mut sc);
+    out
 }
 
 #[cfg(test)]

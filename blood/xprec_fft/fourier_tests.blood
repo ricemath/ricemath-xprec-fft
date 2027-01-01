@@ -1,0 +1,135 @@
+namespace ricemath_xprec_fft
+
+// Tests of fourier.blood. Exact bits against the Rust library are compared by the replay in
+// blood/check/ on the table of the Rust example blood_table.
+
+priv fn cd(re: f64, im: f64) -> ComplexDouble {
+    ComplexDouble { re: DoubleDouble.from(re), im: DoubleDouble.from(im) }
+}
+
+priv fn zeros(n: u64) -> Vec<ComplexDouble> { Vec.filled<ComplexDouble>(n, ComplexDouble { }) }
+
+priv fn near(a: DoubleDouble, v: f64) -> bool { std.f64.abs(a.hi() - v) < 1e-28 }
+
+priv fn ramp(n: u64) -> Vec<ComplexDouble> {
+    let x = zeros(n)
+    for i in 0u64..n { x[i] = cd(i.to_f64() + 1.0, 0.5 * i.to_f64()) }
+    x
+}
+
+test "fft_scratch_len of zero small smooth and Bluestein lengths and overflow" {
+    assert fft_scratch_len(0)? == 0
+    assert fft_scratch_len(8)? == 32
+    assert fft_scratch_len(7)? == 16 * 4 + 14
+    assert fft_scratch_len(1)? == 4
+    let e = try fft_scratch_len(std.u64.MAX)
+    assert e.err() == .Some(Error.Overflow { function: "fft_scratch_len" })
+}
+
+test "fft of ones has the sum in bin 0 for smooth and Bluestein lengths" {
+    for n in [3u64, 7u64, 8u64, 30u64] {
+        let x = Vec.filled<ComplexDouble>(n, cd(1.0, 0.0))
+        let out = zeros(n)
+        fft(x, .Forward, mut out, zeros(fft_scratch_len(n)?))?
+        assert near(out[0].re, n.to_f64())
+        assert near(out[1].re, 0.0) && near(out[1].im, 0.0)
+    }
+}
+
+test "fft forward then inverse gives the samples back" {
+    for n in [1u64, 5u64, 6u64, 11u64, 16u64, 17u64] {
+        let x = ramp(n)
+        let spec = zeros(n)
+        let back = zeros(n)
+        let sc = zeros(fft_scratch_len(n)?)
+        fft(x, .Forward, mut spec, sc)?
+        fft(spec, .Inverse, mut back, sc)?
+        for i in 0u64..n {
+            assert near(back[i].re, x[i].re.hi()) && near(back[i].im, x[i].im.hi())
+        }
+    }
+}
+
+test "fft errors and the order of the checks" {
+    let x = ramp(3)
+    let sc = zeros(fft_scratch_len(3)?)
+    let e0 = try fft(zeros(0), .Forward, mut zeros(0), zeros(0))
+    assert e0.err() == .Some(Error.InvalidInput { name: "x", reason: "must not be empty" })
+    let bad = ramp(3)
+    bad[1] = cd(std.f64.NAN, 0.0)
+    let e1 = try fft(bad, .Forward, mut zeros(2), sc)
+    assert e1.err() == .Some(Error.InvalidInput { name: "x", reason: "must be finite" })
+    let e2 = try fft(x, .Forward, mut zeros(2), sc)
+    assert e2.err() == .Some(Error.Length { name: "out", expected: 3, found: 2 })
+    let e3 = try fft(x, .Forward, mut zeros(3), zeros(1))
+    assert e3.err() == .Some(Error.Length { name: "scratch", expected: 12, found: 1 })
+    let huge = Vec.filled<ComplexDouble>(4, cd(1.7e308, 0.0))
+    let e4 = try fft(huge, .Forward, mut zeros(4), zeros(fft_scratch_len(4)?))
+    assert e4.err() == .Some(Error.Overflow { function: "fft" })
+    let keep = Vec.filled<ComplexDouble>(4, cd(9.0, 9.0))
+    let e5 = try fft(huge, .Forward, mut keep, zeros(fft_scratch_len(4)?))
+    assert e5.is_err() && keep[0] == cd(9.0, 9.0)
+}
+
+test "rfft and irfft round trip and errors" {
+    let n: u64 = 9
+    let x = Vec.filled<DoubleDouble>(n, DoubleDouble.ZERO)
+    for i in 0u64..n { x[i] = DoubleDouble.from(i.to_f64() * 0.25 - 1.0) }
+    let sc = zeros(fft_scratch_len(n)?)
+    let spec = zeros(n / 2 + 1)
+    rfft(x, mut spec, sc)?
+    let back = Vec.filled<DoubleDouble>(n, DoubleDouble.ZERO)
+    irfft(spec, mut back, sc)?
+    for i in 0u64..n { assert near(back[i], x[i].hi()) }
+    let e0 = try rfft(Vec.filled<DoubleDouble>(0, DoubleDouble.ZERO), mut zeros(1), sc)
+    assert e0.err() == .Some(Error.InvalidInput { name: "x", reason: "must not be empty" })
+    let e1 = try rfft(x, mut zeros(3), sc)
+    assert e1.err() == .Some(Error.Length { name: "out", expected: 5, found: 3 })
+    let e2 = try irfft(spec, mut Vec.filled<DoubleDouble>(0, DoubleDouble.ZERO), sc)
+    assert e2.err() == .Some(Error.InvalidInput { name: "out", reason: "must not be empty" })
+    let e3 = try irfft(zeros(2), mut back, sc)
+    assert e3.err() == .Some(Error.Length { name: "x", expected: 5, found: 2 })
+    let e4 = try irfft(spec, mut back, zeros(2))
+    assert e4.err() == .Some(Error.Length { name: "scratch", expected: 36, found: 2 })
+}
+
+test "fft_u variances for a constant deviation and the error cases" {
+    let n: u64 = 6
+    let x = ramp(n)
+    let sc = zeros(fft_scratch_len(n)?)
+    let out = zeros(n)
+    let var = Vec.filled<ComplexVariance>(n, ComplexVariance { })
+    let sd: Vec<[f64; 2]> = [[0.5, 0.5]]
+    fft_u(x, .Forward, sd, mut out, mut var, sc)?
+    // Equal deviations: each output has variance n * 0.25 / 1 for both parts and no covariance.
+    assert std.f64.abs(var[2].re - 1.5) < 1e-12 && std.f64.abs(var[2].im - 1.5) < 1e-12
+    assert std.f64.abs(var[2].cov) < 1e-12
+    let e0 = try fft_u(x, .Forward, [[0.5, 0.5], [0.5, 0.5]], mut out, mut var, sc)
+    assert e0.err() == .Some(Error.Length { name: "std_dev", expected: 6, found: 2 })
+    let e1 = try fft_u(x, .Forward, [[0.5, -1.0]], mut out, mut var, sc)
+    assert e1.err() == .Some(Error.InvalidInput { name: "std_dev", reason: "must be finite and not negative" })
+    let e2 = try fft_u(x, .Forward, sd, mut out, mut Vec.filled<ComplexVariance>(2, ComplexVariance { }), sc)
+    assert e2.err() == .Some(Error.Length { name: "variance", expected: 6, found: 2 })
+    let e3 = try fft_u(x, .Forward, [[std.f64.NAN, 0.0]], mut out, mut var, sc)
+    assert e3.is_err()
+}
+
+test "rfft_u variances use only the real deviations" {
+    let n: u64 = 5
+    let x = Vec.filled<DoubleDouble>(n, DoubleDouble.ONE)
+    let sc = zeros(fft_scratch_len(n)?)
+    let out = zeros(3)
+    let var = Vec.filled<ComplexVariance>(3, ComplexVariance { })
+    rfft_u(x, [[2.0, 100.0]], mut out, mut var, sc)?
+    assert std.f64.abs(var[0].re + var[0].im - 20.0) < 1e-12
+    let e0 = try rfft_u(x, [[2.0, 0.0]], mut out, mut Vec.filled<ComplexVariance>(1, ComplexVariance { }), sc)
+    assert e0.err() == .Some(Error.Length { name: "variance", expected: 3, found: 1 })
+    let e1 = try rfft_u(x, [[1.0, 0.0], [1.0, 0.0]], mut out, mut var, sc)
+    assert e1.err() == .Some(Error.Length { name: "std_dev", expected: 5, found: 2 })
+}
+
+test "Direction and ComplexVariance defaults" {
+    assert Direction.Forward != Direction.Inverse
+    let v = ComplexVariance { }
+    assert v.re == 0.0 && v.im == 0.0 && v.cov == 0.0
+}
