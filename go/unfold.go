@@ -44,12 +44,33 @@ func deconvParts(scratch []ComplexDouble, n int) (a, b, c, d, rest []ComplexDoub
 	return scratch[:n], scratch[n : 2*n], scratch[2*n : 3*n], scratch[3*n : 4*n], scratch[4*n:], nil
 }
 
+// spectrumMagnitude forms the squared norm from exact product pairs. The low
+// parts are added before the high parts, in the same order as the Rust norm.
+// Power-of-two scaling keeps the products in range without changing their bits.
+func spectrumMagnitude(x, y float64) float64 {
+	x, y = math.Abs(x), math.Abs(y)
+	if x < y {
+		x, y = y, x
+	}
+	if y == 0 || math.IsInf(x, 1) {
+		return x
+	}
+	_, exponent := math.Frexp(x)
+	_, smaller := math.Frexp(y)
+	if exponent-smaller > 64 {
+		return x + y
+	}
+	x, y = math.Ldexp(x, -exponent), math.Ldexp(y, -exponent)
+	xx, yy := twoProduct(x, x), twoProduct(y, y)
+	return math.Ldexp(math.Sqrt(((yy.lo+xx.lo)+yy.hi)+xx.hi), exponent)
+}
+
 // spectrumSizes gives the largest and the smallest size of the spectrum, or
 // an error when a size is exactly 0.
 func spectrumSizes(spectrum []ComplexDouble) (big, small float64, err error) {
 	big, small = 0, math.Inf(1)
 	for _, s := range spectrum {
-		size := math.Hypot(s.Re.Hi(), s.Im.Hi())
+		size := spectrumMagnitude(s.Re.Hi(), s.Im.Hi())
 		if size == 0 {
 			return 0, 0, &InvalidInputError{Name: "h", Reason: "has an exact zero in its spectrum"}
 		}
