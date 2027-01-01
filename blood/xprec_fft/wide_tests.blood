@@ -41,3 +41,21 @@ test "wide division agrees with native u64 division" {
         }
     }
 }
+
+test "wide full product at the largest values" {
+    let max: u64 = 18446744073709551615
+    assert wide_mul64(0, max) == wide_from(0)
+    assert wide_mul64(1, max) == wide_from(max)
+    assert wide_mul64(max, max) == Wide { hi: max - 1, lo: 1 }
+    assert wide_mul64(4294967296, 4294967296) == Wide { hi: 1, lo: 0 }
+    assert wide_mul64(4294967295, 4294967295) == wide_from(18446744065119617025)
+    assert wide_mul64(max, 2) == Wide { hi: 1, lo: max - 1 }
+}
+
+test "wide remainder of a square as the chirp index" {
+    let max: u64 = 18446744073709551615
+    assert wide_rem(wide_mul64(7, 7), 10) == .Some(9)
+    assert wide_rem(wide_mul64(max, max), max) == .Some(0)
+    assert wide_rem(wide_mul64(max, max), 0) == .None
+    assert wide_rem(wide_mul64(4294967296, 4294967296), 3) == .Some(1)
+}

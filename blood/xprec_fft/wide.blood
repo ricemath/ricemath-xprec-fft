@@ -50,3 +50,28 @@ priv fn wide_divrem(a: Wide, divisor: u64) -> Option<(Wide, u64)> {
     }
     .Some((q, r.lo))
 }
+
+// Full product of two 64-bit words, as k * k in the Bluestein chirp of fourier.rs.
+// Four 32-bit partial products keep every step inside u64.
+@overflow(wrap)
+priv fn wide_mul64(a: u64, b: u64) -> Wide {
+    let mask: u64 = 4294967295
+    let a0 = a & mask
+    let a1 = a >> 32
+    let b0 = b & mask
+    let b1 = b >> 32
+    let p00 = a0 * b0
+    let p01 = a0 * b1
+    let p10 = a1 * b0
+    let p11 = a1 * b1
+    let mid = (p00 >> 32) + (p01 & mask) + (p10 & mask)
+    let lo = (p00 & mask) | (mid << 32)
+    let hi = p11 + (p01 >> 32) + (p10 >> 32) + (mid >> 32)
+    Wide { hi, lo }
+}
+
+// Remainder of a 128-bit value, as (k * k) % n2 in fourier.rs.
+priv fn wide_rem(a: Wide, divisor: u64) -> Option<u64> {
+    let .Some((_, r)) = wide_divrem(a, divisor) else { return .None }
+    .Some(r)
+}
