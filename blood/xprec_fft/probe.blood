@@ -1,3 +1,0 @@
-namespace ricemath_xprec_fft
-priv fn probe(x: f64) -> f64 { std.f64.sqrt(x) }
-test "probe works" { assert probe(4.0) == 2.0 }
