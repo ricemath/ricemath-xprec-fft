@@ -11,3 +11,4 @@ Progress: final Blood rerun passed all checks after wrapper enforcement; new reg
 Progress: workspace tests now pass in full. General language lint found only a read-only Go cache; rerunning Go lint with a writable cache environment. Whole gate, coverage instrumentation and platform/package replay steps remain for external acceptance.
 Progress: Go lint passed with the writable cache. The lint harness uses fake PATH links to Python-based launch shims; rerunning it with the system tool PATH fixes that setup without source edits.
 Progress: lint harness passes with system utilities. Added versioned shared-library and Rust archive rejection cases; no compiler fault or omitted hypot function was found.
+Progress: added an assertion that replay mismatches include the exact input, expected bits and actual bits. Final Blood replay and scope self-test run next; all other required focused checks are complete.
