@@ -3,17 +3,15 @@ namespace check
 // The Blood step writes the Rust table before it runs these native tests.
 test "Given the Rust table when replay runs then all result bits match" {
     provide { std.sys.Host } {
-        let result = try replay("../table.tsv")
-        match result {
-            .Ok(problems) => assert problems == 0,
-            .Err(_) => assert false
-        }
+        let result: Option<u64> = try replay("../table.tsv")
+        assert result == .Some(0)
     }
 }
 
 test "Given a valid hypot line when one result bit changes then replay fails" {
     provide { std.sys.Host } {
-        let .Ok(text) = try std.sys.Fs.read_text("../table.tsv") else {
+        let original: Option<str> = try std.sys.Fs.read_text("../table.tsv")
+        let .Some(text) = original else {
             assert false
             return
         }
@@ -37,11 +35,8 @@ test "Given a valid hypot line when one result bit changes then replay fails" {
             .Err(_) => { assert false
                 return }
         }
-        let result = try replay("../hypot-bit.tsv")
-        match result {
-            .Ok(problems) => assert problems == 1,
-            .Err(_) => assert false
-        }
+        let result: Option<u64> = try replay("../hypot-bit.tsv")
+        assert result == .Some(1)
     }
 }
 
