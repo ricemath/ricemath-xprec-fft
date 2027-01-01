@@ -1,3 +1,177 @@
 namespace check
 
-pub fn main() { }
+// Replay program of the gate. It reads the table that the Rust example blood_table
+// prints, calls the Blood function of each line and compares the result text.
+// Usage: check TABLE_PATH. The required case ids below are counts of cases, not results.
+
+priv fn hex_val(c: u8) -> u64 {
+    if c >= 97 { (c - 87).to_u64() } else { (c - 48).to_u64() }
+}
+
+priv fn hex_u64(s: str) -> u64 {
+    let v: u64 = 0
+    for i in 0u64..s.len() {
+        v = (v << 4) | hex_val(s.byte(i))
+    }
+    v
+}
+
+priv fn hex64(v: u64) -> str {
+    let digits = "0123456789abcdef"
+    let out = ""
+    for i in 0u64..16u64 {
+        let nib = (v >> ((15u64 - i) * 4)) & 15
+        out.push(digits[nib..nib + 1])
+    }
+    out
+}
+
+priv fn f(x: f64) -> str { hex64(std.f64.to_bits(x)) }
+
+priv fn d(x: ricemath_xprec_fft.DoubleDouble) -> str { "${f(x.hi())},${f(x.lo())}" }
+
+priv fn dd(s: str) -> ricemath_xprec_fft.DoubleDouble {
+    let p = s.split(",")
+    ricemath_xprec_fft.DoubleDouble.new(std.f64.from_bits(hex_u64(p[0])), std.f64.from_bits(hex_u64(p[1])))
+}
+
+priv fn b(x: bool) -> str { if x { "true" } else { "false" } }
+
+priv fn name_of(e: ricemath_xprec_fft.Error) -> str {
+    match e {
+        .InvalidInput { name, reason } => "InvalidInput",
+        .Length { name, expected, found } => "Length",
+        .Overflow { function } => "Overflow",
+        .Write => "Write"
+    }
+}
+
+priv fn err(e: ricemath_xprec_fft.Error) -> str { "!${name_of(e)}:${e.message()}" }
+
+priv fn num(s: str) -> u64 { std.num.parse_u64(s) ?? 0 }
+
+priv fn make_error(s: str) -> ricemath_xprec_fft.Error {
+    let p = s.split(",")
+    if p[0] == "InvalidInput" { return .InvalidInput { name: p[1].clone(), reason: p[2].clone() } }
+    if p[0] == "Length" { return .Length { name: p[1].clone(), expected: num(p[2]), found: num(p[3]) } }
+    if p[0] == "Overflow" { return .Overflow { function: p[1].clone() } }
+    .Write
+}
+
+priv fn cmp_text(o: Option<std.Ordering>) -> str {
+    match o {
+        .Some(.Less) => "Less",
+        .Some(.Equal) => "Equal",
+        .Some(.Greater) => "Greater",
+        _ => "None"
+    }
+}
+
+/// The result text of function `name` for the inputs `args`, or .None for an unknown function.
+priv fn run(name: str, args: str) -> Option<str> {
+    let ab = args.split(";")
+    if name == "hi" { return .Some(f(dd(args).hi())) }
+    if name == "lo" { return .Some(f(dd(args).lo())) }
+    if name == "is_finite" { return .Some(b(dd(args).is_finite())) }
+    if name == "neg" { return .Some(d(dd(args).neg())) }
+    if name == "new" { return .Some(d(dd(args))) }
+    if name == "from" { return .Some(d(ricemath_xprec_fft.DoubleDouble.from(std.f64.from_bits(hex_u64(args))))) }
+    if name == "zero" { return .Some(d(ricemath_xprec_fft.DoubleDouble.ZERO)) }
+    if name == "one" { return .Some(d(ricemath_xprec_fft.DoubleDouble.ONE)) }
+    if name == "add" { return .Some(d(dd(ab[0]).add(dd(ab[1])))) }
+    if name == "sub" { return .Some(d(dd(ab[0]).sub(dd(ab[1])))) }
+    if name == "mul" { return .Some(d(dd(ab[0]).mul(dd(ab[1])))) }
+    if name == "div" { return .Some(d(dd(ab[0]).div(dd(ab[1])))) }
+    if name == "partial_cmp" { return .Some(cmp_text(dd(ab[0]).partial_cmp(dd(ab[1])))) }
+    if name == "lt" { return .Some(b(dd(ab[0]).lt(dd(ab[1])))) }
+    if name == "le" { return .Some(b(dd(ab[0]).le(dd(ab[1])))) }
+    if name == "gt" { return .Some(b(dd(ab[0]).gt(dd(ab[1])))) }
+    if name == "ge" { return .Some(b(dd(ab[0]).ge(dd(ab[1])))) }
+    if name == "sqrt" {
+        let r = try dd(args).sqrt()
+        return match r { .Ok(v) => .Some(d(v)), .Err(e) => .Some(err(e)) }
+    }
+    if name == "unit" {
+        let r = try ricemath_xprec_fft.unit(num(ab[0]), num(ab[1]))
+        return match r {
+            .Ok(w) => .Some("${d(w.re)},${d(w.im)}"),
+            .Err(e) => .Some(err(e))
+        }
+    }
+    if name == "error_message" { return .Some(make_error(args).message()) }
+    .None
+}
+
+/// Required number of cases for each ported function. The program knows these counts itself.
+priv fn required() -> Vec<(str, u64)> {
+    [("hi", 12), ("lo", 12), ("is_finite", 12), ("neg", 12), ("new", 12), ("from", 6),
+     ("zero", 1), ("one", 1), ("add", 120), ("sub", 120), ("mul", 120), ("div", 120),
+     ("partial_cmp", 12), ("lt", 12), ("le", 12), ("gt", 12), ("ge", 12),
+     ("sqrt", 18), ("unit", 44), ("error_message", 7)]
+}
+
+priv fn replay(path: str) -> u64 needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
+    let text = std.sys.Fs.read_text(path)?
+    let want = Set.new<str>()
+    let total: u64 = 0
+    for pair in required() {
+        total = total + pair.1
+        for k in 0u64..pair.1 { want.insert("${pair.0}#$k") }
+    }
+    let seen = Set.new<str>()
+    let problems: u64 = 0
+    let compared: u64 = 0
+    for line in text.lines() {
+        if line.is_empty() { continue }
+        let c = line.split("\t")
+        if c.len() != 4 {
+            std.sys.Stdio.eprintln("bad line: $line")
+            problems = problems + 1
+            continue
+        }
+        let id = c[0]
+        if !want.contains(id) {
+            std.sys.Stdio.eprintln("unknown case: $id")
+            problems = problems + 1
+            continue
+        }
+        if !seen.insert(id.clone()) {
+            std.sys.Stdio.eprintln("duplicated line: $id")
+            problems = problems + 1
+            continue
+        }
+        let .Some(got) = run(c[1], c[2]) else {
+            std.sys.Stdio.eprintln("unknown function: ${c[1]}")
+            problems = problems + 1
+            continue
+        }
+        compared = compared + 1
+        if got != c[3] {
+            std.sys.Stdio.eprintln("differs: $id expected ${c[3]} got $got")
+            problems = problems + 1
+        }
+    }
+    if seen.len() != total {
+        problems = problems + (total - seen.len())
+        std.sys.Stdio.eprintln("missing lines: ${total - seen.len()}")
+    }
+    if problems == 0 {
+        std.sys.Stdio.write_out(std.bytes.of_str("compared $compared lines\n"))?
+    }
+    problems
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        let path = std.os.args()[0].clone()
+        let unreadable = std.u64.MAX
+        let problems = try { replay(path)? } catch { std.sys.IoError { .. } | std.Malformed { .. } => unreadable }
+        if problems == 0 { return 0 }
+        if problems == unreadable {
+            std.sys.Stdio.eprintln("ERROR: the Blood functions and the table cannot be compared (read failure)")
+        } else {
+            std.sys.Stdio.eprintln("ERROR: the Blood functions and the table differ ($problems problems)")
+        }
+        1
+    }
+}

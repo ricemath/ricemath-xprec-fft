@@ -63,3 +63,14 @@ The expected result is a successful check and a successful run.
 Adding `Copy` to the derive list is refused with `invalid_copy`:
 `field name holds text, which never copies` for the port's `Error` type.
 This refusal does not need a compiler workaround.
+
+## Language limit: the sign of a NaN from an invalid operation
+
+Blood and Rust compile the same double-double lines with a different operand order for
+commutative operations. On x86-64 the hardware then gives a NaN with another sign bit when
+both operands of one step are NaN (for example `1 - inf`, or `inf / 1`, through the whole
+`sub` or `div` chain). The sign and payload of such a NaN are not part of the arithmetic rule.
+The replay compares bits, so the table holds no binary case where an infinite part starts a
+NaN in a later step. NaN inputs and infinite inputs to `hi`, `lo`, `neg`, `new`, `from`,
+`is_finite`, the orderings and `sqrt` stay in the table and match bit for bit.
+No compiler fault is confirmed; no function is omitted.
