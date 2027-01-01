@@ -1,0 +1,1 @@
+- Recheck the R5 verification repairs. Close the README and number-form findings. Keep grade B for the four stated verification limits.

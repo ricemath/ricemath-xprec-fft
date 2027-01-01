@@ -1,0 +1,1 @@
+- Restore README to the declared review base. Keep the scalar-form scope and export list. Recheck the verification grade and focused tests.

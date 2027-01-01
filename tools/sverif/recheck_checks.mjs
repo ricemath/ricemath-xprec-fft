@@ -41,3 +41,23 @@ test('Every current open finding has a follow-up with its grade', () => {
     assert.ok(followups.includes(`### ${id} (grade ${grade})`), `${id}: missing follow-up`);
   }
 });
+
+test('The R5 recheck closes the repairs and retains only the stated limits', () => {
+  // Given the R5 repairs, when the recheck is read, then repairs and owner limits stay distinct.
+  const report = readFileSync('docs/sverif/report.md', 'utf8');
+  const current = report.split('## Independent recheck after the last fixes\n')[1];
+  assert.ok(current.includes('Verification base: 65547e178c6b96a7a67f9f971823db1bac03dbe6.'));
+  for (const id of ['F13', 'F18']) {
+    assert.match(current, new RegExp(`^\\| ${id} \\| closed \\| - \\|`, 'm'));
+  }
+  assert.match(current, /^\| F2 \| limit \| B \|/m);
+  for (const id of ['D1.10', 'D1.12', 'D1.15', 'D2.8', 'D2.20', 'D5.19', 'D6.3', 'D6.7']) {
+    assert.ok(report.includes(`| ${id} | yes |`), `${id}: repair not checked`);
+  }
+  for (const id of ['D1.11', 'D5.8', 'D5.16', 'D6.8']) {
+    assert.ok(report.includes(`| ${id} | SKIPPED |`), `${id}: limit must stay visible`);
+  }
+  const followups = readFileSync('docs/sverif/followups.md', 'utf8');
+  assert.equal([...followups.matchAll(/^### (F\d+|R\d+) \(grade /gm)].length, 1);
+  assert.ok(followups.includes('### F2 (grade B)'));
+});
