@@ -161,9 +161,9 @@ static int cell_is(const XLOPER12 *r, size_t i, double want)
            bits(r->val.array.lparray[i].val.num) == bits(want);
 }
 
-/* The replay is a second source file of the harness; the gate compiles only this file, so it is included. */
-#include "replay.c" // NOLINT(bugprone-suspicious-include): replay.c is part of this unit and needs its helpers
-#include "docs.c" // NOLINT(bugprone-suspicious-include): docs.c is part of this unit and needs its helpers
+/* Private test headers share the helpers of this translation unit. */
+#include "replay.h"
+#include "docs.h"
 
 static void check_registration(void)
 {

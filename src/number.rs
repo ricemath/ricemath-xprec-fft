@@ -96,7 +96,7 @@ pub(crate) fn exact(x: Option<Fraction>) -> Result<Fraction, Error> {
 
 #[expect(
     clippy::cast_possible_truncation,
-    reason = "this is the one rounding of a `_f32` form"
+    reason = "Rust has no From<f64> for f32; this cast performs the required rounding of a `_f32` form."
 )]
 pub(crate) const fn rounded(x: f64) -> f32 {
     x as f32

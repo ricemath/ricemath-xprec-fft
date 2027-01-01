@@ -95,6 +95,12 @@ fn baseline_counts_shrink_and_each_remaining_exception_has_a_reason() -> Result<
         ("src/number.rs", 1),
     ];
     let rows = parse_baseline(&baseline_text)?;
+    let total: usize = rows.iter().map(|(_, count)| count).sum();
+    if total > 1 || rows.iter().any(|(path, _)| path != "src/number.rs") {
+        return Err(format!(
+            "only the required rounding exception may remain: {rows:?}"
+        ));
+    }
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     let report_src = fs::read_to_string(root.join("examples/validation_report.rs"))
         .map_err(|e| format!("cannot read examples/validation_report.rs: {e}"))?;
