@@ -1,0 +1,14 @@
+namespace ricemath_xprec_fft
+
+test "new preserves the small part and arithmetic recovers it" {
+    let x = DoubleDouble.new(1.0, 1e-20)
+    assert x.hi() == 1.0
+    assert x.lo() == 1e-20
+    assert x.sub(DoubleDouble.ONE).hi() == 1e-20
+}
+
+test "range errors give nonfinite arithmetic results" {
+    let big = DoubleDouble.from(1e200)
+    assert !big.mul(big).is_finite()
+    assert !DoubleDouble.ONE.div(DoubleDouble.ZERO).is_finite()
+}

@@ -1,0 +1,6 @@
+Package {
+    name: "check"
+    entry: "check.main"
+    deps: [Dep { name: "ricemath_xprec_fft" }]
+    caps: [.Env, .Fs, .Stdio]
+}
