@@ -1071,6 +1071,11 @@ Command: `RUSTDOCFLAGS='-D missing_docs' cargo doc --offline --locked --no-deps 
 
 Output: exit 0; documentation generated with missing docs denied.
 
+Command: `mw-test --full --doc src/double.rs`, then separately
+`src/turn.rs`, `src/fourier.rs`, `src/products.rs` and `src/unfold.rs`.
+
+Output: each exits 0; 1, 2, 6, 6 and 3 examples pass, respectively.
+
 The full gate remains reserved for merge tests. No current GATE GREEN
 result is claimed here.
 
