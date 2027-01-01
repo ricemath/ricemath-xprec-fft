@@ -1,0 +1,53 @@
+// Ported from libm 0.2.16 (rust-lang/libm), src/math/hypot.rs, MIT licence.
+// Copyright (c) rust-lang/libm contributors. The MIT permission notice is in NOTICE.
+// The plain path is ported: the square root is the correctly rounded std.f64.sqrt.
+// Operation order, thresholds and constants follow the source. Nothing is exported.
+namespace ricemath_xprec_fft
+
+// 0x1p27 + 1
+priv const SPLIT: f64 = 134217729.0
+// bits of 0x1p700 and 0x1p-700
+priv const X1P700_BITS: u64 = 0x6bb0000000000000
+priv const X1P_700_BITS: u64 = 0x1430000000000000
+
+priv fn hypot_sq(x: f64) -> (f64, f64) {
+    let xc = x * SPLIT
+    let xh = x - xc + xc
+    let xl = x - xh
+    let hi = x * x
+    let lo = xh * xh - hi + 2.0 * xh * xl + xl * xl
+    (hi, lo)
+}
+
+priv fn hypot_plain(xin: f64, yin: f64) -> f64 {
+    let x1p700 = std.f64.from_bits(X1P700_BITS)
+    let x1p_700 = std.f64.from_bits(X1P_700_BITS)
+    let mask: u64 = 0x7fffffffffffffff
+    let uxi: u64 = xin.to_bits() & mask
+    let uyi: u64 = yin.to_bits() & mask
+    if uxi < uyi {
+        let uti = uxi
+        uxi = uyi
+        uyi = uti
+    }
+    let ex: u64 = uxi >> 52
+    let ey: u64 = uyi >> 52
+    let x = std.f64.from_bits(uxi)
+    let y = std.f64.from_bits(uyi)
+    if ey == 0x7ff { return y }
+    if ex == 0x7ff || uyi == 0 { return x }
+    if ex - ey > 64 { return x + y }
+    let z = 1.0
+    if ex > 0x3ff + 510 {
+        z = x1p700
+        x = x * x1p_700
+        y = y * x1p_700
+    } else if ey < 0x3ff - 450 {
+        z = x1p_700
+        x = x * x1p700
+        y = y * x1p700
+    }
+    let (hx, lx) = hypot_sq(x)
+    let (hy, ly) = hypot_sq(y)
+    z * std.f64.sqrt(ly + lx + hy + hx)
+}

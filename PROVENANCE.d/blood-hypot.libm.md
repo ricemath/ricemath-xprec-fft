@@ -1,0 +1,1 @@
+| libm 0.2.16, `src/math/hypot.rs` (Cargo.lock version), ported to `blood/xprec_fft/math_hypot.blood` | MIT | The plain path is ported with the same operations, order, thresholds and constants. The source notice is at the head of the Blood file; the licence text is in NOTICE. |
