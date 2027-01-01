@@ -103,9 +103,14 @@ priv fn run(name: str, args: str) -> Option<str> {
         let len = num(args)
         let tw = Vec.filled<ricemath_xprec_fft.ComplexDouble>(len, ricemath_xprec_fft.ComplexDouble { })
         ricemath_xprec_fft.fill_roots(mut tw)
-        let parts = Vec.new<str>()
-        for w in tw { parts.push("${d(w.re)},${d(w.im)}") }
-        return .Some(parts.join(";"))
+        let text = ""
+        let first = true
+        for w in tw {
+            if !first { text.push_byte(59) }
+            first = false
+            text = "$text${d(w.re)},${d(w.im)}"
+        }
+        return .Some(text)
     }
     if name == "error_message" { return .Some(make_error(args).message()) }
     .None
