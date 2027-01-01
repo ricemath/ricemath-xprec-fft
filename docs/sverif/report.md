@@ -1020,4 +1020,42 @@ Command: `git diff --check` and `node --check tools/sverif/recheck_checks.mjs`
 
 Output: both exit 0.
 
-SVERIF: B 2026-12-31 65547e178c6b96a7a67f9f971823db1bac03dbe6
+### Retained README review correction
+
+Review base: 70e4a22a32c05a965bf58b9202ab8ae6b36fba05.
+The Functions section described both f32 forms as transforms of f32 inputs.
+That wording was wrong. `czt_f32` takes f32 frequencies.
+`deconvolve_f32` returns an f32 condition number.
+Both functions keep double-double sample buffers.
+The corrected export descriptions agree with the Limits section from
+parent commit d7a8f2c2b8fc5eebc04bc4999041a9488ca191fa.
+The complete export list stays present. A full parent-file restoration
+would remove required export entries and reopen F13.
+
+Command: `mw-test --full tests/readme_exports.rs tests/number_form_docs.rs tests/number_forms.rs`
+
+Output: 2 export tests, 5 number-form documentation tests and 6 number-form
+tests pass; exit 0. The scalar tests prove the widened frequency bits,
+unchanged sample representation and rounded condition number.
+
+Command: `mw-test --full tests/sverif.rs tests/sverif_repairs.rs`
+
+Output: 51 verification tests and 7 repair tests pass; exit 0.
+
+Command: `mw-test --full tools/sverif/recheck_checks.mjs`
+
+Output: 3 tests pass; exit 0. The last grade agrees with the open findings.
+F2 keeps grade B for D1.11, D5.8, D5.16 and D6.8, for the reasons above.
+No limit is closed by this documentation correction.
+
+An initial command mixed Rust and Node file selectors. It collected zero
+tests and failed. The separate commands above supply the test evidence.
+An initial parent-text comparison also failed because the command wrapper
+shortened its output. A direct read-only Git comparison confirms that the
+Limits section is unchanged from the parent. This comparison does not
+claim that the complete README equals the parent.
+
+The full gate remains reserved for merge tests. No current GATE GREEN
+result is claimed here.
+
+SVERIF: B 2026-12-31 70e4a22a32c05a965bf58b9202ab8ae6b36fba05
