@@ -23,8 +23,8 @@ priv fn hypot_plain(xin: f64, yin: f64) -> f64 {
     let x1p700 = std.f64.from_bits(X1P700_BITS)
     let x1p_700 = std.f64.from_bits(X1P_700_BITS)
     let mask: u64 = 0x7fffffffffffffff
-    var uxi: u64 = xin.to_bits() & mask
-    var uyi: u64 = yin.to_bits() & mask
+    let uxi: u64 = xin.to_bits() & mask
+    let uyi: u64 = yin.to_bits() & mask
     if uxi < uyi {
         let uti = uxi
         uxi = uyi
@@ -32,12 +32,12 @@ priv fn hypot_plain(xin: f64, yin: f64) -> f64 {
     }
     let ex: u64 = uxi >> 52
     let ey: u64 = uyi >> 52
-    var x = std.f64.from_bits(uxi)
-    var y = std.f64.from_bits(uyi)
+    let x = std.f64.from_bits(uxi)
+    let y = std.f64.from_bits(uyi)
     if ey == 0x7ff { return y }
     if ex == 0x7ff || uyi == 0 { return x }
     if ex - ey > 64 { return x + y }
-    var z = 1.0
+    let z = 1.0
     if ex > 0x3ff + 510 {
         z = x1p700
         x = x * x1p_700

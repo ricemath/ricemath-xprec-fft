@@ -1,0 +1,92 @@
+namespace ricemath_xprec_fft
+
+priv fn hb(v: f64) -> u64 { v.to_bits() }
+
+test "hypot zeros and signs" {
+    assert hb(hypot_plain(0.0, 0.0)) == 0
+    assert hb(hypot_plain(-0.0, 0.0)) == 0
+    assert hb(hypot_plain(-0.0, -0.0)) == 0
+    assert hypot_plain(3.0, 4.0) == 5.0
+    assert hypot_plain(-3.0, 4.0) == 5.0
+    assert hypot_plain(4.0, -3.0) == 5.0
+    assert hypot_plain(0.0, -7.5) == 7.5
+    assert hypot_plain(-7.5, 0.0) == 7.5
+}
+
+test "hypot infinities and nan" {
+    let inf = std.f64.from_bits(0x7ff0000000000000)
+    let nan = std.f64.from_bits(0x7ff8000000000000)
+    assert hypot_plain(inf, 1.0) == inf
+    assert hypot_plain(1.0, -inf) == inf
+    assert hypot_plain(-inf, inf) == inf
+    assert hb(hypot_plain(nan, inf)) == 0x7ff0000000000000
+    assert hb(hypot_plain(inf, nan)) == 0x7ff0000000000000
+    let r = hypot_plain(nan, 1.0)
+    assert r != r
+    let s = hypot_plain(1.0, nan)
+    assert s != s
+    let t = hypot_plain(nan, 0.0)
+    assert t != t
+}
+
+test "hypot subnormal and largest values" {
+    let tiny = std.f64.from_bits(1)
+    assert hb(hypot_plain(tiny, 0.0)) == 1
+    assert hb(hypot_plain(0.0, tiny)) == 1
+    assert hb(hypot_plain(tiny, tiny)) == 1
+    let big = std.f64.from_bits(0x7fefffffffffffff)
+    assert hb(hypot_plain(big, 0.0)) == 0x7fefffffffffffff
+    assert hb(hypot_plain(0.0, -big)) == 0x7fefffffffffffff
+    assert hb(hypot_plain(big, tiny)) == 0x7fefffffffffffff
+    let sub = std.f64.from_bits(0x000fffffffffffff)
+    assert hb(hypot_plain(sub, 0.0)) == 0x000fffffffffffff
+    assert hypot_plain(3.0e-310, 4.0e-310) == hypot_plain(4.0e-310, 3.0e-310)
+}
+
+test "hypot far apart threshold of 64 exponents" {
+    // ex - ey == 64 runs the full path; 65 returns x + y.
+    let x = 1.0
+    let y64 = std.f64.from_bits(0x3bf0000000000000)
+    let y65 = std.f64.from_bits(0x3be0000000000000)
+    assert hb(hypot_plain(x, y65)) == hb(x + y65)
+    assert hb(hypot_plain(y65, x)) == hb(x + y65)
+    assert hypot_plain(x, y64) == hypot_plain(y64, x)
+    assert hypot_plain(x, y64) >= 1.0
+    let y64n = std.f64.from_bits(0x3bffffffffffffff)
+    assert hypot_plain(-y64n, x) == hypot_plain(x, y64n)
+}
+
+test "hypot large scaling threshold" {
+    // ex > 0x3ff + 510 scales down; the first exponent past it is 0x5fe.
+    let below = std.f64.from_bits(0x5fdfffffffffffff)
+    let at = std.f64.from_bits(0x5fe0000000000000)
+    let above = std.f64.from_bits(0x5fe0000000000001)
+    let r1 = hypot_plain(below, below)
+    let r2 = hypot_plain(at, at)
+    let r3 = hypot_plain(above, at)
+    assert r2 > r1
+    assert r3 >= r2
+    assert hb(hypot_plain(above, at)) == hb(hypot_plain(at, above))
+    assert hb(hypot_plain(at, 0.0)) == 0x5fe0000000000000
+    let k = r2 / at
+    assert k > 1.4142135623 && k < 1.4142135624
+    let big = std.f64.from_bits(0x7fe0000000000000)
+    let rb = hypot_plain(big, big)
+    assert rb > big
+}
+
+test "hypot small scaling threshold" {
+    // ey < 0x3ff - 450 = 0x23d scales up.
+    let below = std.f64.from_bits(0x23cfffffffffffff)
+    let at = std.f64.from_bits(0x23d0000000000000)
+    let above = std.f64.from_bits(0x23d0000000000001)
+    let r1 = hypot_plain(below, below)
+    let r2 = hypot_plain(at, at)
+    assert r2 > r1
+    assert hb(hypot_plain(above, at)) == hb(hypot_plain(at, above))
+    let k = r2 / at
+    assert k > 1.4142135623 && k < 1.4142135624
+    let k1 = r1 / below
+    assert k1 > 1.4142135623 && k1 < 1.4142135624
+    assert hypot_plain(1.0e-300, 1.0e-300) > 1.0e-300
+}
