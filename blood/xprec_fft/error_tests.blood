@@ -1,0 +1,12 @@
+namespace ricemath_xprec_fft
+
+test "all error fields and reason texts match Rust" {
+    let invalid = Error.InvalidInput { name: "self", reason: "must be finite" }
+    assert invalid.message() == "self: must be finite"
+    assert (Error.InvalidInput { name: "self", reason: "must not be negative" }).message() == "self: must not be negative"
+    assert (Error.InvalidInput { name: "n", reason: "must not be 0" }).message() == "n: must not be 0"
+    assert (Error.Length { name: "out", expected: 2, found: 1 }).message() == "out: length 1, expected 2"
+    assert (Error.Overflow { function: "sqrt" }).message() == "sqrt: the value does not fit"
+    assert Error.Write.message() == "the writer reported an error"
+    assert invalid == (Error.InvalidInput { name: "self", reason: "must be finite" })
+}
