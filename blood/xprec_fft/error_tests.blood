@@ -11,7 +11,7 @@ test "all error fields and reason texts match Rust" {
     assert invalid == (Error.InvalidInput { name: "self", reason: "must be finite" })
 }
 
-priv fn error_for_test(which: u8) fails { Error } {
+priv fn error_for_test(which: u8) -> u8 fails { Error } {
     match which {
         0 => fail Error.InvalidInput { name: "n", reason: "must not be 0" },
         1 => fail Error.Length { name: "out", expected: 2, found: 1 },
@@ -20,7 +20,7 @@ priv fn error_for_test(which: u8) fails { Error } {
     }
 }
 
-priv fn relay_error_for_test(which: u8) fails { Error } { error_for_test(which)? }
+priv fn relay_error_for_test(which: u8) -> u8 fails { Error } { error_for_test(which)? }
 
 test "all error variants propagate through fails and question mark" {
     for which in 0u8..4u8 {
