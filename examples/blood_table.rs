@@ -7,8 +7,8 @@
 //! computed when the example runs; no result is stored.
 
 use ricemath_xprec_fft::{
-    ComplexDouble, ComplexVariance, Direction, DoubleDouble, Error, fft, fft_scratch_len, fft_u,
-    irfft, rfft, rfft_u, unit,
+    ComplexDouble, ComplexVariance, Direction, DoubleDouble, Error, deconvolve, deconvolve_f32,
+    deconvolve_scratch_len, deconvolve_u, fft, fft_scratch_len, fft_u, irfft, rfft, rfft_u, unit,
 };
 use std::io::Write;
 
@@ -99,6 +99,7 @@ fn main() {
     fixture_cases(&mut o);
     hypot_cases(&mut o);
     fourier_cases(&mut o);
+    unfold_cases(&mut o);
 }
 
 /// Unit line of the roots of unity.
@@ -682,6 +683,143 @@ fn fourier_u_cases(o: &mut Out) {
     rfft_u_line(o, &r6, &[[f64::INFINITY, 0.0]], 4, 4, need(6));
     rfft_u_line(o, &r6, &one, 4, 4, need(6) - 1);
     rfft_u_line(o, &r6, &[[1e200, 0.0]], 4, 4, need(6));
+}
+
+/// A list of `f64` words (bits), joined by `,`.
+fn flist(v: &[f64]) -> String {
+    let w: Vec<String> = v.iter().map(|x| f(*x)).collect();
+    w.join(",")
+}
+
+/// The 8 hexadecimal digits of the bits of an `f32`.
+fn f32_bits(x: f32) -> String {
+    format!("{:08x}", x.to_bits())
+}
+
+fn uzeros(n: usize) -> Vec<DoubleDouble> {
+    vec![DoubleDouble::ZERO; n]
+}
+
+/// One `deconvolve` or `deconvolve_f32` line: the inputs are `y;h;out length;scratch length`.
+fn deconvolve_line(o: &mut Out, y: &[DoubleDouble], h: &[DoubleDouble], out_len: usize, sc: usize) {
+    let inp = format!("{};{};{out_len};{sc}", dlist(y), dlist(h));
+    let mut out = uzeros(out_len);
+    let r = match deconvolve(y, h, &mut out, &mut zeros(sc)) {
+        Ok(v) => format!("{};{}", dlist(&out), f(v)),
+        Err(e) => err(e),
+    };
+    o.line("deconvolve", &inp, &r);
+    let mut out = uzeros(out_len);
+    let r = match deconvolve_f32(y, h, &mut out, &mut zeros(sc)) {
+        Ok(v) => format!("{};{}", dlist(&out), f32_bits(v)),
+        Err(e) => err(e),
+    };
+    o.line("deconvolve_f32", &inp, &r);
+}
+
+/// One `deconvolve_u` line: `y;h;std_dev;out length;variance length;scratch length`.
+fn deconvolve_u_line(
+    o: &mut Out,
+    y: &[DoubleDouble],
+    h: &[DoubleDouble],
+    sd: &[f64],
+    lens: (usize, usize, usize),
+) {
+    let (out_len, var_len, sc) = lens;
+    let inp = format!(
+        "{};{};{};{out_len};{var_len};{sc}",
+        dlist(y),
+        dlist(h),
+        flist(sd)
+    );
+    let mut out = uzeros(out_len);
+    let mut var = vec![0.0; var_len];
+    let r = match deconvolve_u(y, h, sd, &mut out, &mut var, &mut zeros(sc)) {
+        Ok(v) => format!("{};{};{}", dlist(&out), f(v), flist(&var)),
+        Err(e) => err(e),
+    };
+    o.line("deconvolve_u", &inp, &r);
+}
+
+/// Deterministic filter with a spectrum that has no exact zero.
+fn filter(n: usize) -> Vec<DoubleDouble> {
+    (0..n)
+        .map(|i| {
+            let base = if i == 0 { 3.0 } else { 0.5 / fl(i) };
+            DoubleDouble::new(base, 1e-17 * (fl(i) + 1.0))
+        })
+        .collect()
+}
+
+/// `deconvolve_scratch_len`, `deconvolve`, `deconvolve_f32` and `deconvolve_u`: the fixture rows,
+/// each error case in the order of the checks, and edge values.
+fn unfold_cases(o: &mut Out) {
+    let need = |n: usize| deconvolve_scratch_len(n).unwrap_or(0);
+    for n in [0_usize, 1, 2, 3, 4, 7, 8, 30, usize::MAX / 2, usize::MAX] {
+        let r = deconvolve_scratch_len(n).map_or_else(err, |v| v.to_string());
+        o.line("deconvolve_scratch_len", &n.to_string(), &r);
+    }
+    for row in FIXTURES.lines().skip(2) {
+        let c: Vec<&str> = row.split('\t').collect();
+        if c.first() != Some(&"deconvolve") {
+            continue;
+        }
+        let lists: Vec<Vec<DoubleDouble>> = c
+            .get(1)
+            .unwrap_or(&"")
+            .split(';')
+            .map(|t| {
+                let nums: Vec<f64> = t.split(',').filter_map(|v| v.parse().ok()).collect();
+                nums.chunks(2).map(din_dd).collect()
+            })
+            .collect();
+        if let [y, h] = lists.as_slice() {
+            deconvolve_line(o, y, h, y.len(), need(y.len()));
+        }
+    }
+    for n in [1_usize, 2, 3, 4, 5, 6, 9] {
+        let y = reals(n);
+        let h = filter(n);
+        deconvolve_line(o, &y, &h, n, need(n) + 2);
+        let many: Vec<f64> = (0..n).map(|i| 0.1 * (fl(i) + 1.0)).collect();
+        deconvolve_u_line(o, &y, &h, &[0.5], (n, n, need(n)));
+        deconvolve_u_line(o, &y, &h, &many, (n, n, need(n)));
+    }
+    // Errors of `deconvolve` in the order of the checks.
+    let y4 = reals(4);
+    let h4 = filter(4);
+    let one = DoubleDouble::ONE;
+    let nan = DoubleDouble::from(f64::NAN);
+    deconvolve_line(o, &[], &h4, 0, 0);
+    deconvolve_line(o, &[nan, one], &[one, one], 2, 8);
+    deconvolve_line(o, &y4, &[], 4, need(4));
+    deconvolve_line(o, &y4, &[one, nan, one, one], 4, need(4));
+    deconvolve_line(o, &y4, &h4[..3], 4, need(4));
+    deconvolve_line(o, &y4, &h4, 3, need(4));
+    deconvolve_line(o, &y4, &h4, 4, need(4) - 1);
+    deconvolve_line(o, &y4, &[DoubleDouble::ZERO; 4], 4, need(4));
+    deconvolve_line(o, &y4, &[one; 4], 4, need(4));
+    let big = [DoubleDouble::from(1.7e308); 4];
+    deconvolve_line(o, &big, &h4, 4, need(4));
+    deconvolve_line(o, &y4, &[DoubleDouble::from(1e-300), one, one, one], 4, need(4));
+    deconvolve_line(o, &[DoubleDouble::from(1e300); 2], &[DoubleDouble::from(1e-300), DoubleDouble::ZERO], 2, need(2));
+    // A condition number that is finite in `f64` and outside `f32`.
+    let near = [one, DoubleDouble::new(-1.0, 1e-50)];
+    deconvolve_line(o, &[one, DoubleDouble::from(2.0)], &near, 2, need(2));
+    // Errors of `deconvolve_u`.
+    let sc = need(4);
+    deconvolve_u_line(o, &[], &h4, &[1.0], (0, 0, 0));
+    deconvolve_u_line(o, &y4, &h4[..3], &[1.0], (4, 4, sc));
+    deconvolve_u_line(o, &y4, &h4, &[1.0], (3, 4, sc));
+    deconvolve_u_line(o, &y4, &h4, &[1.0], (4, 3, sc));
+    deconvolve_u_line(o, &y4, &h4, &[1.0, 1.0], (4, 4, sc));
+    deconvolve_u_line(o, &y4, &h4, &[], (4, 4, sc));
+    deconvolve_u_line(o, &y4, &h4, &[-0.5], (4, 4, sc));
+    deconvolve_u_line(o, &y4, &h4, &[f64::NAN], (4, 4, sc));
+    deconvolve_u_line(o, &y4, &h4, &[1.0], (4, 4, sc - 1));
+    deconvolve_u_line(o, &y4, &[DoubleDouble::ZERO; 4], &[1.0], (4, 4, sc));
+    deconvolve_u_line(o, &y4, &h4, &[1e200], (4, 4, sc));
+    deconvolve_u_line(o, &y4, &h4, &[0.0], (4, 4, sc));
 }
 
 fn din_dd(p: &[f64]) -> DoubleDouble {
