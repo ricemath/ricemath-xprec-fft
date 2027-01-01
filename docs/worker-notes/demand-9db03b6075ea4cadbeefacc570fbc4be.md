@@ -12,3 +12,4 @@ The full replay tests needed an explicit Option for Blood calls with two failure
 The revised Blood step passes all 26 native tests, native lint and all 34,061 replay lines. Full-table hypot bit corruption is rejected with exactly one problem. Strengthened the Rust test to require the exact case count and every finite exponent.
 The workspace run passed the Rust and importer tests except capi/tests/soname.rs: the development shared library was not built. Building the existing C package, then rerunning that test; no source change is needed.
 All 26 Blood tests and the exact replay are green. Rust example tests run in 0.01 seconds. Focused mw-test --full passes all five selected name, page and gate-scope tests in 10 seconds.
+The C shared-library build fixed both existing SONAME tests; their focused rerun passed. Added explicit one-minute budgets to both full-table Blood tests and am verifying the final Blood step with elapsed time.
