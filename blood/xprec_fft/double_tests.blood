@@ -1,0 +1,79 @@
+namespace ricemath_xprec_fft
+
+test "new preserves the small part and arithmetic recovers it" {
+    let x = DoubleDouble.new(1.0, 1e-20)
+    assert x.hi() == 1.0
+    assert x.lo() == 1e-20
+    assert x.sub(DoubleDouble.ONE).hi() == 1e-20
+}
+
+test "range errors give nonfinite arithmetic results" {
+    let big = DoubleDouble.from(1e200)
+    assert !big.mul(big).is_finite()
+    assert !DoubleDouble.ONE.div(DoubleDouble.ZERO).is_finite()
+}
+
+test "constants defaults accessors and all arithmetic identities" {
+    assert DoubleDouble { } == DoubleDouble.ZERO
+    assert DoubleDouble.ONE.hi() == 1.0
+    assert DoubleDouble.ONE.lo() == 0.0
+    assert DoubleDouble.ZERO.is_finite()
+    assert DoubleDouble.ONE.add(DoubleDouble.ONE) == DoubleDouble.from(2.0)
+    assert DoubleDouble.ONE.sub(DoubleDouble.ONE) == DoubleDouble.ZERO
+    assert DoubleDouble.ONE.neg() == DoubleDouble.from(-1.0)
+    assert DoubleDouble.ONE.mul(DoubleDouble.ONE) == DoubleDouble.ONE
+    assert DoubleDouble.ONE.div(DoubleDouble.ONE) == DoubleDouble.ONE
+    assert DoubleDouble.ZERO.div(DoubleDouble.ONE) == DoubleDouble.ZERO
+    assert DoubleDouble.new(1.0, 2.0) == DoubleDouble.from(3.0)
+    let x = DoubleDouble.new(1.0, 1e-20)
+    assert x.neg().lo() == -1e-20
+    assert x.add(x).lo() == 2e-20
+}
+
+test "nonfinite inputs and each nonfinite part are detected" {
+    assert !DoubleDouble.from(std.f64.INFINITY).is_finite()
+    assert !DoubleDouble.from(std.f64.NAN).is_finite()
+    assert !(DoubleDouble { lo: std.f64.INFINITY }).is_finite()
+    assert !(DoubleDouble { lo: std.f64.NAN }).is_finite()
+    assert !DoubleDouble.new(std.f64.MAX, std.f64.MAX).is_finite()
+    assert !DoubleDouble.from(std.f64.MAX).add(DoubleDouble.from(std.f64.MAX)).is_finite()
+}
+
+test "fma keeps the exact product residual" {
+    let a = 1.0000000000000002
+    let b = 0.9999999999999998
+    let p = two_product(a, b)
+    assert p.hi == 1.0
+    assert p.lo == -4.930380657631324e-32
+    assert a * b == 1.0
+}
+
+test "Rust edge inputs keep small parts and signed zero" {
+    assert DoubleDouble.from(-0.0).hi().to_bits() == (-0.0f64).to_bits()
+    assert DoubleDouble.from(0.0).neg().lo().to_bits() == (-0.0f64).to_bits()
+    let x = DoubleDouble.new(1e150, 1e130)
+    assert x.sub(x).hi() == 0.0
+    assert DoubleDouble.from(-3e-100).div(DoubleDouble.ONE).hi() == -3e-100
+    assert DoubleDouble.from(std.f64.MIN_POSITIVE).mul(DoubleDouble.ONE).hi() == std.f64.MIN_POSITIVE
+}
+
+test "derived Rust comparisons use lexicographic parts and unordered NaN" {
+    let one = DoubleDouble.ONE
+    let more = DoubleDouble.new(1.0, 1e-20)
+    assert one.lt(more)
+    assert one.le(more)
+    assert more.gt(one)
+    assert more.ge(one)
+    assert one.le(one)
+    assert one.ge(one)
+    assert DoubleDouble.from(1e200).gt(one)
+    assert one.partial_cmp(more) == .Some(.Less)
+    assert more.partial_cmp(one) == .Some(.Greater)
+    assert one.partial_cmp(one) == .Some(.Equal)
+    let nan = DoubleDouble.from(std.f64.NAN)
+    assert nan.partial_cmp(one) == .None
+    assert !nan.lt(one) && !nan.le(one) && !nan.gt(one) && !nan.ge(one)
+    let low_nan = DoubleDouble { hi: 1.0, lo: std.f64.NAN }
+    assert low_nan.partial_cmp(one) == .None
+    assert low_nan.partial_cmp(DoubleDouble.from(2.0)) == .Some(.Less)
+}

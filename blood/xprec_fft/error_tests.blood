@@ -1,0 +1,38 @@
+namespace ricemath_xprec_fft
+
+test "all error fields and reason texts match Rust" {
+    let invalid = Error.InvalidInput { name: "self", reason: "must be finite" }
+    assert invalid.message() == "self: must be finite"
+    assert (Error.InvalidInput { name: "self", reason: "must not be negative" }).message() == "self: must not be negative"
+    assert (Error.InvalidInput { name: "n", reason: "must not be 0" }).message() == "n: must not be 0"
+    assert (Error.Length { name: "out", expected: 2, found: 1 }).message() == "out: length 1, expected 2"
+    assert (Error.Overflow { function: "sqrt" }).message() == "sqrt: the value does not fit"
+    assert Error.Write.message() == "the writer reported an error"
+    assert invalid == (Error.InvalidInput { name: "self", reason: "must be finite" })
+}
+
+priv fn error_for_test(which: u8) -> u8 fails { Error } {
+    match which {
+        0 => fail Error.InvalidInput { name: "n", reason: "must not be 0" },
+        1 => fail Error.Length { name: "out", expected: 2, found: 1 },
+        2 => fail Error.Overflow { function: "sqrt" },
+        _ => fail Error.Write
+    }
+}
+
+priv fn relay_error_for_test(which: u8) -> u8 fails { Error } { error_for_test(which)? }
+
+test "all error variants propagate through fails and question mark" {
+    for which in 0u8..4u8 {
+        let got = relay_error_for_test(which) catch {
+            Error.InvalidInput { name, reason } => { assert name == "n" && reason == "must not be 0"
+                0u8 },
+            Error.Length { name, expected, found } => { assert name == "out" && expected == 2 && found == 1
+                1u8 },
+            Error.Overflow { function } => { assert function == "sqrt"
+                2u8 },
+            Error.Write => 3u8
+        }
+        assert got == which
+    }
+}

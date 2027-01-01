@@ -1,0 +1,21 @@
+namespace ricemath_xprec_fft
+
+/// Why a function gave no result. Names and reasons follow the Rust error values.
+@derive(Eq)
+pub enum Error {
+    InvalidInput { name: str, reason: str }
+    Length { name: str, expected: u64, found: u64 }
+    Overflow { function: str }
+    Write
+}
+
+/// Format the same reason as Rust Display. No errors.
+/// Example: Error.Write.message() == "the writer reported an error".
+pub fn Error.message(e: Error) -> str {
+    match e {
+        .InvalidInput { name, reason } => "$name: $reason",
+        .Length { name, expected, found } => "$name: length $found, expected $expected",
+        .Overflow { function } => "$function: the value does not fit",
+        .Write => "the writer reported an error"
+    }
+}

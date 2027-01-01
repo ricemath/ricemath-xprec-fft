@@ -1,0 +1,52 @@
+namespace ricemath_xprec_fft
+
+// Private unsigned integer support for turn.rs: widening, times eight, division
+// and remainder. Addition and subtraction implement carries and borrows.
+@derive(Copy, Eq)
+priv struct Wide { hi: u64, lo: u64 }
+
+priv fn wide_from(v: u64) -> Wide { Wide { hi: 0, lo: v } }
+
+@overflow(wrap)
+priv fn wide_add(a: Wide, b: Wide) -> Option<Wide> {
+    let lo = a.lo + b.lo
+    let carry: u64 = if lo < a.lo { 1 } else { 0 }
+    let hi = a.hi + b.hi
+    if hi < a.hi { return .None }
+    let high = hi + carry
+    if high < hi { return .None }
+    .Some(Wide { hi: high, lo })
+}
+
+@overflow(wrap)
+priv fn wide_sub(a: Wide, b: Wide) -> Option<Wide> {
+    if a.hi < b.hi || (a.hi == b.hi && a.lo < b.lo) { return .None }
+    let borrow: u64 = if a.lo < b.lo { 1 } else { 0 }
+    .Some(Wide { hi: a.hi - b.hi - borrow, lo: a.lo - b.lo })
+}
+
+priv fn wide_mul8(a: Wide) -> Option<Wide> {
+    let .Some(b) = wide_add(a, a) else { return .None }
+    let .Some(c) = wide_add(b, b) else { return .None }
+    wide_add(c, c)
+}
+
+// Long division keeps the remainder in two words so its next shift is exact.
+priv fn wide_divrem(a: Wide, divisor: u64) -> Option<(Wide, u64)> {
+    if divisor == 0 { return .None }
+    let q = wide_from(0)
+    let r = wide_from(0)
+    let d = wide_from(divisor)
+    for i in 0u64..128u64 {
+        let bit = 127u64 - i
+        let next = if bit >= 64 { (a.hi >> (bit - 64)) & 1 } else { (a.lo >> bit) & 1 }
+        r = Wide { hi: r.lo >> 63, lo: (r.lo << 1) | next }
+        if r.hi != 0 || r.lo >= divisor {
+            let .Some(rest) = wide_sub(r, d) else { return .None }
+            r = rest
+            if bit >= 64 { q.hi = q.hi | (1u64 << (bit - 64)) }
+            else { q.lo = q.lo | (1u64 << bit) }
+        }
+    }
+    .Some((q, r.lo))
+}
