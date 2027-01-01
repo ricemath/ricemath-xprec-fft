@@ -149,6 +149,11 @@ def self_test() -> None:
         changes = [
             ("check/package.blood", "Package { ffi: [] }"),
             ("check/main.blood", "extern fn f()"),
+            ("check/main.blood", '@link("libnative.a") fn f() {}'),
+            ("check/main.blood", "fn f() { std.ffi.load() }"),
+            ("check/package.blood", 'Package { links: ["native"] }'),
+            ("check/package.blood", 'Package { linker_args: ["-lnative"] }'),
+            ("check/package.blood", 'Package { deps: [Dep { path: "../../capi" }] }'),
             ("xprec_fft/main.blood", "fn f() needs { std.sys.Fs } {}"),
             ("workspace.blood", 'Workspace { members: ["xprec_fft", "check"] }'),
             ("workspace.blood", valid["workspace.blood"].replace("0.0.25", "0.0.24")),
