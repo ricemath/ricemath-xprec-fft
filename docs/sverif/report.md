@@ -1030,7 +1030,47 @@ The Limits section still states the scalar f32 rules from the parent
 commit d7a8f2c2b8fc5eebc04bc4999041a9488ca191fa.
 No README edit is part of this verification change.
 
-Focused validation results are recorded below after the checks run.
+Command: a direct Git object comparison of README.md with the review
+base, followed by a comparison of its Limits section with the R5 parent.
+
+Output: `README equals declared base: yes` and
+`README Limits equals R5 parent: yes`; exit 0.
+The first comparison uses the complete file bytes. The second checks
+that the parent scope wording stays present.
+
+Command: `mw-test --full tests/sverif.rs tests/sverif_repairs.rs tests/number_form_docs.rs tests/number_forms.rs tests/readme_exports.rs tests/turn.rs tests/fourier.rs`
+
+Output: exit 0. The seven suites pass 51, 7, 5, 6, 2, 5 and 6 tests.
+No failures or ignored tests. The SVERIF suite takes 20.94 seconds.
+
+Command: `mw-test --full tests/double.rs tests/products.rs tests/unfold.rs`
+
+Output: exit 0; 2, 7 and 7 tests pass.
+
+Command: `mw-test --full -p ricemath-xprec-fft-capi tests/parity.rs tests/parity_products.rs tests/parity_unfold.rs tests/scalars.rs tests/boundary.rs`
+
+Output: exit 0; 25 tests pass across the five suites.
+
+Command: `cargo run --offline --locked -q -p ricemath-xprec-fft-wasm --example reference > target/python-reference.txt`
+
+Output: exit 0. This generates the binding replay prerequisite.
+The first binding run failed because that generated file was absent.
+
+Command: `mw-test --full tools/sverif/recheck_checks.mjs tools/sverif/binding_checks.mjs tools/sverif/guide_checks.mjs`
+
+Output: exit 0; 8 tests pass, 0 fail and 0 skip.
+The report checks retain B for F2 and the four stated limits.
+
+Command: `python3 -I -c 'import mpmath; print(mpmath.__version__)'`,
+`python3 -I tools/bibliography.py --check` and
+`python3 -I tools/check_fixtures.py`.
+
+Output: `1.3.0`, `bibliography: ok` and `fixtures: OK`; each exits 0.
+
+Command: `RUSTDOCFLAGS='-D missing_docs' cargo doc --offline --locked --no-deps -p ricemath-xprec-fft`
+
+Output: exit 0; documentation generated with missing docs denied.
+
 The full gate remains reserved for merge tests. No current GATE GREEN
 result is claimed here.
 
