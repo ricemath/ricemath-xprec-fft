@@ -9,3 +9,5 @@ Progress: Blood step passed 26 native tests, zero lint findings and 34,061 exact
 Progress: workspace rerun follows its C shared-library prerequisite. Source notice, libm MIT licence, thresholds and operation order verified against the locked dependency.
 Progress: final Blood rerun passed all checks after wrapper enforcement; new regressions are timed below one minute. Individual name, page, generation, bibliography, exact-number and lint-standard checks passed.
 Progress: workspace tests now pass in full. General language lint found only a read-only Go cache; rerunning Go lint with a writable cache environment. Whole gate, coverage instrumentation and platform/package replay steps remain for external acceptance.
+Progress: Go lint passed with the writable cache. The lint harness uses fake PATH links to Python-based launch shims; rerunning it with the system tool PATH fixes that setup without source edits.
+Progress: lint harness passes with system utilities. Added versioned shared-library and Rust archive rejection cases; no compiler fault or omitted hypot function was found.

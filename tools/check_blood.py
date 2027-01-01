@@ -74,7 +74,7 @@ def faults(root: Path, version: str) -> list[str]:
         for path in sorted(root.rglob("*"))
         if path.is_file()
         and ".blood" not in path.relative_to(root).parts
-        and path.suffix.lower() in {".a", ".so", ".dylib", ".dll", ".lib", ".o", ".obj"}
+        and re.search(r"\.(?:a|so(?:\.\d+)*|dylib|dll|lib|o|obj|rlib|rmeta)$", path.name)
     )
     out.extend(
         f"{root / name}: missing"
@@ -132,11 +132,11 @@ def gate_faults(text: str) -> list[str]:
     forbidden = (
         r"\b(?:cc|gcc|g\+\+|clang|clang\+\+|rustc|ld|ar|make|cmake|ninja)\s",
         r"\bcargo\s+(?!run\s+--offline\s+--locked\s+--quiet\s+--example\s+blood_table\s*>)[^\n]+",
-        r"\b(?:LD_LIBRARY_PATH|DYLD_LIBRARY_PATH|LIBRARY_PATH|LD_PRELOAD|RUSTFLAGS|RICEMATH_XPREC_FFT_LIB)\b",
+        r"\b(?:LD_LIBRARY_PATH|DYLD_LIBRARY_PATH|DYLD_FALLBACK_LIBRARY_PATH|LIBRARY_PATH|LIBPATH|LD_PRELOAD|RUSTFLAGS|RICEMATH_XPREC_FFT_LIB)\b",
         r"(?:^|\s)-(?:l|L)\S*",
         r"--(?:link|library)[\w-]*|(?:^|\s)-Wl,",
         r"\b(?:capi|ctypes|dlopen|load_library|link_args)\b",
-        r"\.(?:so|dylib|dll|a|lib)\b",
+        r"\.(?:so|dylib|dll|a|lib|rlib|rmeta)\b",
     )
     return ["Blood gate: native build or linkage is forbidden"] if any(
         re.search(pattern, code, re.MULTILINE) for pattern in forbidden
@@ -235,10 +235,11 @@ def self_test() -> None:
                 path.write_text(valid[name])
             else:
                 path.unlink()
-        artifact = root / "check/libnative.a"
-        artifact.write_bytes(b"")
-        assert any(str(artifact) in error for error in faults(root, "0.1.0"))
-        artifact.unlink()
+        for name in ("libnative.a", "libnative.so.1", "libnative.rlib", "native.dll"):
+            artifact = root / "check" / name
+            artifact.write_bytes(b"")
+            assert any(str(artifact) in error for error in faults(root, "0.1.0"))
+            artifact.unlink()
         good = "picked=2 executed=2 passed=2 failed=0 skipped=0 refused=0"
         assert summary(good, 2)
         assert not summary(good, 0)
@@ -259,6 +260,8 @@ def self_test() -> None:
         "export RUSTFLAGS=-lnative",
         "blood build -Ltarget/release -lnative",
         "python3 -c 'import ctypes'",
+        "blood build --link libnative.rlib",
+        "export DYLD_FALLBACK_LIBRARY_PATH=target/release",
     ):
         assert gate_faults(gate + "\n" + command), command
     part = (ROOT / "tools/gate.d/77-step-3.sh").read_text()
