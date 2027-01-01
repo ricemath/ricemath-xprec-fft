@@ -2,7 +2,7 @@
 
 Base: b759fa3ba6a8ad859391694c9ed646274211ea02. Recheck 1 base: 2975863a162006e44a5d8addd753c17b44aa0b69. Current grade: **B**. Historical grade after recheck 2: **B**. Recheck 2 base: 09d946e5e231bf37613f47f307c38e389a87e80f.
 
-## How the check ran
+## How the initial check ran (historical)
 
 - `python3 -I tools/sverif/fresh_points.py` made `tests/sverif/generated/fresh_points.tsv` (65 rows, mpmath 1.3.0, no row equals a fixture row; test `fresh_points_are_not_fixture_rows`).
 - The crate has no f32 form (PLAN.md), so the tests run in f64 only. The tolerances are those of the fixture tests: 2^-102 (operations, sqrt, unit), 2^-100 (dft, rfft, convolve, deconvolve), 2^-95 (czt).
@@ -22,12 +22,12 @@ Base: b759fa3ba6a8ad859391694c9ed646274211ea02. Recheck 1 base: 2975863a162006e4
 | D1.7 | yes | `src/lib.rs` pub use statements export the names; `tests/sverif.rs` compiles calls to each |
 | D1.8 | yes | `src/lib.rs` `pub use` lines against `functions` of spec/*.yaml: no name missing |
 | D1.9 | yes | `src/lib.rs` `pub use` lines against `functions` of spec/*.yaml: no name missing |
-| D1.10 | no | Finding F18: src/lib.rs exports czt_f32 and deconvolve_f32. The literal no-f32 statement is false on the current source. |
+| D1.10 | yes | `scope_documents_name_available_forms_and_exclusions` and `public_function_comments_state_their_f32_rule` pass. Scalar forms czt_f32, deconvolve_f32 and czt_ratio agree with PLAN.md and README.md; sample buffers remain double-double. |
 | D1.11 | SKIPPED | Reason: PROVENANCE.md states that no upstream code is ported. The fresh generator supplies a dash for every upstream field. There is no upstream list to compare; F2 retains this limit. |
-| D1.12 | no | Finding F18: public f32 forms now exist, contrary to this historical exclusion. |
+| D1.12 | yes | `scope_documents_name_available_forms_and_exclusions` passes. The scope includes scalar number forms and excludes arbitrary precision, quad-double and ricemath-expmath constants. |
 | D1.13 | yes | `grep -rnE 'todo!|unimplemented!|panic!|unreachable!' src/` -> no output |
 | D1.14 | yes | `grep -L 'status: implemented' spec/*.yaml` -> no output |
-| D1.15 | no | Finding F18: Cargo.toml lists libm and num_core. src/lib.rs still has no_std and forbid(unsafe_code), but the literal libm-only statement is stale. |
+| D1.15 | yes | `crate_dependencies_and_source_limits_match_the_statement` passes. The manifest names libm and ricemath-core (alias num_core); src/lib.rs has no_std and forbids unsafe code. The focused source scan finds no allocation. |
 | D2.1 | yes | `fresh_points_of_the_four_operations`, 200 independent points per operation; D2.1 count enforced by `fresh_scalar_point_counts_meet_the_statements`. |
 | D2.2 | yes | `subtraction_matches_addition_of_negative_for_1000_pairs`: 200 independent inputs times five offsets; compares both part bits. |
 | D2.3 | yes | `fresh_points_of_the_four_operations`: 200 independent multiplication points, including cross terms and exponent variation. |
@@ -35,7 +35,7 @@ Base: b759fa3ba6a8ad859391694c9ed646274211ea02. Recheck 1 base: 2975863a162006e4
 | D2.5 | yes | `new_preserves_exact_dyadic_sum_and_normalizes`: 2000 random dyadic pairs, both orders and cancellation; i128 exact sums and half-ulp bounds. This covers finite parts in the tested range, not all exponent pairs. |
 | D2.6 | yes | `fresh_points_of_sqrt_and_unit`: 100 square roots at relative 2^-102. |
 | D2.7 | yes | `fresh_points_of_sqrt_and_unit`: 200 unit pairs at absolute 2^-102 per component, including full-width u64 values. |
-| D2.8 | no | Finding F2: independent oracle coverage is only lengths 6, 9, 10, 13 and 64; the requested length set is not covered. Historical subset evidence:  fresh_points_of_dft_and_rfft (lengths 6, 9, 10, 13, 64; both directions; 13 and 64 cover Bluestein/Stockham sides) |
+| D2.8 | yes | `fresh_points_of_fft_lengths_of_d2_8_and_d2_20` passes for every length 1 through 64, 97, 128, 210, 1000 and 1009 in both directions, against independent 80-digit oracle data. `fft_length_count_check_names_a_removed_length` rejects a missing length. |
 | D2.9 | yes | fresh_points_of_dft_and_rfft (lengths 6, 9, 10, 13, 64; both directions; 13 and 64 cover Bluestein/Stockham sides) |
 | D2.10 | yes | fresh_points_of_dft_and_rfft checks independent rfft values at lengths 6, 9, 10, 13 and 64. fft_real_symmetry_and_half_spectrum compares with complex FFT. This row requests fresh points, not the full D2.8 length set. |
 | D2.11 | yes | `real_round_trips_and_czt_fft_identity`: real round trips at all lengths 1 through 30, bound sum(abs(x)) * 2^-95; missing inverse normalization would fail. |
@@ -47,7 +47,7 @@ Base: b759fa3ba6a8ad859391694c9ed646274211ea02. Recheck 1 base: 2975863a162006e4
 | D2.17 | yes | `fft_and_rfft_variances_match_direct_sums`: lengths 1 through 20, both directions, unequal component uncertainties. Direct sums use `unit`, not an FFT; comparison allows eight f64 ulps at the output scale. |
 | D2.18 | yes | `fft_and_rfft_variances_match_direct_sums`, `czt_variances_match_direct_dyadic_frequency_sums`, `convolution_and_deconvolution_variances_match_direct_sums`: 20 lengths, direct sums, unequal uncertainties. Deconvolution uses an exact impulse kernel and a nontrivial two-bin kernel. These are crate-only checks, not independent 80-digit oracle checks; returned variances are f64. |
 | D2.19 | yes | `all_uncertain_values_match_bits_and_zero_variances`: all five _u forms, 30 inputs each, both FFT directions; compares hi/lo bits and exact zero variances. Deconvolution factors also match bits. |
-| D2.20 | no | Finding F2: independent oracle coverage is only lengths 6, 9, 10, 13 and 64; the requested length set is not covered. Historical subset evidence:  fresh_points_of_dft_and_rfft (lengths 6, 9, 10, 13, 64; both directions; 13 and 64 cover Bluestein/Stockham sides) |
+| D2.20 | yes | `fresh_points_of_fft_lengths_of_d2_8_and_d2_20` passes, including Bluestein lengths 7, 11, 13, 97 and 1009, with the same oracle and bound as the smooth lengths. |
 | D3.1 | yes | unit_edges_and_errors |
 | D3.2 | yes | unit_edges_and_errors |
 | D3.3 | yes | unit_edges_and_errors (quarter turns exact); eighth-turn points (12/96, 13/96, 11/96) in fresh_points_of_sqrt_and_unit |
@@ -112,22 +112,22 @@ Base: b759fa3ba6a8ad859391694c9ed646274211ea02. Recheck 1 base: 2975863a162006e4
 | D5.10 | yes | `grep '^func [A-Z]' go/*.go go/cgo/*.go`: all listed names present (scalar operations are methods) |
 | D5.11 | yes | D5.11 focused Go checks pass for wrapper types and reachable input, length and overflow errors. Write remains reserved. |
 | D5.12 | yes | `grep '^func [A-Z]' go/*.go go/cgo/*.go`: all listed names present (scalar operations are methods) |
-| D5.13 | yes | D5.13 `TestFreshTransformBits` checks 50 fresh inputs each for five transforms. Value bits match; the f64 factor uses the documented epsilon bound. |
+| D5.13 | yes | D5.13 `TestFreshTransformBits` passes for 50 fresh inputs per transform. Value bits and the f64 factor bits match exactly; no epsilon factor bound remains. `TestSpectrumMagnitudeScaling` covers small and large norms. |
 | D5.14 | yes | D5.14 C fixture suites and Go/cgo fixture comparisons pass in the focused binding checks. |
 | D5.15 | yes | `grep '^def ' python/pyrmathxprecfft/__init__.py`: all listed names present |
 | D5.16 | SKIPPED | Reason: D5.16 test_errors_and_examples passes for reachable exceptions. The reserved internal code has no natural public-call trigger; the full literal criterion is not proved. Finding F2. |
 | D5.17 | yes | D5.17 Python scalar and transform oracle replay plus four-thread Rust bit checks pass. |
 | D5.18 | yes | no pyo3 folder on the base; not a finding (owner 2026-12-06) |
-| D5.19 | no | Finding F2: TestFreshTransformBits covers 50 inputs for five Go/C transforms, with exact value bits and an epsilon factor bound. This is not 50 fresh points per function per binding. Python and wasm checks replay fixtures. |
+| D5.19 | yes | D5.19 `tools/sverif/binding_checks.mjs` passes. Python and wasm each check at least 50 distinct fresh inputs per public function, reject fixture inputs and changed result bits, and compare Rust reference bits. Go/C fresh transform parity now includes exact factor bits. The Rust reference regenerates exactly. |
 | D5.20 | yes | D5.20 `binding_documents_name_the_public_api` compares C header names and the Go transform inventory with binding documents. |
 | D5.21 | yes | D5.21 PLAN.md records a historical build sequence. Current Go scope is in docs/go.md and D5.10-D5.14; no plan edit is needed. |
 | D6.1 | yes | D6.1 scoped presence and method-page rule: missing-doc documentation build exits 0; docs/methods/ describes rules and citation status. This closes F9 as a statement correction, not a proof of source completeness. |
 | D6.2 | yes | D6.2 shared-example rule: double_parts_example_reads_both_parts_and_finiteness passes; it reads hi and lo and tests both finite and infinite inputs. See the current command evidence. |
-| D6.3 | no | Finding F18: crate docs describe f32 number forms, while function docs still say no f32 form. The old D6.3 audit is historical. |
+| D6.3 | yes | D6.3 `public_function_comments_state_their_f32_rule` passes. Each function comment states its own rule; the available f32 forms agree with the exports. Finding F18 is closed. |
 | D6.4 | yes | D6.4 irfft now states validation and inverse-overflow output preservation. irfft_rejected_inputs_preserve_output passes all four cases. |
 | D6.5 | yes | D6.5 sqrt has a local derivation and an unread see-also citation. bibliography: ok. The six incomplete methods remain gaps; no unread paper is claimed as evidence. |
 | D6.6 | yes | bibliography: ok; D6.6 command audit below. |
-| D6.7 | yes | D6.7 accurately records the original four omitted names, as a limited inventory statement. The README export comparison now finds nine omissions. Recording omissions does not fix them: Finding F13 remains open. |
+| D6.7 | yes | D6.7 `readme_functions_names_each_export` and `readme_without_czt_f32_line_fails_naming_it` pass. The independent export comparison finds 26 names and no omissions. Finding F13 is closed. |
 | D6.8 | SKIPPED | Reason: D6.8 path-prefix scan matches only the historical search patterns in dod.md and report.md. No authoritative inventory of prohibited names exists. A two-prefix scan cannot prove the universal statement; Finding F2. |
 | D6.9 | yes | independence is explicit; D6.9 command audit below. |
 | D7.1 | yes | 515 regenerated data rows match; D7.1 command audit below. |
@@ -686,7 +686,7 @@ The Node test has a 55-second subprocess limit.
 The full gate is reserved for merge tests. This repair does not claim a new
 GATE GREEN result or assign a grade.
 
-## Independent recheck after the last fixes
+## Independent recheck before R5 (historical)
 
 Verification base: ad097e5f49c4408f0fd242b79f5df992f4458ed8.
 Starting checkout head: a4112c9a2861c703003e24a7e9f5ba8ee69a643e.
