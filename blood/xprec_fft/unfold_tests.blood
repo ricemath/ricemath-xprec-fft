@@ -1,0 +1,145 @@
+namespace ricemath_xprec_fft
+
+// Tests of unfold.blood. Exact bits against the Rust library are compared by the replay in
+// blood/check/ on the table of the Rust example blood_table.
+
+priv fn dv(xs: Vec<f64>) -> Vec<DoubleDouble> {
+    let v = Vec.filled<DoubleDouble>(0, DoubleDouble.ZERO)
+    for x in xs { v.push(DoubleDouble.from(x)) }
+    v
+}
+
+priv fn uz(n: u64) -> Vec<DoubleDouble> { Vec.filled<DoubleDouble>(n, DoubleDouble.ZERO) }
+
+priv fn cz(n: u64) -> Vec<ComplexDouble> { Vec.filled<ComplexDouble>(n, ComplexDouble { }) }
+
+priv fn close(a: DoubleDouble, v: f64) -> bool { std.f64.abs(a.hi() - v) < 1e-28 }
+
+test "deconvolve_scratch_len of small lengths, zero and overflow" {
+    assert deconvolve_scratch_len(8)? >= 32
+    assert deconvolve_scratch_len(1)? == 4 + fft_scratch_len(1)?
+    assert deconvolve_scratch_len(7)? == 28 + fft_scratch_len(7)?
+    let e0 = try deconvolve_scratch_len(0)
+    assert e0.err() == .Some(Error.InvalidInput { name: "n", reason: "must not be 0" })
+    let e1 = try deconvolve_scratch_len(std.u64.MAX)
+    assert e1.err() == .Some(Error.Overflow { function: "deconvolve_scratch_len" })
+}
+
+test "deconvolve gives the original list and a condition number of at least 1" {
+    let h = dv([3.0, 1.0, 0.0, 1.0])
+    let y = dv([4.0, 4.0, 1.0, 1.0])
+    let out = uz(4)
+    let factor = deconvolve(y, h, mut out, cz(deconvolve_scratch_len(4)?))?
+    assert close(out[0], 1.0) && close(out[1], 1.0)
+    assert factor >= 1.0
+}
+
+test "deconvolve of a delta filter is the identity with condition number 1" {
+    let h = dv([1.0, 0.0, 0.0])
+    let y = dv([2.0, 3.0, 5.0])
+    let out = uz(3)
+    let factor = deconvolve(y, h, mut out, cz(deconvolve_scratch_len(3)?))?
+    assert close(out[0], 2.0) && close(out[1], 3.0) && close(out[2], 5.0)
+    assert std.f64.abs(factor - 1.0) < 1e-12
+}
+
+test "deconvolve errors follow the order of the checks" {
+    let sc = cz(deconvolve_scratch_len(4)?)
+    let y = dv([1.0, 2.0, 3.0, 4.0])
+    let h = dv([3.0, 1.0, 0.0, 1.0])
+    let e0 = try deconvolve(uz(0), h, mut uz(0), sc)
+    assert e0.err() == .Some(Error.InvalidInput { name: "y", reason: "must not be empty" })
+    let e1 = try deconvolve(dv([1.0, std.f64.NAN]), h, mut uz(2), sc)
+    assert e1.err() == .Some(Error.InvalidInput { name: "y", reason: "must be finite" })
+    let e2 = try deconvolve(y, uz(0), mut uz(4), sc)
+    assert e2.err() == .Some(Error.InvalidInput { name: "h", reason: "must not be empty" })
+    let e3 = try deconvolve(y, dv([1.0, 1.0, 1.0]), mut uz(4), sc)
+    assert e3.err() == .Some(Error.Length { name: "h", expected: 4, found: 3 })
+    let e4 = try deconvolve(y, h, mut uz(3), sc)
+    assert e4.err() == .Some(Error.Length { name: "out", expected: 4, found: 3 })
+    let e5 = try deconvolve(y, h, mut uz(4), cz(deconvolve_scratch_len(4)? - 1))
+    assert e5.err() == .Some(Error.Length { name: "scratch", expected: deconvolve_scratch_len(4)?, found: deconvolve_scratch_len(4)? - 1 })
+}
+
+test "deconvolve names h for an exact zero in its spectrum and leaves out unchanged" {
+    let sc = cz(deconvolve_scratch_len(4)?)
+    let y = dv([1.0, 2.0, 3.0, 4.0])
+    let out = Vec.filled<DoubleDouble>(4, DoubleDouble.from(9.0))
+    let e0 = try deconvolve(y, uz(4), mut out, sc)
+    assert e0.err() == .Some(Error.InvalidInput { name: "h", reason: "has an exact zero in its spectrum" })
+    let e1 = try deconvolve(y, dv([1.0, 1.0, 1.0, 1.0]), mut out, sc)
+    assert e1.err() == .Some(Error.InvalidInput { name: "h", reason: "has an exact zero in its spectrum" })
+    assert out[0] == DoubleDouble.from(9.0)
+}
+
+test "deconvolve overflow for huge data" {
+    let sc = cz(deconvolve_scratch_len(4)?)
+    let big = Vec.filled<DoubleDouble>(4, DoubleDouble.from(1.7e308))
+    let e = try deconvolve(big, dv([3.0, 1.0, 0.0, 1.0]), mut uz(4), sc)
+    assert e.err() == .Some(Error.Overflow { function: "deconvolve" })
+}
+
+test "deconvolve_f32 rounds the condition number and reports the f32 overflow" {
+    let sc = cz(deconvolve_scratch_len(4)?)
+    let h = dv([3.0, 1.0, 0.0, 1.0])
+    let y = dv([4.0, 4.0, 1.0, 1.0])
+    let wide = deconvolve(y, h, mut uz(4), sc)?
+    let single = deconvolve_f32(y, h, mut uz(4), sc)?
+    assert single == wide.to_f32()
+    let near = Vec.filled<DoubleDouble>(0, DoubleDouble.ZERO)
+    near.push(DoubleDouble.ONE)
+    near.push(DoubleDouble.new(-1.0, 1e-50))
+    let e = try deconvolve_f32(dv([1.0, 2.0]), near, mut uz(2), cz(deconvolve_scratch_len(2)?))
+    assert e.err() == .Some(Error.Overflow { function: "`f32` result" })
+    let e2 = try deconvolve_f32(uz(0), h, mut uz(0), sc)
+    assert e2.err() == .Some(Error.InvalidInput { name: "y", reason: "must not be empty" })
+}
+
+test "deconvolve_u gives variance 0.25 for the unit filter and one deviation" {
+    let h = dv([1.0, 0.0])
+    let y = dv([3.0, 4.0])
+    let out = uz(2)
+    let var = Vec.filled<f64>(2, 0.0)
+    deconvolve_u(y, h, [0.5], mut out, mut var, cz(deconvolve_scratch_len(2)?))?
+    assert std.f64.abs(var[0] - 0.25) < 1e-12 && std.f64.abs(var[1] - 0.25) < 1e-12
+    assert close(out[0], 3.0) && close(out[1], 4.0)
+}
+
+test "deconvolve_u out has the bits of deconvolve and a zero deviation gives zero variance" {
+    let sc = cz(deconvolve_scratch_len(4)?)
+    let h = dv([3.0, 1.0, 0.0, 1.0])
+    let y = dv([4.0, 4.0, 1.0, 1.0])
+    let a = uz(4)
+    let b = uz(4)
+    let var = Vec.filled<f64>(4, 1.0)
+    let f1 = deconvolve(y, h, mut a, sc)?
+    let f2 = deconvolve_u(y, h, [0.0], mut b, mut var, sc)?
+    assert f1 == f2
+    for i in 0u64..4 {
+        assert a[i] == b[i]
+        assert var[i] == 0.0
+    }
+}
+
+test "deconvolve_u errors on std_dev, variance and the other arguments" {
+    let sc = cz(deconvolve_scratch_len(4)?)
+    let y = dv([1.0, 2.0, 3.0, 4.0])
+    let h = dv([3.0, 1.0, 0.0, 1.0])
+    let v4 = Vec.filled<f64>(4, 0.0)
+    let e0 = try deconvolve_u(uz(0), h, [1.0], mut uz(0), mut Vec.filled<f64>(0, 0.0), sc)
+    assert e0.err() == .Some(Error.InvalidInput { name: "y", reason: "must not be empty" })
+    let e1 = try deconvolve_u(y, h, [1.0], mut uz(4), mut Vec.filled<f64>(3, 0.0), sc)
+    assert e1.err() == .Some(Error.Length { name: "variance", expected: 4, found: 3 })
+    let e2 = try deconvolve_u(y, h, [1.0, 1.0], mut uz(4), mut v4, sc)
+    assert e2.err() == .Some(Error.Length { name: "std_dev", expected: 4, found: 2 })
+    let e3 = try deconvolve_u(y, h, [-0.5], mut uz(4), mut v4, sc)
+    assert e3.err() == .Some(Error.InvalidInput { name: "std_dev", reason: "must be finite and not negative" })
+    let e4 = try deconvolve_u(y, h, [std.f64.NAN], mut uz(4), mut v4, sc)
+    assert e4.err() == .Some(Error.InvalidInput { name: "std_dev", reason: "must be finite and not negative" })
+    let e5 = try deconvolve_u(y, h, [1.0], mut uz(4), mut v4, cz(deconvolve_scratch_len(4)? - 1))
+    assert e5.err() == .Some(Error.Length { name: "scratch", expected: deconvolve_scratch_len(4)?, found: deconvolve_scratch_len(4)? - 1 })
+    let e6 = try deconvolve_u(y, uz(4), [1.0], mut uz(4), mut v4, sc)
+    assert e6.err() == .Some(Error.InvalidInput { name: "h", reason: "has an exact zero in its spectrum" })
+    let e7 = try deconvolve_u(y, h, [1e200], mut uz(4), mut v4, sc)
+    assert e7.err() == .Some(Error.Overflow { function: "deconvolve_u" })
+}
