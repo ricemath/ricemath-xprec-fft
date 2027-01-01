@@ -67,6 +67,118 @@ priv fn cmp_text(o: Option<std.Ordering>) -> str {
     }
 }
 
+
+// Lists of the table: words joined by `,`. A complex sample has 4 words, a double-double 2.
+priv fn words(s: str) -> Vec<f64> {
+    let v = Vec.filled<f64>(0, 0.0)
+    if s.is_empty() { return v }
+    for w in s.split(",") { v.push(std.f64.from_bits(hex_u64(w))) }
+    v
+}
+
+priv fn cs_in(s: str) -> Vec<ricemath_xprec_fft.ComplexDouble> {
+    let w = words(s)
+    let v = Vec.filled<ricemath_xprec_fft.ComplexDouble>(0, ricemath_xprec_fft.ComplexDouble { })
+    for i in 0u64..(w.len() / 4) {
+        v.push(ricemath_xprec_fft.ComplexDouble {
+            re: ricemath_xprec_fft.DoubleDouble.new(w[4 * i], w[4 * i + 1]),
+            im: ricemath_xprec_fft.DoubleDouble.new(w[4 * i + 2], w[4 * i + 3])
+        })
+    }
+    v
+}
+
+priv fn ds_in(s: str) -> Vec<ricemath_xprec_fft.DoubleDouble> {
+    let w = words(s)
+    let v = Vec.filled<ricemath_xprec_fft.DoubleDouble>(0, ricemath_xprec_fft.DoubleDouble.ZERO)
+    for i in 0u64..(w.len() / 2) { v.push(ricemath_xprec_fft.DoubleDouble.new(w[2 * i], w[2 * i + 1])) }
+    v
+}
+
+priv fn sd_in(s: str) -> Vec<[f64; 2]> {
+    let w = words(s)
+    let v = Vec.filled<[f64; 2]>(0, [0.0, 0.0])
+    for i in 0u64..(w.len() / 2) { v.push([w[2 * i], w[2 * i + 1]]) }
+    v
+}
+
+priv fn join(parts: Vec<str>) -> str {
+    let text = ""
+    let first = true
+    for p in parts {
+        if !first { text.push(",") }
+        first = false
+        text.push(p)
+    }
+    text
+}
+
+priv fn cs_out(v: Vec<ricemath_xprec_fft.ComplexDouble>) -> str {
+    let parts = Vec.filled<str>(0, "")
+    for c in v { parts.push("${d(c.re)},${d(c.im)}") }
+    join(parts)
+}
+
+priv fn ds_out(v: Vec<ricemath_xprec_fft.DoubleDouble>) -> str {
+    let parts = Vec.filled<str>(0, "")
+    for c in v { parts.push(d(c)) }
+    join(parts)
+}
+
+priv fn vs_out(v: Vec<ricemath_xprec_fft.ComplexVariance>) -> str {
+    let parts = Vec.filled<str>(0, "")
+    for c in v { parts.push("${f(c.re)},${f(c.im)},${f(c.cov)}") }
+    join(parts)
+}
+
+priv fn cs_zero(n: u64) -> Vec<ricemath_xprec_fft.ComplexDouble> {
+    Vec.filled<ricemath_xprec_fft.ComplexDouble>(n, ricemath_xprec_fft.ComplexDouble { })
+}
+
+priv fn vs_zero(n: u64) -> Vec<ricemath_xprec_fft.ComplexVariance> {
+    Vec.filled<ricemath_xprec_fft.ComplexVariance>(n, ricemath_xprec_fft.ComplexVariance { })
+}
+
+priv fn dir_in(s: str) -> ricemath_xprec_fft.Direction {
+    if s == "Inverse" { .Inverse } else { .Forward }
+}
+
+// Runs one Fourier line. The arguments are split by `;` as the example writes them.
+priv fn run_fourier(name: str, ab: Vec<str>) -> Option<str> {
+    if name == "fft_scratch_len" {
+        let r = try ricemath_xprec_fft.fft_scratch_len(num(ab[0]))
+        return match r { .Ok(v) => .Some("$v"), .Err(e) => .Some(err(e)) }
+    }
+    if name == "fft" {
+        let out = cs_zero(num(ab[2]))
+        let r = try ricemath_xprec_fft.fft(cs_in(ab[0]), dir_in(ab[1]), mut out, cs_zero(num(ab[3])))
+        return match r { .Ok(_) => .Some(cs_out(out)), .Err(e) => .Some(err(e)) }
+    }
+    if name == "rfft" {
+        let out = cs_zero(num(ab[1]))
+        let r = try ricemath_xprec_fft.rfft(ds_in(ab[0]), mut out, cs_zero(num(ab[2])))
+        return match r { .Ok(_) => .Some(cs_out(out)), .Err(e) => .Some(err(e)) }
+    }
+    if name == "irfft" {
+        let out = Vec.filled<ricemath_xprec_fft.DoubleDouble>(num(ab[1]), ricemath_xprec_fft.DoubleDouble.ZERO)
+        let r = try ricemath_xprec_fft.irfft(cs_in(ab[0]), mut out, cs_zero(num(ab[2])))
+        return match r { .Ok(_) => .Some(ds_out(out)), .Err(e) => .Some(err(e)) }
+    }
+    if name == "fft_u" {
+        let out = cs_zero(num(ab[3]))
+        let var = vs_zero(num(ab[4]))
+        let r = try ricemath_xprec_fft.fft_u(cs_in(ab[0]), dir_in(ab[1]), sd_in(ab[2]), mut out, mut var, cs_zero(num(ab[5])))
+        return match r { .Ok(_) => .Some("${cs_out(out)};${vs_out(var)}"), .Err(e) => .Some(err(e)) }
+    }
+    if name == "rfft_u" {
+        let out = cs_zero(num(ab[2]))
+        let var = vs_zero(num(ab[3]))
+        let r = try ricemath_xprec_fft.rfft_u(ds_in(ab[0]), sd_in(ab[1]), mut out, mut var, cs_zero(num(ab[4])))
+        return match r { .Ok(_) => .Some("${cs_out(out)};${vs_out(var)}"), .Err(e) => .Some(err(e)) }
+    }
+    .None
+}
+
 /// The result text of function `name` for the inputs `args`, or .None for an unknown function.
 priv fn run(name: str, args: str) -> Option<str> {
     let ab = args.split(";")
@@ -112,6 +224,9 @@ priv fn run(name: str, args: str) -> Option<str> {
         }
         return .Some(text)
     }
+    if name == "fft_scratch_len" || name == "fft" || name == "rfft" || name == "irfft" || name == "fft_u" || name == "rfft_u" {
+        return run_fourier(name, ab)
+    }
     if name == "error_message" { return .Some(make_error(args).message()) }
     .None
 }
@@ -121,7 +236,8 @@ priv fn required() -> Vec<(str, u64)> {
     [("hi", 12), ("lo", 12), ("is_finite", 12), ("neg", 12), ("new", 12), ("from", 6),
      ("zero", 1), ("one", 1), ("add", 120), ("sub", 120), ("mul", 120), ("div", 120),
      ("partial_cmp", 12), ("lt", 12), ("le", 12), ("gt", 12), ("ge", 12),
-     ("sqrt", 18), ("unit", 44), ("fill_roots", 12), ("error_message", 7), ("hypot", 33384)]
+     ("sqrt", 18), ("unit", 44), ("fill_roots", 12), ("error_message", 7), ("hypot", 33384),
+     ("fft_scratch_len", 12), ("fft", 33), ("rfft", 24), ("irfft", 12), ("fft_u", 20), ("rfft_u", 19)]
 }
 
 priv fn replay(path: str) -> u64 needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
