@@ -50,8 +50,7 @@ def mask_rust(text: str) -> tuple[str, dict[int, str]]:
             end = block_end(text, start)
         elif match[0].startswith("//"):
             comments[text.count("\n", 0, start) + 1] = match[0][2:].strip()
-        pieces.append(text[position:start])
-        pieces.append(re.sub(r"[^\n]", " ", text[start:end]))
+        pieces.extend((text[position:start], re.sub(r"[^\n]", " ", text[start:end])))
         position = end
     pieces.append(text[position:])
     return "".join(pieces), comments
