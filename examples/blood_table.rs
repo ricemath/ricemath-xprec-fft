@@ -417,8 +417,8 @@ fn fl(i: usize) -> f64 {
 fn samples(n: usize) -> Vec<ComplexDouble> {
     (0..n)
         .map(|i| {
-            let a = (fl((i * 7 + 3) % 11) - 4.5;
-            let b = (fl((i * 5 + 1) % 9) * 0.37 - 1.0;
+            let a = fl((i * 7 + 3) % 11) - 4.5;
+            let b = fl((i * 5 + 1) % 9) * 0.37 - 1.0;
             ComplexDouble {
                 re: DoubleDouble::new(a, 1e-18 * (fl(i) + 1.0)),
                 im: DoubleDouble::new(b, -1e-19 * (fl(i) + 2.0)),
@@ -430,12 +430,7 @@ fn samples(n: usize) -> Vec<ComplexDouble> {
 /// Deterministic real samples.
 fn reals(n: usize) -> Vec<DoubleDouble> {
     (0..n)
-        .map(|i| {
-            DoubleDouble::new(
-                (fl((i * 3 + 2) % 7) * 0.41 - 1.2,
-                1e-17 * (fl(i) + 1.0),
-            )
-        })
+        .map(|i| DoubleDouble::new(fl((i * 3 + 2) % 7) * 0.41 - 1.2, 1e-17 * (fl(i) + 1.0)))
         .collect()
 }
 
@@ -637,7 +632,6 @@ fn rfft_cases(o: &mut Out) {
         4,
         need(4),
     );
-
 }
 
 /// `fft_u` and `rfft_u`: one deviation, n deviations, each error.
