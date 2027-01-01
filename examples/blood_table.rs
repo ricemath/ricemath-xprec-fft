@@ -94,6 +94,7 @@ fn main() {
     turn_cases(&mut o);
     error_cases(&mut o);
     fixture_cases(&mut o);
+    hypot_cases(&mut o);
 }
 
 /// Unit line of the roots of unity.
@@ -277,6 +278,130 @@ fn fixture_cases(o: &mut Out) {
                 }
             }
             _ => {}
+        }
+    }
+}
+
+/// Fixed input bits for libm's magnitude, scaling and exponent-gap branches.
+fn hypot_inputs() -> Vec<(u64, u64)> {
+    let mut inputs = Vec::new();
+    let special = [
+        0,
+        1 << 63,
+        1,
+        0x8000_0000_0000_0001,
+        0x000f_ffff_ffff_ffff,
+        0x0010_0000_0000_0000,
+        0x3ff0_0000_0000_0000,
+        0xbff0_0000_0000_0000,
+        0x7fef_ffff_ffff_ffff,
+        0xffef_ffff_ffff_ffff,
+        0x7ff0_0000_0000_0000,
+        0xfff0_0000_0000_0000,
+        0x7ff8_0000_0000_0000,
+        0xfff8_0000_0000_0000,
+        0x7ff8_0000_0000_0123,
+        0x7ff0_0000_0000_0001,
+    ];
+    for x in special {
+        for y in special {
+            inputs.push((x, y));
+        }
+    }
+    // Branches in libm 0.2.16 src/math/hypot.rs: ex > 0x5fd,
+    // ey < 0x23d, and ex - ey > 64. Include adjacent representable values.
+    for boundary in [
+        0x0010_0000_0000_0000u64,
+        0x23d0_0000_0000_0000,
+        0x5fe0_0000_0000_0000,
+        0x3bf0_0000_0000_0000,
+        0x3be0_0000_0000_0000,
+    ] {
+        for x in [boundary - 1, boundary, boundary + 1] {
+            for y in [x, boundary, 0x3ff0_0000_0000_0000] {
+                hypot_permutations(&mut inputs, x, y);
+            }
+        }
+    }
+    // Each finite exponent occurs. Integer arithmetic fixes the mantissas and
+    // the second exponent; no platform math or random state supplies inputs.
+    for i in 0u64..2048 {
+        let exponent = i % 2047;
+        let mantissa = i.wrapping_mul(0x9e37_79b9_7f4a_7c15) & 0x000f_ffff_ffff_ffff;
+        let x = (exponent << 52) | mantissa;
+        let y = (((i * 719 + 37) % 2047) << 52) | (mantissa ^ 0x000a_aaaa_aaaa_aaaa);
+        hypot_permutations(&mut inputs, x, y);
+        // Nearby magnitudes also exercise the compensated square path across
+        // the range instead of taking only the exponent-gap shortcut.
+        hypot_permutations(&mut inputs, x, (exponent << 52) | (mantissa >> 1));
+    }
+    inputs
+}
+
+fn hypot_permutations(inputs: &mut Vec<(u64, u64)>, x: u64, y: u64) {
+    for sx in [0, 1u64 << 63] {
+        for sy in [0, 1u64 << 63] {
+            inputs.push((x | sx, y | sy));
+            inputs.push((y | sy, x | sx));
+        }
+    }
+}
+
+fn hypot_cases(o: &mut Out) {
+    for (x, y) in hypot_inputs() {
+        let (a, b) = (f64::from_bits(x), f64::from_bits(y));
+        o.line(
+            "hypot",
+            &format!("{};{}", f(a), f(b)),
+            &f(libm::hypot(a, b)),
+        );
+    }
+}
+
+#[cfg(test)]
+mod hypot_tests {
+    #[test]
+    fn replay_uses_the_unchanged_private_source() {
+        assert_eq!(
+            include_str!("../blood/xprec_fft/math_hypot.blood"),
+            include_str!("../blood/check/math_hypot.blood"),
+        );
+    }
+
+    #[test]
+    fn deterministic_hypot_inputs_cover_range_and_boundaries() {
+        let inputs = super::hypot_inputs();
+        assert_eq!(inputs, super::hypot_inputs());
+        assert_eq!(inputs.len(), 33_384);
+        let mut exponents = [false; 2047];
+        for &(x, _) in &inputs {
+            let exponent = ((x & 0x7fff_ffff_ffff_ffff) >> 52) as usize;
+            if let Some(present) = exponents.get_mut(exponent) {
+                *present = true;
+            }
+        }
+        assert!(exponents.into_iter().all(|present| present));
+        for bits in [
+            0,
+            1 << 63,
+            1,
+            0x000f_ffff_ffff_ffff,
+            0x7fef_ffff_ffff_ffff,
+            0x7ff0_0000_0000_0000,
+            0xfff0_0000_0000_0000,
+            0x7ff8_0000_0000_0000,
+        ] {
+            assert!(inputs.iter().any(|&(x, _)| x == bits));
+        }
+        for boundary in [
+            0x0010_0000_0000_0000u64,
+            0x23d0_0000_0000_0000,
+            0x5fe0_0000_0000_0000,
+            0x3bf0_0000_0000_0000,
+        ] {
+            for bits in [boundary - 1, boundary, boundary + 1] {
+                assert!(inputs.iter().any(|&(x, y)| x == bits || y == bits));
+            }
         }
     }
 }

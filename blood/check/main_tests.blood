@@ -1,0 +1,53 @@
+namespace check
+
+// The Blood step writes the Rust table before it runs these native tests.
+test "Given the Rust table when replay runs then all result bits match" {
+    provide { std.sys.Host } {
+        let started = std.perf.now_ns()
+        let result: Option<u64> = try replay("../table.tsv")
+        assert result == .Some(0)
+        assert std.perf.now_ns() - started < 60000000000
+    }
+}
+
+test "Given a valid hypot line when one result bit changes then replay fails" {
+    provide { std.sys.Host } {
+        let started = std.perf.now_ns()
+        let original: Option<str> = try std.sys.Fs.read_text("../table.tsv")
+        let .Some(text) = original else {
+            assert false
+            return
+        }
+        let changed = ""
+        let flipped = false
+        for line in text.lines() {
+            if line.is_empty() { continue }
+            let c = line.split("\t")
+            if !flipped && c[1] == "hypot" {
+                let bits = hex_u64(c[3]) ^ 1
+                changed.push("${c[0]}\t${c[1]}\t${c[2]}\t${hex64(bits)}\n")
+                flipped = true
+            } else {
+                changed.push("$line\n")
+            }
+        }
+        assert flipped
+        let saved = try std.sys.Fs.write("../hypot-bit.tsv", std.bytes.of_str(changed))
+        match saved {
+            .Ok(_) => {},
+            .Err(_) => { assert false
+                return }
+        }
+        let result: Option<u64> = try replay("../hypot-bit.tsv")
+        assert result == .Some(1)
+        assert std.perf.now_ns() - started < 60000000000
+    }
+}
+
+test "Given hypot case counts when replay requires inputs then every case is required" {
+    let count: u64 = 0
+    for pair in required() {
+        if pair.0 == "hypot" { count = count + pair.1 }
+    }
+    assert count == 33384
+}
