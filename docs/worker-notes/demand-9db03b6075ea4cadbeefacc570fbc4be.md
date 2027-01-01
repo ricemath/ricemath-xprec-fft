@@ -5,3 +5,4 @@ I will run focused offline tests and individual checks without the whole gate.
 Read the locked hypot source and existing notices. The table and replay lack hypot; Blood 0.0.25 is available. Next add a failing table test and native replay access without a public library function.
 The new Rust coverage test failed before implementation, then passed with 33,384 hypot cases. Added a check-only source link so the replay can compile the private port without exporting library math.
 Blood refuses source symlinks by design. Replaced the link with an exact source copy and a Rust equality test. Running the declared Blood step and individual policy, lint, page and function-list checks.
+The Blood step passed: 25 native tests, zero lint findings, and 34,061 exact replay lines including every hypot case. No port correction or omitted function was needed. Two generated tables are identical; broader offline checks are running.
