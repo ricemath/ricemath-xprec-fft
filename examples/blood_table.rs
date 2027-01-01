@@ -86,11 +86,25 @@ fn ord(o: Option<core::cmp::Ordering>) -> String {
     .to_string()
 }
 
-#[expect(clippy::too_many_lines, reason = "one flat list of cases")]
 fn main() {
     let mut o = Out {
         counts: std::collections::BTreeMap::new(),
     };
+    arith_cases(&mut o);
+    turn_cases(&mut o);
+    error_cases(&mut o);
+    fixture_cases(&mut o);
+}
+
+/// Unit line of the roots of unity.
+fn unit_line(k: u64, n: u64) -> String {
+    match unit(k, n) {
+        Ok(w) => format!("{},{}", d(w.re), d(w.im)),
+        Err(e) => err(e),
+    }
+}
+
+fn arith_cases(o: &mut Out) {
     let inf = f64::INFINITY;
     let nan = f64::NAN;
     let max = f64::MAX;
@@ -164,6 +178,9 @@ fn main() {
     ] {
         o.one("sqrt", &a, &|x| x.sqrt().map_or_else(err, d));
     }
+}
+
+fn turn_cases(o: &mut Out) {
     // Roots of unity: the turn reduction, each octant boundary and the largest counts.
     let kn: [(u64, u64); 14] = [
         (0, 1),
@@ -181,13 +198,12 @@ fn main() {
         (7, 8),
         (1, 3),
     ];
-    let unit_line = |k: u64, n: u64| match unit(k, n) {
-        Ok(w) => format!("{},{}", d(w.re), d(w.im)),
-        Err(e) => err(e),
-    };
     for (k, n) in kn {
         o.line("unit", &format!("{k};{n}"), &unit_line(k, n));
     }
+}
+
+fn error_cases(o: &mut Out) {
     // Error values and their reason texts.
     let errors: [(&str, Error); 7] = [
         (
@@ -233,6 +249,9 @@ fn main() {
     for (input, e) in errors {
         o.line("error_message", input, &e.to_string());
     }
+}
+
+fn fixture_cases(o: &mut Out) {
     // The fixture rows: the inputs of each ported function.
     for row in FIXTURES.lines().skip(2) {
         let c: Vec<&str> = row.split('\t').collect();
