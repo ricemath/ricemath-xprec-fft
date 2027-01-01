@@ -7,6 +7,7 @@
 //! computed when the example runs; no result is stored.
 
 use ricemath_xprec_fft::{DoubleDouble, Error, unit};
+use std::io::Write;
 
 /// The fixture rows that hold inputs for the ported functions.
 const FIXTURES: &str = include_str!("../tests/fixtures/values.tsv");
@@ -40,7 +41,9 @@ fn err(e: Error) -> String {
 
 /// Builds a number from the text `hi,lo` of its bits.
 fn parse(s: &str) -> DoubleDouble {
-    let mut it = s.split(',').map(|h| f64::from_bits(u64::from_str_radix(h, 16).unwrap_or(0)));
+    let mut it = s
+        .split(',')
+        .map(|h| f64::from_bits(u64::from_str_radix(h, 16).unwrap_or(0)));
     let hi = it.next().unwrap_or(0.0);
     let lo = it.next().unwrap_or(0.0);
     DoubleDouble::new(hi, lo)
@@ -54,7 +57,7 @@ struct Out {
 impl Out {
     fn line(&mut self, name: &str, inputs: &str, result: &str) {
         let n = self.counts.entry(name.to_string()).or_insert(0);
-        println!("{name}#{n}\t{name}\t{inputs}\t{result}");
+        let _ = writeln!(std::io::stdout(), "{name}#{n}\t{name}\t{inputs}\t{result}");
         *n += 1;
     }
     /// Emits the result of a function of one number.
@@ -62,7 +65,13 @@ impl Out {
         self.line(name, a, &r(parse(a)));
     }
     /// Emits the result of a function of two numbers.
-    fn two(&mut self, name: &str, a: &str, b: &str, r: &dyn Fn(DoubleDouble, DoubleDouble) -> String) {
+    fn two(
+        &mut self,
+        name: &str,
+        a: &str,
+        b: &str,
+        r: &dyn Fn(DoubleDouble, DoubleDouble) -> String,
+    ) {
         self.line(name, &format!("{a};{b}"), &r(parse(a), parse(b)));
     }
 }
@@ -77,6 +86,7 @@ fn ord(o: Option<core::cmp::Ordering>) -> String {
     .to_string()
 }
 
+#[expect(clippy::too_many_lines, reason = "one flat list of cases")]
 fn main() {
     let mut o = Out {
         counts: std::collections::BTreeMap::new(),
@@ -126,7 +136,9 @@ fn main() {
         (10, 11),
     ];
     for (i, j) in pairs {
-        let (a, b) = (&nums[i], &nums[j]);
+        let (Some(a), Some(b)) = (nums.get(i), nums.get(j)) else {
+            continue;
+        };
         o.two("add", a, b, &|x, y| d(x + y));
         o.two("sub", a, b, &|x, y| d(x - y));
         o.two("mul", a, b, &|x, y| d(x * y));
@@ -207,11 +219,14 @@ fn main() {
                 found: 3,
             },
         ),
-        ("Length,y,0,18446744073709551615", Error::Length {
-            name: "y",
-            expected: 0,
-            found: usize::MAX,
-        }),
+        (
+            "Length,y,0,18446744073709551615",
+            Error::Length {
+                name: "y",
+                expected: 0,
+                found: usize::MAX,
+            },
+        ),
         ("Overflow,sqrt", Error::Overflow { function: "sqrt" }),
         ("Write", Error::Write),
     ];
