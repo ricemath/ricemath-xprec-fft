@@ -794,22 +794,34 @@ fn unfold_cases(o: &mut Out) {
     deconvolve_line(o, &[nan, one], &[one, one], 2, 8);
     deconvolve_line(o, &y4, &[], 4, need(4));
     deconvolve_line(o, &y4, &[one, nan, one, one], 4, need(4));
-    deconvolve_line(o, &y4, &h4[..3], 4, need(4));
+    deconvolve_line(o, &y4, h4.get(..3).unwrap_or(&[]), 4, need(4));
     deconvolve_line(o, &y4, &h4, 3, need(4));
     deconvolve_line(o, &y4, &h4, 4, need(4) - 1);
     deconvolve_line(o, &y4, &[DoubleDouble::ZERO; 4], 4, need(4));
     deconvolve_line(o, &y4, &[one; 4], 4, need(4));
     let big = [DoubleDouble::from(1.7e308); 4];
     deconvolve_line(o, &big, &h4, 4, need(4));
-    deconvolve_line(o, &y4, &[DoubleDouble::from(1e-300), one, one, one], 4, need(4));
-    deconvolve_line(o, &[DoubleDouble::from(1e300); 2], &[DoubleDouble::from(1e-300), DoubleDouble::ZERO], 2, need(2));
+    deconvolve_line(
+        o,
+        &y4,
+        &[DoubleDouble::from(1e-300), one, one, one],
+        4,
+        need(4),
+    );
+    deconvolve_line(
+        o,
+        &[DoubleDouble::from(1e300); 2],
+        &[DoubleDouble::from(1e-300), DoubleDouble::ZERO],
+        2,
+        need(2),
+    );
     // A condition number that is finite in `f64` and outside `f32`.
     let near = [one, DoubleDouble::new(-1.0, 1e-50)];
     deconvolve_line(o, &[one, DoubleDouble::from(2.0)], &near, 2, need(2));
     // Errors of `deconvolve_u`.
     let sc = need(4);
     deconvolve_u_line(o, &[], &h4, &[1.0], (0, 0, 0));
-    deconvolve_u_line(o, &y4, &h4[..3], &[1.0], (4, 4, sc));
+    deconvolve_u_line(o, &y4, h4.get(..3).unwrap_or(&[]), &[1.0], (4, 4, sc));
     deconvolve_u_line(o, &y4, &h4, &[1.0], (3, 4, sc));
     deconvolve_u_line(o, &y4, &h4, &[1.0], (4, 3, sc));
     deconvolve_u_line(o, &y4, &h4, &[1.0, 1.0], (4, 4, sc));
