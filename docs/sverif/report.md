@@ -1076,6 +1076,20 @@ Command: `mw-test --full --doc src/double.rs`, then separately
 
 Output: each exits 0; 1, 2, 6, 6 and 3 examples pass, respectively.
 
+Command: the in-memory oracle regeneration procedure described above.
+
+Output: `fresh oracle regeneration: 1125 data rows equal`;
+`fresh FFT regeneration: 138 rows equal; 69 lengths; both directions`;
+`fixture regeneration: 515 data rows equal; no file written`; exit 0.
+The first probe used the wrong cache attribute and stopped before making
+rows. The successful probe caches `mp.expjpi`; no formula was changed.
+
+Command: `mw-test --full tools/sverif/recheck_checks.mjs`,
+`git diff --check` and `node --check tools/sverif/recheck_checks.mjs`.
+
+Output: 3 report checks pass; both static checks exit 0.
+F2 remains a B limit for D1.11, D5.8, D5.16 and D6.8.
+
 The full gate remains reserved for merge tests. No current GATE GREEN
 result is claimed here.
 
