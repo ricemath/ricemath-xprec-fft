@@ -1,0 +1,1 @@
+- Correct the README export descriptions for the scalar f32 forms. The sample buffers stay double-double. Keep the complete export list.
