@@ -1,0 +1,18 @@
+namespace check
+
+test "Given hypot bits when one bit differs then exact comparison rejects" {
+    let args = "4008000000000000;4010000000000000"
+    let .Some(got) = run("hypot", args) else { assert false
+        return }
+    let changed = hex64(hex_u64(got) ^ 1)
+    assert got != changed
+    assert run("hypot", args) == .Some(got)
+}
+
+test "Given hypot case counts when replay requires inputs then every case is required" {
+    let count: u64 = 0
+    for pair in required() {
+        if pair.0 == "hypot" { count = count + pair.1 }
+    }
+    assert count == 33384
+}

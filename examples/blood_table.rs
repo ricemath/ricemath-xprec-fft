@@ -361,6 +361,14 @@ fn hypot_cases(o: &mut Out) {
 #[cfg(test)]
 mod hypot_tests {
     #[test]
+    fn replay_uses_the_unchanged_private_source() {
+        assert_eq!(
+            include_str!("../blood/xprec_fft/math_hypot.blood"),
+            include_str!("../blood/check/math_hypot.blood"),
+        );
+    }
+
+    #[test]
     fn deterministic_hypot_inputs_cover_range_and_boundaries() {
         let inputs = super::hypot_inputs();
         assert_eq!(inputs, super::hypot_inputs());
