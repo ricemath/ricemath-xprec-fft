@@ -76,6 +76,8 @@ def package_faults(
     """Check the library manifest and compiler pin."""
     reasons = []
     if path.parent == root / "xprec_fft" and path.name == "package.blood":
+        if not re.search(r'\bname\s*:\s*"ricemath_xprec_fft"', text):
+            reasons.append("name must be ricemath_xprec_fft")
         if not re.search(r'\bversion\s*:\s*"' + re.escape(version) + '"', text):
             reasons.append("version must equal Cargo.toml")
         if not re.search(r"\bcaps\s*:\s*\[\s*\]", code):
@@ -156,6 +158,7 @@ def self_test() -> None:
             ("xprec_fft/package.blood", package.replace(a, b))
             for a, b in (
                 ('"0.1.0"', '"0.2.0"'),
+                ('"ricemath_xprec_fft"', '"wrong_name"'),
                 ("caps: []", "caps: [.Fs]"),
                 ("caps: []", "caps: [], deps: []"),
                 ("caps: []", "caps: [], test_deps: []"),
