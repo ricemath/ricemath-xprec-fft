@@ -1,0 +1,2 @@
+- Add the exact-number gate check for 6 hand-written Rust source files. The check has in-memory tests.
+- Leave src/products.rs outside the scope: 1 refused literal. Leave src/turn.rs outside the scope: 1 refused literal. Generated files stay outside the scope.
