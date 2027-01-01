@@ -13,3 +13,5 @@ The revised Blood step passes all 26 native tests, native lint and all 34,061 re
 The workspace run passed the Rust and importer tests except capi/tests/soname.rs: the development shared library was not built. Building the existing C package, then rerunning that test; no source change is needed.
 All 26 Blood tests and the exact replay are green. Rust example tests run in 0.01 seconds. Focused mw-test --full passes all five selected name, page and gate-scope tests in 10 seconds.
 The C shared-library build fixed both existing SONAME tests; their focused rerun passed. Added explicit one-minute budgets to both full-table Blood tests and am verifying the final Blood step with elapsed time.
+Final: the timed Blood step passed in 10.63 seconds, including 26 tests, zero lint findings and 34,061 exact replay lines. Both SONAME tests pass after the required shared-library build. No function is omitted and no compiler fault was found.
+Finished all task code and focused verification. Whole gate, coverage instrumentation and unrelated language gates were not run under the worker rules. No fixture, library API, Petri net or database path changed.
