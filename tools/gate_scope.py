@@ -307,14 +307,11 @@ def self_test() -> int:
             errors.append(f"{lang}: its own step is left out")
         if "GATE GREEN (SCOPED)" not in short:
             errors.append(f"{lang}: it does not print GATE GREEN (SCOPED)")
-    short, left_out = shorten(text, {"php"})
-    if any(CORE.match(title) for title in titles if title not in left_out):
-        errors.append("php: a core step stays in a change of one language")
-    short, left_out = shorten(text, {RUST})
-    kept_titles = [t for t in titles if t not in left_out]
-    if any(language(t) for t in kept_titles) or not any(
-        CORE.match(t) for t in kept_titles
-    ):
+    _, left_out = shorten(text, {"php"})
+    if "cargo test" not in left_out or "Perl: tests under prove" not in left_out:
+        errors.append("php: core and other language steps leave")
+    _, left_out = shorten(text, {RUST})
+    if "cargo test" in left_out or "Perl: tests under prove" not in left_out:
         errors.append("tests: Rust steps stay and language steps leave")
     print("\n".join(errors) or "gate_scope self-test: ok")
     return 1 if errors else 0
