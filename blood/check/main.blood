@@ -99,6 +99,14 @@ priv fn run(name: str, args: str) -> Option<str> {
             .Err(e) => .Some(err(e))
         }
     }
+    if name == "fill_roots" {
+        let len = num(args)
+        let tw = Vec.filled<ricemath_xprec_fft.ComplexDouble>(len, ricemath_xprec_fft.ComplexDouble { })
+        ricemath_xprec_fft.fill_roots(mut tw)
+        let parts = Vec.new<str>()
+        for w in tw { parts.push("${d(w.re)},${d(w.im)}") }
+        return .Some(parts.join(";"))
+    }
     if name == "error_message" { return .Some(make_error(args).message()) }
     .None
 }
@@ -108,7 +116,7 @@ priv fn required() -> Vec<(str, u64)> {
     [("hi", 12), ("lo", 12), ("is_finite", 12), ("neg", 12), ("new", 12), ("from", 6),
      ("zero", 1), ("one", 1), ("add", 120), ("sub", 120), ("mul", 120), ("div", 120),
      ("partial_cmp", 12), ("lt", 12), ("le", 12), ("gt", 12), ("ge", 12),
-     ("sqrt", 18), ("unit", 44), ("error_message", 7), ("hypot", 33384)]
+     ("sqrt", 18), ("unit", 44), ("fill_roots", 12), ("error_message", 7), ("hypot", 33384)]
 }
 
 priv fn replay(path: str) -> u64 needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {

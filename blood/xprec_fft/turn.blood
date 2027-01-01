@@ -93,6 +93,7 @@ priv fn place(octant: u64, c: DoubleDouble, s: DoubleDouble) -> ComplexDouble {
 pub fn fill_roots(mut tw: Vec<ComplexDouble>) {
     let len = tw.len()
     let n = len
+    if len == 0 { return }
     if len % 8 != 0 {
         for k in 0u64..len {
             tw[k] = unit(k, n) ?? ComplexDouble { }
