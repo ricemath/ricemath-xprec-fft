@@ -96,91 +96,140 @@ pub fn bench_unit(mut b: std.perf.Bencher) -> u64 {
 }
 
 pub fn bench_fft_forward_16(mut b: std.perf.Bencher) -> u64 {
+    let bad = 0u64
     let x = samples(16)
     let out = cz(16)
     let sc = cz(scratch_fft(16))
     while b.step() {
-        try { ricemath_xprec_fft.fft(x, .Forward, mut out, sc)? } catch { _ => () }
+        try { ricemath_xprec_fft.fft(x, .Forward, mut out, sc)? } catch {
+            ricemath_xprec_fft.Error.InvalidInput { name, reason } => bad = bad + 1
+            ricemath_xprec_fft.Error.Length { .. } => bad = bad + 1
+            ricemath_xprec_fft.Error.Overflow { .. } => bad = bad + 1
+            ricemath_xprec_fft.Error.Write => bad = bad + 1
+        }
     }
-    live(out[1].re.hi())
+    live(out[1].re.hi()) + bad
 }
 
 pub fn bench_fft_inverse_16(mut b: std.perf.Bencher) -> u64 {
+    let bad = 0u64
     let x = samples(16)
     let out = cz(16)
     let sc = cz(scratch_fft(16))
     while b.step() {
-        try { ricemath_xprec_fft.fft(x, .Inverse, mut out, sc)? } catch { _ => () }
+        try { ricemath_xprec_fft.fft(x, .Inverse, mut out, sc)? } catch {
+            ricemath_xprec_fft.Error.InvalidInput { name, reason } => bad = bad + 1
+            ricemath_xprec_fft.Error.Length { .. } => bad = bad + 1
+            ricemath_xprec_fft.Error.Overflow { .. } => bad = bad + 1
+            ricemath_xprec_fft.Error.Write => bad = bad + 1
+        }
     }
-    live(out[1].re.hi())
+    live(out[1].re.hi()) + bad
 }
 
 pub fn bench_fft_bluestein_17(mut b: std.perf.Bencher) -> u64 {
+    let bad = 0u64
     let x = samples(17)
     let out = cz(17)
     let sc = cz(scratch_fft(17))
     while b.step() {
-        try { ricemath_xprec_fft.fft(x, .Forward, mut out, sc)? } catch { _ => () }
+        try { ricemath_xprec_fft.fft(x, .Forward, mut out, sc)? } catch {
+            ricemath_xprec_fft.Error.InvalidInput { name, reason } => bad = bad + 1
+            ricemath_xprec_fft.Error.Length { .. } => bad = bad + 1
+            ricemath_xprec_fft.Error.Overflow { .. } => bad = bad + 1
+            ricemath_xprec_fft.Error.Write => bad = bad + 1
+        }
     }
-    live(out[1].re.hi())
+    live(out[1].re.hi()) + bad
 }
 
 pub fn bench_rfft_20(mut b: std.perf.Bencher) -> u64 {
+    let bad = 0u64
     let x = reals(20)
     let out = cz(11)
     let sc = cz(scratch_fft(20))
     while b.step() {
-        try { ricemath_xprec_fft.rfft(x, mut out, sc)? } catch { _ => () }
+        try { ricemath_xprec_fft.rfft(x, mut out, sc)? } catch {
+            ricemath_xprec_fft.Error.InvalidInput { name, reason } => bad = bad + 1
+            ricemath_xprec_fft.Error.Length { .. } => bad = bad + 1
+            ricemath_xprec_fft.Error.Overflow { .. } => bad = bad + 1
+            ricemath_xprec_fft.Error.Write => bad = bad + 1
+        }
     }
-    live(out[1].re.hi())
+    live(out[1].re.hi()) + bad
 }
 
 pub fn bench_irfft_20(mut b: std.perf.Bencher) -> u64 {
+    let bad = 0u64
     let x = samples(11)
     let out = dz(20)
     let sc = cz(scratch_fft(20))
     while b.step() {
-        try { ricemath_xprec_fft.irfft(x, mut out, sc)? } catch { _ => () }
+        try { ricemath_xprec_fft.irfft(x, mut out, sc)? } catch {
+            ricemath_xprec_fft.Error.InvalidInput { name, reason } => bad = bad + 1
+            ricemath_xprec_fft.Error.Length { .. } => bad = bad + 1
+            ricemath_xprec_fft.Error.Overflow { .. } => bad = bad + 1
+            ricemath_xprec_fft.Error.Write => bad = bad + 1
+        }
     }
-    live(out[1].hi())
+    live(out[1].hi()) + bad
 }
 
 pub fn bench_fft_u_16(mut b: std.perf.Bencher) -> u64 {
+    let bad = 0u64
     let x = samples(16)
     let out = cz(16)
     let var = Vec.filled<ricemath_xprec_fft.ComplexVariance>(16, ricemath_xprec_fft.ComplexVariance { })
     let sd: Vec<[f64; 2]> = [[0.01, 0.02]]
     let sc = cz(scratch_fft(16))
     while b.step() {
-        try { ricemath_xprec_fft.fft_u(x, .Forward, sd, mut out, mut var, sc)? } catch { _ => () }
+        try { ricemath_xprec_fft.fft_u(x, .Forward, sd, mut out, mut var, sc)? } catch {
+            ricemath_xprec_fft.Error.InvalidInput { name, reason } => bad = bad + 1
+            ricemath_xprec_fft.Error.Length { .. } => bad = bad + 1
+            ricemath_xprec_fft.Error.Overflow { .. } => bad = bad + 1
+            ricemath_xprec_fft.Error.Write => bad = bad + 1
+        }
     }
-    live(var[1].re)
+    live(var[1].re) + bad
 }
 
 pub fn bench_rfft_u_20(mut b: std.perf.Bencher) -> u64 {
+    let bad = 0u64
     let x = reals(20)
     let out = cz(11)
     let var = Vec.filled<ricemath_xprec_fft.ComplexVariance>(11, ricemath_xprec_fft.ComplexVariance { })
     let sd: Vec<[f64; 2]> = [[0.01, 0.02]]
     let sc = cz(scratch_fft(20))
     while b.step() {
-        try { ricemath_xprec_fft.rfft_u(x, sd, mut out, mut var, sc)? } catch { _ => () }
+        try { ricemath_xprec_fft.rfft_u(x, sd, mut out, mut var, sc)? } catch {
+            ricemath_xprec_fft.Error.InvalidInput { name, reason } => bad = bad + 1
+            ricemath_xprec_fft.Error.Length { .. } => bad = bad + 1
+            ricemath_xprec_fft.Error.Overflow { .. } => bad = bad + 1
+            ricemath_xprec_fft.Error.Write => bad = bad + 1
+        }
     }
-    live(var[1].re)
+    live(var[1].re) + bad
 }
 
 pub fn bench_convolve_8x5(mut b: std.perf.Bencher) -> u64 {
+    let bad = 0u64
     let x = reals(8)
     let y = reals(5)
     let out = dz(12)
     let sc = cz(ricemath_xprec_fft.convolve_scratch_len(8, 5) ?? 0)
     while b.step() {
-        try { ricemath_xprec_fft.convolve(x, y, mut out, sc)? } catch { _ => () }
+        try { ricemath_xprec_fft.convolve(x, y, mut out, sc)? } catch {
+            ricemath_xprec_fft.Error.InvalidInput { name, reason } => bad = bad + 1
+            ricemath_xprec_fft.Error.Length { .. } => bad = bad + 1
+            ricemath_xprec_fft.Error.Overflow { .. } => bad = bad + 1
+            ricemath_xprec_fft.Error.Write => bad = bad + 1
+        }
     }
-    live(out[3].hi())
+    live(out[3].hi()) + bad
 }
 
 pub fn bench_convolve_u_8x5(mut b: std.perf.Bencher) -> u64 {
+    let bad = 0u64
     let x = reals(8)
     let y = reals(5)
     let out = dz(12)
@@ -189,24 +238,40 @@ pub fn bench_convolve_u_8x5(mut b: std.perf.Bencher) -> u64 {
     let sb = fz(1, 0.02)
     let sc = cz(ricemath_xprec_fft.convolve_scratch_len(8, 5) ?? 0)
     while b.step() {
-        try { ricemath_xprec_fft.convolve_u(x, y, sa, sb, mut out, mut var, sc)? } catch { _ => () }
+        try { ricemath_xprec_fft.convolve_u(x, y, sa, sb, mut out, mut var, sc)? } catch {
+            ricemath_xprec_fft.Error.InvalidInput { name, reason } => bad = bad + 1
+            ricemath_xprec_fft.Error.Length { .. } => bad = bad + 1
+            ricemath_xprec_fft.Error.Overflow { .. } => bad = bad + 1
+            ricemath_xprec_fft.Error.Write => bad = bad + 1
+        }
     }
-    live(var[3])
+    live(var[3]) + bad
 }
 
 pub fn bench_deconvolve_16(mut b: std.perf.Bencher) -> u64 {
+    let bad = 0u64
     let y = reals(16)
     let h = filter(16)
     let out = dz(16)
     let sc = cz(ricemath_xprec_fft.deconvolve_scratch_len(16) ?? 0)
     let acc = 0.0
     while b.step() {
-        acc = try { ricemath_xprec_fft.deconvolve(y, h, mut out, sc)? } catch { _ => 0.0 }
+        acc = try { ricemath_xprec_fft.deconvolve(y, h, mut out, sc)? } catch {
+            ricemath_xprec_fft.Error.InvalidInput { name, reason } => { bad = bad + 1
+ 0.0 }
+            ricemath_xprec_fft.Error.Length { .. } => { bad = bad + 1
+ 0.0 }
+            ricemath_xprec_fft.Error.Overflow { .. } => { bad = bad + 1
+ 0.0 }
+            ricemath_xprec_fft.Error.Write => { bad = bad + 1
+ 0.0 }
+        }
     }
-    live(acc)
+    live(acc) + bad
 }
 
 pub fn bench_deconvolve_u_16(mut b: std.perf.Bencher) -> u64 {
+    let bad = 0u64
     let y = reals(16)
     let h = filter(16)
     let out = dz(16)
@@ -215,7 +280,16 @@ pub fn bench_deconvolve_u_16(mut b: std.perf.Bencher) -> u64 {
     let sc = cz(ricemath_xprec_fft.deconvolve_scratch_len(16) ?? 0)
     let acc = 0.0
     while b.step() {
-        acc = try { ricemath_xprec_fft.deconvolve_u(y, h, sd, mut out, mut var, sc)? } catch { _ => 0.0 }
+        acc = try { ricemath_xprec_fft.deconvolve_u(y, h, sd, mut out, mut var, sc)? } catch {
+            ricemath_xprec_fft.Error.InvalidInput { name, reason } => { bad = bad + 1
+ 0.0 }
+            ricemath_xprec_fft.Error.Length { .. } => { bad = bad + 1
+ 0.0 }
+            ricemath_xprec_fft.Error.Overflow { .. } => { bad = bad + 1
+ 0.0 }
+            ricemath_xprec_fft.Error.Write => { bad = bad + 1
+ 0.0 }
+        }
     }
-    live(acc)
+    live(acc) + bad
 }
