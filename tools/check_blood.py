@@ -330,7 +330,7 @@ def self_test() -> None:
     assert any("czt" in e for e in name_faults(lib, ["pub fn fft() {}"], "Not in this language: czt_ratio"))
     assert any("Not ported" in e for e in name_faults(lib, ["// Not ported: zz: r\npub fn fft() {}"], "Not in this language: czt, czt_ratio"))
     assert not name_faults(lib, ["pub fn fft() {}"], "Not in this language: czt, the endings `_ratio`")
-    assert page_faults("pre-alpha Blood 0.0.25 only ```blood\nx\n```", "x\n") == []
+    assert not page_faults("pre-alpha Blood 0.0.25 only ```blood\nx\n```", "x\n")
     assert page_faults("```blood\ny\n```", "x\n")
     part = (ROOT / "tools/gate.d/77-step-3.sh").read_text()
     assert not execution_faults(part)
