@@ -6,12 +6,12 @@ priv fn list(xs: Vec<f64>) -> Vec<ricemath_xprec_fft.DoubleDouble> {
     v
 }
 
-priv fn say(text: str) fails { ricemath_xprec_fft.Error } {
+priv fn say(text: str) needs { std.sys.Stdio } {
     let r = try std.sys.Stdio.write_out(std.bytes.of_str("$text\n"))
-    if r.err() != .None { fail .Write }
+    if r.err() != .None { return }
 }
 
-priv fn run() fails { ricemath_xprec_fft.Error } {
+priv fn run() needs { std.sys.Stdio } fails { ricemath_xprec_fft.Error } {
     let a = list([1.0, 2.0, 3.0])
     let b = list([0.0, 1.0, 0.5])
     let out = Vec.filled<ricemath_xprec_fft.DoubleDouble>(5, ricemath_xprec_fft.DoubleDouble.ZERO)
@@ -20,9 +20,9 @@ priv fn run() fails { ricemath_xprec_fft.Error } {
     let line = ""
     for i in 0u64..out.len() {
         if i > 0 { line.push(" ") }
-        line.push("${out[i].hi()}")
+        line.push("${std.f64.round(out[i].hi() * 1000000.0) / 1000000.0}")
     }
-    say(line)?
+    say(line)
     let empty = Vec.filled<ricemath_xprec_fft.DoubleDouble>(0, ricemath_xprec_fft.DoubleDouble.ZERO)
     ricemath_xprec_fft.convolve(empty, b, mut out, scratch)?
 }
@@ -30,10 +30,10 @@ priv fn run() fails { ricemath_xprec_fft.Error } {
 pub fn main() -> u8 {
     provide { std.sys.Host } {
         try { run()? } catch {
-            ricemath_xprec_fft.Error.InvalidInput { name, reason } => say("InvalidInput $name")?
-            ricemath_xprec_fft.Error.Length { .. } => say("Length")?
-            ricemath_xprec_fft.Error.Overflow { .. } => say("Overflow")?
-            ricemath_xprec_fft.Error.Write => say("Write")?
+            ricemath_xprec_fft.Error.InvalidInput { name, reason } => say("InvalidInput $name")
+            ricemath_xprec_fft.Error.Length { .. } => say("Length")
+            ricemath_xprec_fft.Error.Overflow { .. } => say("Overflow")
+            ricemath_xprec_fft.Error.Write => say("Write")
         }
         0
     }
