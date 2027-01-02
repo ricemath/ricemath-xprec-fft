@@ -179,6 +179,54 @@ priv fn run_fourier(name: str, ab: Vec<str>) -> Option<str> {
     .None
 }
 
+priv fn ds_list(v: Vec<ricemath_xprec_fft.DoubleDouble>) -> str { ds_out(v) }
+
+priv fn f32_hex(x: f32) -> str {
+    let digits = "0123456789abcdef"
+    let bits = x.to_bits()
+    let out = ""
+    for i in 0u64..8u64 {
+        let nib = ((bits >> ((7u64 - i).to_u32() * 4)) & 15).to_u64()
+        out.push(digits[nib..nib + 1])
+    }
+    out
+}
+
+priv fn fs_out(v: Vec<f64>) -> str {
+    let parts = Vec.filled<str>(0, "")
+    for c in v { parts.push(f(c)) }
+    join(parts)
+}
+
+priv fn ds_zero(n: u64) -> Vec<ricemath_xprec_fft.DoubleDouble> {
+    Vec.filled<ricemath_xprec_fft.DoubleDouble>(n, ricemath_xprec_fft.DoubleDouble.ZERO)
+}
+
+// Runs one Unfold line. The arguments are split by `;` as the example writes them.
+priv fn run_unfold(name: str, ab: Vec<str>) -> Option<str> {
+    if name == "deconvolve_scratch_len" {
+        let r = try ricemath_xprec_fft.deconvolve_scratch_len(num(ab[0]))
+        return match r { .Ok(v) => .Some("$v"), .Err(e) => .Some(err(e)) }
+    }
+    if name == "deconvolve" {
+        let out = ds_zero(num(ab[2]))
+        let r = try ricemath_xprec_fft.deconvolve(ds_in(ab[0]), ds_in(ab[1]), mut out, cs_zero(num(ab[3])))
+        return match r { .Ok(v) => .Some("${ds_list(out)};${f(v)}"), .Err(e) => .Some(err(e)) }
+    }
+    if name == "deconvolve_f32" {
+        let out = ds_zero(num(ab[2]))
+        let r = try ricemath_xprec_fft.deconvolve_f32(ds_in(ab[0]), ds_in(ab[1]), mut out, cs_zero(num(ab[3])))
+        return match r { .Ok(v) => .Some("${ds_list(out)};${f32_hex(v)}"), .Err(e) => .Some(err(e)) }
+    }
+    if name == "deconvolve_u" {
+        let out = ds_zero(num(ab[3]))
+        let var = Vec.filled<f64>(num(ab[4]), 0.0)
+        let r = try ricemath_xprec_fft.deconvolve_u(ds_in(ab[0]), ds_in(ab[1]), words(ab[2]), mut out, mut var, cs_zero(num(ab[5])))
+        return match r { .Ok(v) => .Some("${ds_list(out)};${f(v)};${fs_out(var)}"), .Err(e) => .Some(err(e)) }
+    }
+    .None
+}
+
 /// The result text of function `name` for the inputs `args`, or .None for an unknown function.
 priv fn run(name: str, args: str) -> Option<str> {
     let ab = args.split(";")
@@ -227,6 +275,9 @@ priv fn run(name: str, args: str) -> Option<str> {
     if name == "fft_scratch_len" || name == "fft" || name == "rfft" || name == "irfft" || name == "fft_u" || name == "rfft_u" {
         return run_fourier(name, ab)
     }
+    if name == "deconvolve_scratch_len" || name == "deconvolve" || name == "deconvolve_f32" || name == "deconvolve_u" {
+        return run_unfold(name, ab)
+    }
     if name == "error_message" { return .Some(make_error(args).message()) }
     .None
 }
@@ -237,7 +288,8 @@ priv fn required() -> Vec<(str, u64)> {
      ("zero", 1), ("one", 1), ("add", 120), ("sub", 120), ("mul", 120), ("div", 120),
      ("partial_cmp", 12), ("lt", 12), ("le", 12), ("gt", 12), ("ge", 12),
      ("sqrt", 18), ("unit", 44), ("fill_roots", 12), ("error_message", 7), ("hypot", 33384),
-     ("fft_scratch_len", 12), ("fft", 33), ("rfft", 24), ("irfft", 12), ("fft_u", 20), ("rfft_u", 19)]
+     ("fft_scratch_len", 12), ("fft", 33), ("rfft", 24), ("irfft", 12), ("fft_u", 20), ("rfft_u", 19),
+     ("deconvolve_scratch_len", 10), ("deconvolve", 23), ("deconvolve_f32", 23), ("deconvolve_u", 26)]
 }
 
 priv fn replay(path: str) -> u64 needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {

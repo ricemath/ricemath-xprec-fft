@@ -1,0 +1,175 @@
+namespace ricemath_xprec_fft
+
+// Ported from src/unfold.rs: deconvolve_scratch_len, deconvolve and deconvolve_u, and from
+// src/generated/unfold.rs: deconvolve_f32 (deconvolve_scratch_len and deconvolve_u have no _f32
+// form in Rust). The hypot of the spectrum size comes from the private hypot_plain of
+// math_hypot.blood. The working buffers are allocated inside the functions; a `scratch` argument
+// gives the length check of the Rust code (same error text, same order) and no other use.
+
+priv fn uf_overflow(function: str) -> Error { .Overflow { function: function.clone() } }
+
+priv fn uf_real(v: DoubleDouble) -> ComplexDouble { ComplexDouble { re: v, im: DoubleDouble.ZERO } }
+
+priv fn uf_check_real(name: str, x: Vec<DoubleDouble>) fails { Error } {
+    if x.len() == 0 { fail .InvalidInput { name: name.clone(), reason: "must not be empty" } }
+    for v in x {
+        if !v.is_finite() { fail .InvalidInput { name: name.clone(), reason: "must be finite" } }
+    }
+}
+
+priv fn uf_check_len(name: str, found: u64, expected: u64) fails { Error } {
+    if found != expected { fail .Length { name: name.clone(), expected: expected, found: found } }
+}
+
+priv fn uf_check_std(std_dev: Vec<f64>, n: u64) fails { Error } {
+    if std_dev.len() != 1 && std_dev.len() != n {
+        fail .Length { name: "std_dev", expected: n, found: std_dev.len() }
+    }
+    for s in std_dev {
+        if !(std.f64.is_finite(s) && s >= 0.0) {
+            fail .InvalidInput { name: "std_dev", reason: "must be finite and not negative" }
+        }
+    }
+}
+
+priv fn uf_cdiv(a: ComplexDouble, b: ComplexDouble) -> ComplexDouble {
+    let d = b.re.mul(b.re).add(b.im.mul(b.im))
+    ComplexDouble {
+        re: a.re.mul(b.re).add(a.im.mul(b.im)).div(d),
+        im: a.im.mul(b.re).sub(a.re.mul(b.im)).div(d)
+    }
+}
+
+/// Tells how long the scratch buffer must be for deconvolve or deconvolve_u, for n samples.
+/// No _f32 form: buffer length uses counts only.
+/// Errors: InvalidInput n when n is 0. Overflow deconvolve_scratch_len for a huge length.
+/// Example: deconvolve_scratch_len(8) is at least 32.
+pub fn deconvolve_scratch_len(n: u64) -> u64 fails { Error } {
+    if n == 0 { fail .InvalidInput { name: "n", reason: "must not be 0" } }
+    if n > std.u64.MAX / 4 { fail .Overflow { function: "deconvolve_scratch_len" } }
+    let r = try fft_scratch_len(n)
+    if r.err() != .None { fail .Overflow { function: "deconvolve_scratch_len" } }
+    let need = fft_scratch_len(n)?
+    if need > std.u64.MAX - n * 4 { fail .Overflow { function: "deconvolve_scratch_len" } }
+    n * 4 + need
+}
+
+priv fn uf_check_scratch(n: u64, scratch: Vec<ComplexDouble>) fails { Error } {
+    let need = deconvolve_scratch_len(n)?
+    if scratch.len() < need { fail .Length { name: "scratch", expected: need, found: scratch.len() } }
+}
+
+// A transform whose failure is reported as Overflow of the named function.
+priv fn uf_fft(function: str, x: Vec<ComplexDouble>, direction: Direction,
+               mut out: Vec<ComplexDouble>) fails { Error } {
+    let rest = Vec.filled<ComplexDouble>(fft_scratch_len(x.len())?, ComplexDouble { })
+    let r = try fft(x, direction, mut out, rest)
+    if r.err() != .None { fail .Overflow { function: function.clone() } }
+}
+
+// Computes x into a and the spectrum of h into c. Returns the largest over the smallest size.
+priv fn uf_core(y: Vec<DoubleDouble>, h: Vec<DoubleDouble>, mut a: Vec<ComplexDouble>,
+                mut c: Vec<ComplexDouble>) -> f64 fails { Error } {
+    let n = y.len()
+    let b = Vec.filled<ComplexDouble>(n, ComplexDouble { })
+    for i in 0u64..n { a[i] = uf_real(y[i]) }
+    uf_fft("deconvolve", a, .Forward, mut b)?
+    for i in 0u64..n { a[i] = uf_real(h[i]) }
+    uf_fft("deconvolve", a, .Forward, mut c)?
+    let big = 0.0
+    let small = std.f64.INFINITY
+    for s in c {
+        let size = hypot_plain(s.re.hi(), s.im.hi())
+        if size == 0.0 {
+            fail .InvalidInput { name: "h", reason: "has an exact zero in its spectrum" }
+        }
+        if size > big { big = size }
+        if size < small { small = size }
+    }
+    for i in 0u64..n { b[i] = uf_cdiv(b[i], c[i]) }
+    uf_fft("deconvolve", b, .Inverse, mut a)?
+    for v in a {
+        if !std.f64.is_finite(v.re.hi()) { fail .Overflow { function: "deconvolve" } }
+    }
+    big / small
+}
+
+// The shared part of deconvolve and deconvolve_u: it gives x in out and the spectrum of h in c.
+priv fn uf_run(y: Vec<DoubleDouble>, h: Vec<DoubleDouble>, mut out: Vec<DoubleDouble>,
+               mut c: Vec<ComplexDouble>) -> f64 fails { Error } {
+    let a = Vec.filled<ComplexDouble>(y.len(), ComplexDouble { })
+    let factor = uf_core(y, h, mut a, mut c)?
+    for i in 0u64..out.len() { out[i] = a[i].re }
+    factor
+}
+
+/// Undoes a smearing that a known filter caused. You give the smeared list y and the filter h,
+/// and you get the original list in out. It returns the largest over the smallest spectral size
+/// of h. Errors: InvalidInput y or h (empty, not finite) and h (exact zero in its spectrum);
+/// Length h, out, scratch; Overflow deconvolve. On an error out is unchanged.
+pub fn deconvolve(y: Vec<DoubleDouble>, h: Vec<DoubleDouble>, mut out: Vec<DoubleDouble>,
+                  scratch: Vec<ComplexDouble>) -> f64 fails { Error } {
+    uf_check_real("y", y)?
+    uf_check_real("h", h)?
+    uf_check_len("h", h.len(), y.len())?
+    uf_check_len("out", out.len(), y.len())?
+    uf_check_scratch(y.len(), scratch)?
+    let c = Vec.filled<ComplexDouble>(y.len(), ComplexDouble { })
+    uf_run(y, h, mut out, mut c)?
+}
+
+/// deconvolve with f32 numbers: it computes in f64 and rounds the condition number once.
+/// Errors: as deconvolve, and Overflow `f32` result when the result is outside the range of f32.
+pub fn deconvolve_f32(y: Vec<DoubleDouble>, h: Vec<DoubleDouble>, mut out: Vec<DoubleDouble>,
+                      scratch: Vec<ComplexDouble>) -> f32 fails { Error } {
+    let value = deconvolve(y, h, mut out, scratch)?
+    let single = value.to_f32()
+    if !std.f32.is_finite(single) && std.f64.is_finite(value) {
+        fail .Overflow { function: "`f32` result" }
+    }
+    single
+}
+
+/// The same as deconvolve, and it also gives the variance of each output. std_dev has one value
+/// for each sample of y, or one for all. Errors: as deconvolve, plus InvalidInput or Length
+/// std_dev, Length variance, Overflow deconvolve_u.
+pub fn deconvolve_u(y: Vec<DoubleDouble>, h: Vec<DoubleDouble>, std_dev: Vec<f64>,
+                    mut out: Vec<DoubleDouble>, mut variance: Vec<f64>,
+                    scratch: Vec<ComplexDouble>) -> f64 fails { Error } {
+    uf_check_real("y", y)?
+    uf_check_real("h", h)?
+    uf_check_len("h", h.len(), y.len())?
+    uf_check_len("out", out.len(), y.len())?
+    uf_check_len("variance", variance.len(), y.len())?
+    uf_check_std(std_dev, y.len())?
+    uf_check_scratch(y.len(), scratch)?
+    let n = y.len()
+    let c = Vec.filled<ComplexDouble>(n, ComplexDouble { })
+    let factor = uf_run(y, h, mut out, mut c)?
+    let a = Vec.filled<ComplexDouble>(n, ComplexDouble { })
+    let b = Vec.filled<ComplexDouble>(n, ComplexDouble { })
+    let d = Vec.filled<ComplexDouble>(n, ComplexDouble { })
+    // c holds the spectrum of h. b gets 1 / H, and d the kernel g.
+    for i in 0u64..n { b[i] = uf_cdiv(uf_real(DoubleDouble.ONE), c[i]) }
+    uf_fft("deconvolve_u", b, .Inverse, mut d)?
+    for i in 0u64..n { a[i] = uf_real(d[i].re.mul(d[i].re)) }
+    for j in 0u64..n {
+        let s = if j < std_dev.len() { std_dev[j] } else if std_dev.len() > 0 { std_dev[0] } else { 0.0 }
+        let sd = DoubleDouble.from(s)
+        b[j] = uf_real(sd.mul(sd))
+    }
+    uf_fft("deconvolve_u", a, .Forward, mut c)?
+    uf_fft("deconvolve_u", b, .Forward, mut d)?
+    for i in 0u64..n {
+        let p = c[i]
+        let q = d[i]
+        c[i] = ComplexDouble { re: p.re.mul(q.re).sub(p.im.mul(q.im)), im: p.re.mul(q.im).add(p.im.mul(q.re)) }
+    }
+    uf_fft("deconvolve_u", c, .Inverse, mut a)?
+    for i in 0u64..n {
+        let v = max0(a[i].re.hi())
+        if !std.f64.is_finite(v) { fail .Overflow { function: "deconvolve_u" } }
+        variance[i] = v
+    }
+    factor
+}
