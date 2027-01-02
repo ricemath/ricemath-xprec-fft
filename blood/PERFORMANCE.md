@@ -93,6 +93,16 @@ The computer was shared, so runs differ by more than 10 %. The gain is visible a
 
 Replay: with the Rust table from `cargo run --example blood_table` at `target/blood/table.tsv` (the copy sits in `target/blood/<dir>/`, as in the gate step), `blood test` gives 52 run, 52 pass. The two tests that fail in a copy without the table read `../table.tsv`; the failure came from the missing table, not from this change.
 
+### 2. `transform` (`fourier.blood`)
+
+No change. It has no status value made by hand: the `?? 0` and `?? ComplexDouble { }` fallbacks sit on values that `is_smooth` and the size checks already bound, and `fails` with `?` would not say the same for a private function that returns no error. Its buffers (`work`, `tw`, `a`, `b`) are made once per call, outside every loop, so no borrowed parameter or reused buffer removes a copy in a loop.
+
+### 3. `pr_core` (`products.blood`)
+
+No change. It has `fails` with `?` already for the scratch length. The three `try fft(...)` checks turn any error of `fft` into `Overflow` of the named function; `?` would pass the original error kind, so that change would alter the error behavior. The six buffers are made once per call, outside loops; the copy loops fill padded buffers and are needed.
+
+No code changed for these two files, so `blood test` and the replay result are the same as for change 1.
+
 ### Not done
 
-No other change was tried in this session (no `fails`/ownership rewrite, no buffer reuse in `transform`, `fft` or `pr_core`). These modules stay untouched: `products.blood`, `unfold.blood`, `double.blood`, `wide.blood`. No public signature changed, so no change-log part was written. No compiler fault was found, so `COMPILER-BUGS.md` has no new section.
+All modules of the task are now handled: `stock_pass` changed, `transform` and `pr_core` checked with no change needed. No public signature changed, so no change-log part was written. No compiler fault was found, so `COMPILER-BUGS.md` has no new section.
