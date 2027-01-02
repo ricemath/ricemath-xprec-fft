@@ -8,8 +8,8 @@
 
 use ricemath_xprec_fft::{
     ComplexDouble, ComplexVariance, Direction, DoubleDouble, Error, convolve, convolve_scratch_len,
-    convolve_u, deconvolve, deconvolve_f32,
-    deconvolve_scratch_len, deconvolve_u, fft, fft_scratch_len, fft_u, irfft, rfft, rfft_u, unit,
+    convolve_u, deconvolve, deconvolve_f32, deconvolve_scratch_len, deconvolve_u, fft,
+    fft_scratch_len, fft_u, irfft, rfft, rfft_u, unit,
 };
 use std::io::Write;
 
@@ -954,13 +954,31 @@ fn products_cases(o: &mut Out) {
         let r = convolve_scratch_len(n, m).map_or_else(err, |v| v.to_string());
         o.line("convolve_scratch_len", &format!("{n};{m}"), &r);
     }
-    for (n, m) in [(1_usize, 1_usize), (2, 3), (3, 3), (4, 5), (7, 2), (9, 9), (16, 1)] {
+    for (n, m) in [
+        (1_usize, 1_usize),
+        (2, 3),
+        (3, 3),
+        (4, 5),
+        (7, 2),
+        (9, 9),
+        (16, 1),
+    ] {
         let a = reals(n);
         let b = filter(m);
         convolve_line(o, &a, &b, n + m - 1, need(n, m) + 1);
         let many: Vec<f64> = (0..n).map(|i| 0.1 * (fl(i) + 1.0)).collect();
-        convolve_u_line(o, (&a, &b), (&[0.5], &[0.25]), (n + m - 1, n + m - 1, need(n, m)));
-        convolve_u_line(o, (&a, &b), (&many, &[0.0]), (n + m - 1, n + m - 1, need(n, m)));
+        convolve_u_line(
+            o,
+            (&a, &b),
+            (&[0.5], &[0.25]),
+            (n + m - 1, n + m - 1, need(n, m)),
+        );
+        convolve_u_line(
+            o,
+            (&a, &b),
+            (&many, &[0.0]),
+            (n + m - 1, n + m - 1, need(n, m)),
+        );
     }
     let a4 = reals(4);
     let b3 = filter(3);
