@@ -37,9 +37,7 @@ TOKEN = re.compile(r'//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\])*"', re.DOTALL)
 
 def clean(text: str, *, strings: bool = False) -> str:
     """Remove comments and, for code checks, string contents."""
-    return TOKEN.sub(
-        lambda m: " " if strings or not m[0].startswith('"') else m[0], text
-    )
+    return TOKEN.sub(lambda m: " " if strings or not m[0].startswith('"') else m[0], text)
 
 
 def faults(root: Path, version: str) -> list[str]:
@@ -91,9 +89,7 @@ def faults(root: Path, version: str) -> list[str]:
     return out
 
 
-def package_faults(
-    path: Path, root: Path, text: str, code: str, version: str
-) -> list[str]:
+def package_faults(path: Path, root: Path, text: str, code: str, version: str) -> list[str]:
     """Check the library manifest and compiler pin."""
     reasons = []
     if path.parent == root / "xprec_fft" and path.name == "package.blood":
@@ -108,7 +104,10 @@ def package_faults(
     if path == root / "workspace.blood":
         if not re.search(r'\btoolchain\s*:\s*"0\.0\.25"', text):
             reasons.append("toolchain must be pinned to 0.0.25")
-        members = r'\bmembers\s*:\s*\[\s*"xprec_fft"\s*,\s*"check"\s*,\s*"example"\s*,\s*"bench"\s*\]'
+        members = (
+            r'\bmembers\s*:\s*\[\s*"xprec_fft"\s*,\s*"check"\s*,'
+            r'\s*"example"\s*,\s*"bench"\s*\]'
+        )
         if not re.search(members, text):
             reasons.append("members must be xprec_fft, check, example and bench")
     return reasons
@@ -118,13 +117,9 @@ def source_faults(path: Path, root: Path, code: str) -> list[str]:
     """Keep standard math and system capabilities out of the library."""
     reasons = []
     if path.is_relative_to(root / "xprec_fft"):
-        if re.search(
-            r"\bstd\s*\.\s*(?:\w+\s*\.\s*)*(?:" + "|".join(MATH) + r")\b", code
-        ):
+        if re.search(r"\bstd\s*\.\s*(?:\w+\s*\.\s*)*(?:" + "|".join(MATH) + r")\b", code):
             reasons.append("standard math is forbidden")
-        if not path.stem.endswith("_tests") and re.search(
-            r"\bstd\s*\.\s*sys\s*\.", code
-        ):
+        if not path.stem.endswith("_tests") and re.search(r"\bstd\s*\.\s*sys\s*\.", code):
             reasons.append("non-test system access is forbidden")
     return reasons
 
@@ -142,15 +137,17 @@ def gate_faults(text: str) -> list[str]:
         r"\b(?:capi|ctypes|dlopen|load_library|link_args)\b",
         r"\.(?:so|dylib|dll|a|lib|rlib|rmeta)\b",
     )
-    return ["Blood gate: native build or linkage is forbidden"] if any(
-        re.search(pattern, code, re.MULTILINE) for pattern in forbidden
-    ) else []
+    return (
+        ["Blood gate: native build or linkage is forbidden"]
+        if any(re.search(pattern, code, re.MULTILINE) for pattern in forbidden)
+        else []
+    )
 
 
 def execution_faults(text: str) -> list[str]:
     """Require one constrained wrapper for every Blood compiler invocation."""
     wrapper = (
-        'blood_run() { (cd target/blood/work && ulimit -v 8388608 && '
+        "blood_run() { (cd target/blood/work && ulimit -v 8388608 && "
         'BLOOD_TOOLCHAIN_AUTO=0 BLOOD_OFFLINE=1 nice -n 10 blood "$@"); }'
     )
     if text.count(wrapper) != 1:
@@ -247,13 +244,12 @@ def self_test() -> None:
     """Prove each policy rejects an isolated invalid workspace and names its file."""
     with tempfile.TemporaryDirectory(prefix="blood-policy-") as tmp:
         root = Path(tmp)
-        (root / "xprec_fft").mkdir()
-        (root / "check").mkdir()
-        (root / "example").mkdir()
-        (root / "bench").mkdir()
+        for folder in ("xprec_fft", "check", "example", "bench"):
+            (root / folder).mkdir()
         valid = {
             "workspace.blood": (
-                'Workspace { members: ["xprec_fft", "check", "example", "bench"], toolchain: "0.0.25" }'
+                'Workspace { members: ["xprec_fft", "check", "example", "bench"], '
+                'toolchain: "0.0.25" }'
             ),
             "xprec_fft/package.blood": (
                 'Package { name: "ricemath_xprec_fft", version: "0.1.0", caps: [] }'
@@ -294,9 +290,7 @@ def self_test() -> None:
                 ("caps: []", "caps: [], test_deps: []"),
             )
         ]
-        changes += [
-            ("xprec_fft/main.blood", f"fn f() {{ std.f64.{name}(0) }}") for name in MATH
-        ]
+        changes += [("xprec_fft/main.blood", f"fn f() {{ std.f64.{name}(0) }}") for name in MATH]
         for name, text in changes:
             path = root / name
             path.write_text(text)
