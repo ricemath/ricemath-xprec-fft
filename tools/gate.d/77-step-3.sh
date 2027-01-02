@@ -25,6 +25,21 @@ blood_run check
 blood_run test 2>&1 | tee /dev/stderr | python3 -I tools/check_blood.py --summary
 blood_run lint
 blood_run build check.main -o ../check_bin
+blood_run build example.main -o ../example_bin
+python3 -I - <<'PY_EXAMPLE'
+import re
+import subprocess
+from pathlib import Path
+page = Path('blood/README.md').read_text()
+code = Path('blood/example/main.blood').read_text()
+assert code in re.findall(r'```blood\n(.*?)```', page, re.DOTALL), 'blood/README.md: the code differs from blood/example/main.blood'
+shown = re.search(r'Output:\n\n```text\n(.*?)```', page, re.DOTALL)
+assert shown, 'blood/README.md: no output block'
+run = subprocess.run([str(Path('target/blood/example_bin').resolve())], capture_output=True, text=True, check=False)
+assert run.returncode == 0, run.stderr
+assert run.stdout == shown[1], f'blood/README.md: the output differs from the example: {run.stdout!r}'
+print('Blood example: code and output match blood/README.md')
+PY_EXAMPLE
 python3 -I - <<'PY'
 import subprocess
 from pathlib import Path
