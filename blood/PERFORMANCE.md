@@ -91,7 +91,7 @@ Result, two runs of `blood bench --samples 5` (median ns per iteration, before i
 
 The computer was shared, so runs differ by more than 10 %. The gain is visible at the low end in the Bluestein path and in `fft_u_16`; for `fft_forward_16` it is below the noise. The change stays because it removes repeated work in the measured hotspot and costs no clarity.
 
-Replay: `blood test` gives the same count as before (52 run, 50 pass). The 2 that fail are the same two as before the change (`check.Given the Rust table ...` and the hypot bit test); a copy with the table written by `cargo run --example blood_table` still gives the same 2 failures, so the failure does not come from this change. I did not find its cause in this session.
+Replay: with the Rust table from `cargo run --example blood_table` at `target/blood/table.tsv` (the copy sits in `target/blood/<dir>/`, as in the gate step), `blood test` gives 52 run, 52 pass. The two tests that fail in a copy without the table read `../table.tsv`; the failure came from the missing table, not from this change.
 
 ### Not done
 
