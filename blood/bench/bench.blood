@@ -99,9 +99,8 @@ pub fn bench_fft_forward_16(mut b: std.perf.Bencher) -> u64 {
     let x = samples(16)
     let out = cz(16)
     let sc = cz(scratch_fft(16))
-    let ok = true
     while b.step() {
-        try { ricemath_xprec_fft.fft(x, .Forward, mut out, sc)? } catch { _ => ok = false }
+        try { ricemath_xprec_fft.fft(x, .Forward, mut out, sc)? } catch { _ => () }
     }
     live(out[1].re.hi())
 }
