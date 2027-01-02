@@ -26,6 +26,7 @@ FOLDERS = {
     "php": ("php/README.md",),
     "swift": ("swift/README.md",),
     "vb": ("vb/README.md",),
+    "blood": ("blood/README.md",),
 }
 PREPARING = "<!-- package: in preparation -->"
 FUNCTIONS = re.compile(r"^## .*function", re.IGNORECASE | re.MULTILINE)
