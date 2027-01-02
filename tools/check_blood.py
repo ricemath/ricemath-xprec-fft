@@ -84,6 +84,7 @@ def faults(root: Path, version: str) -> list[str]:
             "check/package.blood",
             "example/package.blood",
             "example/main.blood",
+            "bench/package.blood",
         )
         if not (root / name).is_file()
     )
@@ -107,9 +108,9 @@ def package_faults(
     if path == root / "workspace.blood":
         if not re.search(r'\btoolchain\s*:\s*"0\.0\.25"', text):
             reasons.append("toolchain must be pinned to 0.0.25")
-        members = r'\bmembers\s*:\s*\[\s*"xprec_fft"\s*,\s*"check"\s*,\s*"example"\s*\]'
+        members = r'\bmembers\s*:\s*\[\s*"xprec_fft"\s*,\s*"check"\s*,\s*"example"\s*,\s*"bench"\s*\]'
         if not re.search(members, text):
-            reasons.append("members must be xprec_fft, check and example")
+            reasons.append("members must be xprec_fft, check, example and bench")
     return reasons
 
 
@@ -249,9 +250,10 @@ def self_test() -> None:
         (root / "xprec_fft").mkdir()
         (root / "check").mkdir()
         (root / "example").mkdir()
+        (root / "bench").mkdir()
         valid = {
             "workspace.blood": (
-                'Workspace { members: ["xprec_fft", "check", "example"], toolchain: "0.0.25" }'
+                'Workspace { members: ["xprec_fft", "check", "example", "bench"], toolchain: "0.0.25" }'
             ),
             "xprec_fft/package.blood": (
                 'Package { name: "ricemath_xprec_fft", version: "0.1.0", caps: [] }'
@@ -259,6 +261,7 @@ def self_test() -> None:
             "check/package.blood": 'Package { name: "check", caps: [.Fs] }',
             "example/package.blood": 'Package { name: "example", caps: [.Stdio] }',
             "example/main.blood": "namespace example\n",
+            "bench/package.blood": 'Package { name: "bench", caps: [] }',
             "xprec_fft/main.blood": "// extern fn; std.f64.sin(0); std.sys.Fs\n",
         }
         for name, text in valid.items():
@@ -276,6 +279,8 @@ def self_test() -> None:
             ("workspace.blood", 'Workspace { members: ["xprec_fft", "check"] }'),
             ("example/package.blood", "Package { ffi: [] }"),
             ("example/main.blood", "extern fn f()"),
+            ("bench/package.blood", "Package { ffi: [] }"),
+            ("bench/main.blood", "extern fn f()"),
             ("workspace.blood", valid["workspace.blood"].replace("0.0.25", "0.0.24")),
         ]
         package = valid["xprec_fft/package.blood"]
