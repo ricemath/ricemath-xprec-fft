@@ -1,0 +1,167 @@
+namespace ricemath_xprec_fft
+
+// Ported from src/products.rs: convolve_scratch_len, convolve and convolve_u.
+// Not ported: czt: needs the chirp table of expi with its 30-bit index, not written in this port step.
+// Not ported: czt_scratch_len: belongs to czt.
+// Not ported: czt_u: belongs to czt.
+// The working buffers are allocated inside the functions; a `scratch` argument gives the length
+// check of the Rust code (same error text, same order) and no other use.
+
+priv fn pr_real(v: DoubleDouble) -> ComplexDouble { ComplexDouble { re: v, im: DoubleDouble.ZERO } }
+
+priv fn pr_cmul(a: ComplexDouble, b: ComplexDouble) -> ComplexDouble {
+    ComplexDouble {
+        re: a.re.mul(b.re).sub(a.im.mul(b.im)),
+        im: a.re.mul(b.im).add(a.im.mul(b.re))
+    }
+}
+
+priv fn pr_empty(name: str) -> Error { .InvalidInput { name: name.clone(), reason: "must not be empty" } }
+
+priv fn pr_check_real(name: str, x: Vec<DoubleDouble>) fails { Error } {
+    if x.len() == 0 { fail pr_empty(name) }
+    for v in x {
+        if !v.is_finite() { fail .InvalidInput { name: name.clone(), reason: "must be finite" } }
+    }
+}
+
+priv fn pr_check_len(name: str, found: u64, expected: u64) fails { Error } {
+    if found != expected { fail .Length { name: name.clone(), expected: expected, found: found } }
+}
+
+priv fn pr_check_std(name: str, std_dev: Vec<f64>, n: u64) fails { Error } {
+    if std_dev.len() != 1 && std_dev.len() != n {
+        fail .Length { name: name.clone(), expected: n, found: std_dev.len() }
+    }
+    for s in std_dev {
+        if !(std.f64.is_finite(s) && s >= 0.0) {
+            fail .InvalidInput { name: name.clone(), reason: "must be finite and not negative" }
+        }
+    }
+}
+
+priv fn pr_std_at(std_dev: Vec<f64>, j: u64) -> f64 {
+    if j < std_dev.len() { std_dev[j] } else { std_dev[0] }
+}
+
+priv fn pr_pad_len(len: u64) -> u64 {
+    let l: u64 = 1
+    while l < len { l = l * 2 }
+    l
+}
+
+priv fn pr_core_scratch(len: u64, function: str) -> u64 fails { Error } {
+    if len > (std.u64.MAX / 2 + 1) / 2 { fail .Overflow { function: function.clone() } }
+    let l = pr_pad_len(len)
+    let need = fft_scratch_len(l)?
+    if l > std.u64.MAX / 3 { fail .Overflow { function: function.clone() } }
+    if need > std.u64.MAX - l * 3 { fail .Overflow { function: function.clone() } }
+    l * 3 + need
+}
+
+/// Tells how long the scratch buffer must be for convolve or convolve_u, for lists of n and m
+/// samples. No _f32 form: buffer length uses counts only.
+/// Errors: InvalidInput n or m when one is 0. Overflow convolve_scratch_len for a huge length.
+/// Example: convolve_scratch_len(3, 5) is at least 24.
+pub fn convolve_scratch_len(n: u64, m: u64) -> u64 fails { Error } {
+    if n == 0 { fail pr_empty("n") }
+    if m == 0 { fail pr_empty("m") }
+    if n > std.u64.MAX - m { fail .Overflow { function: "convolve_scratch_len" } }
+    pr_core_scratch(n + m - 1, "convolve_scratch_len")?
+}
+
+priv fn pr_check_scratch(need: u64, scratch: Vec<ComplexDouble>) fails { Error } {
+    if scratch.len() < need { fail .Length { name: "scratch", expected: need, found: scratch.len() } }
+}
+
+// The linear convolution of two lists of complex samples, padded to a power of 2.
+priv fn pr_core(fa: Vec<ComplexDouble>, fb: Vec<ComplexDouble>, function: str) -> Vec<ComplexDouble> fails { Error } {
+    let la = fa.len()
+    let lb = fb.len()
+    let l = pr_pad_len(la + lb - 1)
+    let zero = ComplexDouble { }
+    let pa = Vec.filled<ComplexDouble>(l, zero)
+    let pb = Vec.filled<ComplexDouble>(l, zero)
+    for i in 0u64..la { pa[i] = fa[i] }
+    for i in 0u64..lb { pb[i] = fb[i] }
+    let sc = Vec.filled<ComplexDouble>(fft_scratch_len(l)?, zero)
+    let ta = Vec.filled<ComplexDouble>(l, zero)
+    let tb = Vec.filled<ComplexDouble>(l, zero)
+    let r = Vec.filled<ComplexDouble>(l, zero)
+    let ok = try fft(pa, .Forward, mut ta, sc)
+    if ok.err() != .None { fail .Overflow { function: function.clone() } }
+    let ok2 = try fft(pb, .Forward, mut tb, sc)
+    if ok2.err() != .None { fail .Overflow { function: function.clone() } }
+    for i in 0u64..l { pa[i] = pr_cmul(ta[i], tb[i]) }
+    let ok3 = try fft(pa, .Inverse, mut r, sc)
+    if ok3.err() != .None { fail .Overflow { function: function.clone() } }
+    r
+}
+
+priv fn pr_lift(x: Vec<DoubleDouble>) -> Vec<ComplexDouble> {
+    let out = Vec.filled<ComplexDouble>(x.len(), ComplexDouble { })
+    for i in 0u64..x.len() { out[i] = pr_real(x[i]) }
+    out
+}
+
+/// The linear convolution of a and b into out. out has a.len() + b.len() - 1 items and scratch
+/// has at least convolve_scratch_len(a.len(), b.len()) items. No _f32 form.
+/// Errors: InvalidInput a or b (empty, not finite); Length out or scratch; Overflow.
+/// On an error out is unchanged.
+pub fn convolve(a: Vec<DoubleDouble>, b: Vec<DoubleDouble>, mut out: Vec<DoubleDouble>,
+                scratch: Vec<ComplexDouble>) -> () fails { Error } {
+    pr_check_real("a", a)?
+    pr_check_real("b", b)?
+    let need = convolve_scratch_len(a.len(), b.len())?
+    pr_check_len("out", out.len(), a.len() + b.len() - 1)?
+    pr_check_scratch(need, scratch)?
+    let r = pr_core(pr_lift(a), pr_lift(b), "convolve")?
+    for i in 0u64..out.len() { out[i] = r[i].re }
+}
+
+priv fn pr_sq(v: DoubleDouble) -> DoubleDouble { v.mul(v) }
+
+priv fn pr_squares(x: Vec<DoubleDouble>) -> Vec<DoubleDouble> {
+    let out = Vec.filled<DoubleDouble>(x.len(), DoubleDouble.ZERO)
+    for i in 0u64..x.len() { out[i] = pr_sq(x[i]) }
+    out
+}
+
+priv fn pr_std_squares(std_dev: Vec<f64>, n: u64) -> Vec<DoubleDouble> {
+    let out = Vec.filled<DoubleDouble>(n, DoubleDouble.ZERO)
+    for i in 0u64..n { out[i] = pr_sq(DoubleDouble.from(pr_std_at(std_dev, i))) }
+    out
+}
+
+priv fn pr_add_variance(mut variance: Vec<f64>, fa: Vec<DoubleDouble>, fb: Vec<DoubleDouble>) fails { Error } {
+    let r = pr_core(pr_lift(fa), pr_lift(fb), "convolve_u")?
+    for i in 0u64..variance.len() {
+        let h = r[i].re.hi()
+        variance[i] = variance[i] + (if h > 0.0 { h } else { 0.0 })
+    }
+}
+
+/// The same as convolve, and it also gives the variance of each output. std_dev_a and std_dev_b
+/// hold one standard uncertainty for each sample, or one for all samples. No _f32 form.
+/// Errors: as convolve, and InvalidInput or Length std_dev_a, std_dev_b; Length variance.
+pub fn convolve_u(a: Vec<DoubleDouble>, b: Vec<DoubleDouble>, std_dev_a: Vec<f64>, std_dev_b: Vec<f64>,
+                  mut out: Vec<DoubleDouble>, mut variance: Vec<f64>,
+                  scratch: Vec<ComplexDouble>) -> () fails { Error } {
+    pr_check_real("a", a)?
+    pr_check_real("b", b)?
+    let need = convolve_scratch_len(a.len(), b.len())?
+    let total = a.len() + b.len() - 1
+    pr_check_len("out", out.len(), total)?
+    pr_check_len("variance", variance.len(), total)?
+    pr_check_std("std_dev_a", std_dev_a, a.len())?
+    pr_check_std("std_dev_b", std_dev_b, b.len())?
+    pr_check_scratch(need, scratch)?
+    convolve(a, b, mut out, scratch)?
+    let sa = pr_std_squares(std_dev_a, a.len())
+    let sb = pr_std_squares(std_dev_b, b.len())
+    let acc = Vec.filled<f64>(total, 0.0)
+    pr_add_variance(mut acc, sa, pr_squares(b))?
+    pr_add_variance(mut acc, pr_squares(a), sb)?
+    pr_add_variance(mut acc, sa, sb)?
+    for i in 0u64..total { variance[i] = acc[i] }
+}
