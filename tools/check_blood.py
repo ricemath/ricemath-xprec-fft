@@ -82,6 +82,8 @@ def faults(root: Path, version: str) -> list[str]:
             "workspace.blood",
             "xprec_fft/package.blood",
             "check/package.blood",
+            "example/package.blood",
+            "example/main.blood",
         )
         if not (root / name).is_file()
     )
@@ -105,8 +107,8 @@ def package_faults(
     if path == root / "workspace.blood":
         if not re.search(r'\btoolchain\s*:\s*"0\.0\.25"', text):
             reasons.append("toolchain must be pinned to 0.0.25")
-        if not re.search(r'\bmembers\s*:\s*\[\s*"xprec_fft"\s*,\s*"check"\s*\]', text):
-            reasons.append("members must be xprec_fft and check")
+        if not re.search(r'\bmembers\s*:\s*\[\s*"xprec_fft"\s*,\s*"check"\s*,\s*"example"\s*\]', text):
+            reasons.append("members must be xprec_fft, check and example")
     return reasons
 
 
@@ -160,6 +162,56 @@ def execution_faults(text: str) -> list[str]:
     return []
 
 
+ENDINGS = ("_ratio", "_i64", "_u", "_propagate")
+NOT_IN = re.compile(r"^Not in this language:(.*)$", re.MULTILINE)
+
+
+def rust_names(lib: str) -> set[str]:
+    """The public function names that src/lib.rs exports."""
+    names = set()
+    for block in re.findall(r"pub use [^;]*;", lib, re.DOTALL):
+        names.update(n for n in re.findall(r"\b([a-z][a-z0-9_]*)\b", block) if n not in ("pub", "use"))
+    return names
+
+
+def blood_names(sources: list[str]) -> set[str]:
+    """The public function names of the Blood package."""
+    names = set()
+    for text in sources:
+        names.update(re.findall(r"^pub fn (?:\w+\.)?(\w+)", clean(text), re.MULTILINE))
+    return names
+
+
+def name_faults(lib: str, sources: list[str], page: str) -> list[str]:
+    """Name each public function of src/ that is in neither the package nor the page line."""
+    found = NOT_IN.search(page)
+    line = found[1] if found else ""
+    listed = set(re.findall(r"\b[a-z][a-z0-9_]*\b", re.sub(r"`[^`]*`", "", line)))
+    blood = blood_names(sources)
+    out = []
+    for name in sorted(rust_names(lib) - blood):
+        if name in listed or any(name.endswith(e) and f"`{e}`" in line for e in ENDINGS):
+            continue
+        out.append(f"blood/README.md: public function {name} is not in blood/xprec_fft/ and not in the line Not in this language:")
+    for text in sources:
+        for name in re.findall(r"^// Not ported: (\w+):", text, re.MULTILINE):
+            if name not in listed:
+                out.append(f"blood/README.md: function {name} has a line Not ported and is not in the line Not in this language:")
+    return out
+
+
+def page_faults(page: str, example: str) -> list[str]:
+    """The page must show the code of the example and state the pre-alpha rule."""
+    out = []
+    blocks = re.findall(r"```blood\n(.*?)```", page, re.DOTALL)
+    if example not in blocks:
+        out.append("blood/README.md: the code block differs from blood/example/main.blood")
+    for part in ("pre-alpha", "Blood 0.0.25 only"):
+        if part not in page:
+            out.append(f"blood/README.md: missing: {part}")
+    return out
+
+
 def test_count(root: Path) -> int:
     """Count declared source tests rather than cached compiler results."""
     return sum(
@@ -188,12 +240,17 @@ def self_test() -> None:
         root = Path(tmp)
         (root / "xprec_fft").mkdir()
         (root / "check").mkdir()
+        (root / "example").mkdir()
         valid = {
-            "workspace.blood": 'Workspace { members: ["xprec_fft", "check"], toolchain: "0.0.25" }',
+            "workspace.blood": (
+                'Workspace { members: ["xprec_fft", "check", "example"], toolchain: "0.0.25" }'
+            ),
             "xprec_fft/package.blood": (
                 'Package { name: "ricemath_xprec_fft", version: "0.1.0", caps: [] }'
             ),
             "check/package.blood": 'Package { name: "check", caps: [.Fs] }',
+            "example/package.blood": 'Package { name: "example", caps: [.Stdio] }',
+            "example/main.blood": "namespace example\n",
             "xprec_fft/main.blood": "// extern fn; std.f64.sin(0); std.sys.Fs\n",
         }
         for name, text in valid.items():
@@ -209,6 +266,8 @@ def self_test() -> None:
             ("check/package.blood", 'Package { deps: [Dep { path: "../../capi" }] }'),
             ("xprec_fft/main.blood", "fn f() needs { std.sys.Fs } {}"),
             ("workspace.blood", 'Workspace { members: ["xprec_fft", "check"] }'),
+            ("example/package.blood", "Package { ffi: [] }"),
+            ("example/main.blood", "extern fn f()"),
             ("workspace.blood", valid["workspace.blood"].replace("0.0.25", "0.0.24")),
         ]
         package = valid["xprec_fft/package.blood"]
@@ -264,6 +323,14 @@ def self_test() -> None:
         "export DYLD_FALLBACK_LIBRARY_PATH=target/release",
     ):
         assert gate_faults(gate + "\n" + command), command
+    lib = "pub use a::{fft, czt_ratio, czt};\npub use b::Type;"
+    assert rust_names(lib) == {"fft", "czt_ratio", "czt"}
+    assert not name_faults(lib, ["pub fn fft() {}"], "Not in this language: czt, czt_ratio")
+    assert any("czt" in e for e in name_faults(lib, ["pub fn fft() {}"], "Not in this language: czt_ratio"))
+    assert any("Not ported" in e for e in name_faults(lib, ["// Not ported: zz: r\npub fn fft() {}"], "Not in this language: czt, czt_ratio"))
+    assert not name_faults(lib, ["pub fn fft() {}"], "Not in this language: czt, the endings `_ratio`")
+    assert page_faults("pre-alpha Blood 0.0.25 only ```blood\nx\n```", "x\n") == []
+    assert page_faults("```blood\ny\n```", "x\n")
     part = (ROOT / "tools/gate.d/77-step-3.sh").read_text()
     assert not execution_faults(part)
     for before, after in (
@@ -294,6 +361,14 @@ def main() -> None:
         return
     version = tomllib.loads((ROOT / "Cargo.toml").read_text())["package"]["version"]
     errors = faults(root, version)
+    sources = [
+        p.read_text()
+        for p in sorted((root / "xprec_fft").glob("*.blood"))
+        if not p.stem.endswith("_tests")
+    ]
+    page = (root / "README.md").read_text()
+    errors.extend(name_faults((ROOT / "src/lib.rs").read_text(), sources, page))
+    errors.extend(page_faults(page, (root / "example/main.blood").read_text()))
     part = (ROOT / "tools/gate.d/77-step-3.sh").read_text()
     errors.extend(gate_faults(part))
     errors.extend(execution_faults(part))

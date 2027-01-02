@@ -111,9 +111,7 @@ The functions are in the namespace `ricemath_xprec_fft`. Numbers are `DoubleDoub
 
 ## Not in this language
 
-<!-- not-in-language -->
-Not in this language: czt, czt_scratch_len, czt_u (no Blood port yet: the chirp table is not written); the number forms with the endings `_ratio`, `_i64`, `_u` and `_propagate` that need the shared number types as a Blood package (`czt_ratio`, `czt_f32` and the like).
-<!-- /not-in-language -->
+Not in this language: czt: the port step did not write it (the chirp table of the exponential is missing), czt_scratch_len: it belongs to czt, czt_u: it belongs to czt, czt_f32: it belongs to czt; the number forms with the endings `_ratio`, `_i64`, `_u` and `_propagate`: they need the shared number types as a Blood package.
 
 `blood/COMPILER-BUGS.md` has no section now, so no fault of the compiler is worked around.
 

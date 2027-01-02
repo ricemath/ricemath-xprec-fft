@@ -1,9 +1,10 @@
 namespace ricemath_xprec_fft
 
 // Ported from src/products.rs: convolve_scratch_len, convolve and convolve_u.
-// Not ported: czt: needs the chirp table of expi with its 30-bit index, not written in this port step.
-// Not ported: czt_scratch_len: belongs to czt.
-// Not ported: czt_u: belongs to czt.
+// Not ported: czt: the chirp table of the exponential is missing; the port step did not write it.
+// Not ported: czt_scratch_len: it belongs to czt.
+// Not ported: czt_u: it belongs to czt.
+// Not ported: czt_f32: it belongs to czt.
 // The working buffers are allocated inside the functions; a `scratch` argument gives the length
 // check of the Rust code (same error text, same order) and no other use.
 
