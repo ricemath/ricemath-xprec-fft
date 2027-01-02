@@ -170,6 +170,7 @@ def rust_names(lib: str) -> set[str]:
     """The public function names that src/lib.rs exports."""
     names = set()
     for block in re.findall(r"pub use [^;]*;", lib, re.DOTALL):
+        block = re.sub(r"\b\w+::", "", block)
         names.update(n for n in re.findall(r"\b([a-z][a-z0-9_]*)\b", block) if n not in ("pub", "use"))
     return names
 
