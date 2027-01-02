@@ -1,0 +1,75 @@
+# Performance of the Blood port
+
+This page is for the developers of the library. It holds the measurements taken before any change to the library code.
+
+## How to run
+
+Use a disposable copy of `blood/`, not the repository. Every call uses the settings of the Blood gate step:
+
+```
+cd <copy of blood/>
+ulimit -v 8388608
+export BLOOD_TOOLCHAIN_AUTO=0 BLOOD_OFFLINE=1
+nice -n 10 blood bench --samples 5            # twice or more, on the same computer
+nice -n 10 blood bench --samples 5 --save before
+nice -n 10 blood profile example.main --alloc
+```
+
+The gate only compiles `blood/bench/` with `blood check`. It runs no benchmark and compares no time.
+Files that `--save` writes stay out of git.
+
+## Environment
+
+- Compiler: `blood 0.0.25`
+- Operating system: Linux 7.0 (Ubuntu kernel)
+- Processor architecture: x86_64 (Intel, family 6 model 79 as `blood profile` reports it)
+- Build mode: `-O3` (the default of `blood bench`)
+- The computer was shared with other jobs (load 23 on 48 CPUs), so the noise is high.
+- Line samples were not available (the kernel setting `perf_event_paranoid` does not allow them), so `blood profile --lines` was not run. The findings below come from `blood bench` runs, `blood profile --alloc` and reading the code.
+
+## Coverage of `blood/bench/`
+
+`blood/bench/bench.blood` has one `bench_*` function for each public function of the library that computes a result, with 16 or fewer samples or 20 samples. The count (17 functions) is below 40, so none is omitted except those below. The inputs come from the formulas of `samples` and `reals` in `examples/blood_table.rs`. Each result goes to the return value through `black_box`.
+
+Not benchmarked (they compute no result, or they are thin wrappers or getters of one of the listed cases): `DoubleDouble.hi`, `DoubleDouble.lo`, `DoubleDouble.is_finite`, `DoubleDouble.neg`, `DoubleDouble.from`, `DoubleDouble.new`, the comparisons `partial_cmp`, `lt`, `le`, `gt`, `ge`, `Error.message`, `fill_roots`, `fft_scratch_len`, `convolve_scratch_len`, `deconvolve_scratch_len`, `deconvolve_f32` (it calls `deconvolve` and rounds once).
+
+## Baseline values (median ns per iteration)
+
+Three runs of `blood bench` on one computer. When the runs differ by more than 10 %, the range is shown.
+
+| Benchmark | ns / iteration |
+|---|---|
+| double_add | 14 to 27 |
+| double_sub | 16 to 23 |
+| double_mul | 8 to 14 |
+| double_div | 70 to 145 |
+| double_sqrt | 2.5 to 3.2 |
+| unit (3, 17) | 3000 to 4200 |
+| fft_forward_16 | 19300 to 20200 (within 5 %) |
+| fft_inverse_16 | 17700 to 20000 |
+| fft_bluestein_17 | 284000 to 524000 |
+| rfft_20 | 56000 to 85500 |
+| irfft_20 | 56700 to 68100 |
+| fft_u_16 | 39200 to 72800 |
+| rfft_u_20 | 135800 to 203100 |
+| convolve_8x5 | 50200 to 63800 |
+| convolve_u_8x5 | 233000 to 309000 |
+| deconvolve_16 | 54000 to 101900 |
+| deconvolve_u_16 | 127000 to 255000 |
+
+The scalar values (`double_*`, `double_sqrt`) are so small that the loop and the timer add a large part; treat them as order of size only. A later run that needs a tighter range must run on a quiet computer.
+
+## Profile findings
+
+`blood profile example.main --alloc`: 34 allocations, 8.5 KiB, no buffer copies. The main sites:
+
+- `stock_pass` (`xprec_fft/fourier.blood:85`): 9 allocations in the small example, the largest count.
+- `transform` (`fourier.blood:125`, `126`) and `fft` (`fourier.blood:209`): a new list of the size of the input on each call.
+- `pr_core` (`products.blood:84`, `85`, `88`): new lists for each product.
+
+Time is in the Bluestein path (`fft_bluestein_17` is about 15 times `fft_forward_16`), in the `_u` forms (about 2 to 4 times their plain form) and in `DoubleDouble.div`.
+
+## Replay coverage before the change
+
+- The replay tests: `blood test` gives 52 tests in the copy; 50 pass there. The two that fail in a bare copy need the table `target/blood/table.tsv` from `cargo run --example blood_table`, which the gate step writes. The task that adds `blood/bench/` does not change a test.
+- `Not ported` entries in `blood/xprec_fft/products.blood`: `czt`, `czt_scratch_len`, `czt_u`, `czt_f32` (4 entries). This task adds none.

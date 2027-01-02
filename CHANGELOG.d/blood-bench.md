@@ -1,0 +1,1 @@
+- `blood/bench/` is a new unpublished Blood package `bench` with 17 `bench_*` functions. The Blood gate step compiles it with `blood check`; it runs no benchmark. `blood/PERFORMANCE.md` holds the before values.
