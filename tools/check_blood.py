@@ -107,7 +107,8 @@ def package_faults(
     if path == root / "workspace.blood":
         if not re.search(r'\btoolchain\s*:\s*"0\.0\.25"', text):
             reasons.append("toolchain must be pinned to 0.0.25")
-        if not re.search(r'\bmembers\s*:\s*\[\s*"xprec_fft"\s*,\s*"check"\s*,\s*"example"\s*\]', text):
+        members = r'\bmembers\s*:\s*\[\s*"xprec_fft"\s*,\s*"check"\s*,\s*"example"\s*\]'
+        if not re.search(members, text):
             reasons.append("members must be xprec_fft, check and example")
     return reasons
 
@@ -167,16 +168,17 @@ NOT_IN = re.compile(r"^Not in this language:(.*)$", re.MULTILINE)
 
 
 def rust_names(lib: str) -> set[str]:
-    """The public function names that src/lib.rs exports."""
+    """Return the public function names that src/lib.rs exports."""
     names = set()
     for block in re.findall(r"pub use [^;]*;", lib, re.DOTALL):
-        block = re.sub(r"\b\w+::", "", block)
-        names.update(n for n in re.findall(r"\b([a-z][a-z0-9_]*)\b", block) if n not in ("pub", "use"))
+        bare = re.sub(r"\b\w+::", "", block)
+        words = re.findall(r"\b([a-z][a-z0-9_]*)\b", bare)
+        names.update(n for n in words if n not in ("pub", "use"))
     return names
 
 
 def blood_names(sources: list[str]) -> set[str]:
-    """The public function names of the Blood package."""
+    """Return the public function names of the Blood package."""
     names = set()
     for text in sources:
         names.update(re.findall(r"^pub fn (?:\w+\.)?(\w+)", clean(text), re.MULTILINE))
@@ -193,23 +195,28 @@ def name_faults(lib: str, sources: list[str], page: str) -> list[str]:
     for name in sorted(rust_names(lib) - blood):
         if name in listed or any(name.endswith(e) and f"`{e}`" in line for e in ENDINGS):
             continue
-        out.append(f"blood/README.md: public function {name} is not in blood/xprec_fft/ and not in the line Not in this language:")
+        out.append(
+            f"blood/README.md: public function {name} is not in blood/xprec_fft/"
+            " and not in the line Not in this language:"
+        )
     for text in sources:
-        for name in re.findall(r"^// Not ported: (\w+):", text, re.MULTILINE):
-            if name not in listed:
-                out.append(f"blood/README.md: function {name} has a line Not ported and is not in the line Not in this language:")
+        out.extend(
+            f"blood/README.md: function {name} has a line Not ported"
+            " and is not in the line Not in this language:"
+            for name in re.findall(r"^// Not ported: (\w+):", text, re.MULTILINE)
+            if name not in listed
+        )
     return out
 
 
 def page_faults(page: str, example: str) -> list[str]:
-    """The page must show the code of the example and state the pre-alpha rule."""
+    """Return the faults of the page: it must show the example code and the pre-alpha rule."""
     out = []
     blocks = re.findall(r"```blood\n(.*?)```", page, re.DOTALL)
     if example not in blocks:
         out.append("blood/README.md: the code block differs from blood/example/main.blood")
-    for part in ("pre-alpha", "Blood 0.0.25 only"):
-        if part not in page:
-            out.append(f"blood/README.md: missing: {part}")
+    needed = ("pre-alpha", "Blood 0.0.25 only")
+    out.extend(f"blood/README.md: missing: {part}" for part in needed if part not in page)
     return out
 
 
@@ -327,9 +334,12 @@ def self_test() -> None:
     lib = "pub use a::{fft, czt_ratio, czt};\npub use b::Type;"
     assert rust_names(lib) == {"fft", "czt_ratio", "czt"}
     assert not name_faults(lib, ["pub fn fft() {}"], "Not in this language: czt, czt_ratio")
-    assert any("czt" in e for e in name_faults(lib, ["pub fn fft() {}"], "Not in this language: czt_ratio"))
-    assert any("Not ported" in e for e in name_faults(lib, ["// Not ported: zz: r\npub fn fft() {}"], "Not in this language: czt, czt_ratio"))
-    assert not name_faults(lib, ["pub fn fft() {}"], "Not in this language: czt, the endings `_ratio`")
+    fft_src = ["pub fn fft() {}"]
+    assert any("czt" in e for e in name_faults(lib, fft_src, "Not in this language: czt_ratio"))
+    ported = ["// Not ported: zz: r\npub fn fft() {}"]
+    listed = "Not in this language: czt, czt_ratio"
+    assert any("Not ported" in e for e in name_faults(lib, ported, listed))
+    assert not name_faults(lib, fft_src, "Not in this language: czt, the endings `_ratio`")
     assert not page_faults("pre-alpha Blood 0.0.25 only ```blood\nx\n```", "x\n")
     assert page_faults("```blood\ny\n```", "x\n")
     part = (ROOT / "tools/gate.d/77-step-3.sh").read_text()
