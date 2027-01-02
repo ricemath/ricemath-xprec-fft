@@ -83,15 +83,20 @@ priv fn stock_pass(src: Vec<ComplexDouble>, mut dst: Vec<ComplexDouble>, tw: Vec
                    inverse: bool, big: u64, n: u64, s: u64, r: u64) {
     let m = n / r
     let v = Vec.filled<ComplexDouble>(5, ComplexDouble { })
+    // The radix roots and the per-p factors do not change in the q loop: same values, computed once.
+    let rt = Vec.filled<ComplexDouble>(5, ComplexDouble { })
+    for k in 0u64..r { rt[k] = tw_at(tw, big, big / r * k, inverse) }
+    let wp = Vec.filled<ComplexDouble>(5, ComplexDouble { })
     for p in 0u64..m {
+        for j in 0u64..r { wp[j] = tw_at(tw, big, big / n * p * j, inverse) }
         for q in 0u64..s {
             for i in 0u64..r { v[i] = rd(src, q + s * (p + m * i)) }
             for j in 0u64..r {
                 let acc = ComplexDouble { }
                 for i in 0u64..r {
-                    acc = cadd(acc, cmul(v[i], tw_at(tw, big, big / r * (i * j % r), inverse)))
+                    acc = cadd(acc, cmul(v[i], rt[i * j % r]))
                 }
-                let t = cmul(acc, tw_at(tw, big, big / n * p * j, inverse))
+                let t = cmul(acc, wp[j])
                 wr(mut dst, q + s * (r * p + j), t)
             }
         }
