@@ -73,3 +73,26 @@ Time is in the Bluestein path (`fft_bluestein_17` is about 15 times `fft_forward
 
 - The replay tests: `blood test` gives 52 tests in the copy; 50 pass there. The two that fail in a bare copy need the table `target/blood/table.tsv` from `cargo run --example blood_table`, which the gate step writes. The task that adds `blood/bench/` does not change a test.
 - `Not ported` entries in `blood/xprec_fft/products.blood`: `czt`, `czt_scratch_len`, `czt_u`, `czt_f32` (4 entries). This task adds none.
+
+## Attempted changes
+
+### 1. `stock_pass`: hoist the twiddle lookups out of the inner loops
+
+Measured hotspot: `stock_pass` calls `tw_at` (two `%` operations and a list read) for every `(p, q, j, i)` step, although the radix roots depend only on `i * j % r` and the per-`p` factor does not change in the `q` loop. The change computes both once (`rt` before the loops, `wp` per `p`). The values are the same table entries, so the float operations and their order do not change; no fused operation, no overflow mode, no signature change.
+
+Result, two runs of `blood bench --samples 5` (median ns per iteration, before is the baseline table above):
+
+| Benchmark | before | after |
+|---|---|---|
+| fft_forward_16 | 19300 to 20200 | 16800 to 26600 |
+| fft_inverse_16 | 17700 to 20000 | 14000 to 16900 |
+| fft_bluestein_17 | 284000 to 524000 | 227600 to 233400 |
+| fft_u_16 | 39200 to 72800 | 29000 to 35700 |
+
+The computer was shared, so runs differ by more than 10 %. The gain is visible at the low end in the Bluestein path and in `fft_u_16`; for `fft_forward_16` it is below the noise. The change stays because it removes repeated work in the measured hotspot and costs no clarity.
+
+Replay: `blood test` gives the same count as before (52 run, 50 pass). The 2 that fail are the same two as before the change (`check.Given the Rust table ...` and the hypot bit test); a copy with the table written by `cargo run --example blood_table` still gives the same 2 failures, so the failure does not come from this change. I did not find its cause in this session.
+
+### Not done
+
+No other change was tried in this session (no `fails`/ownership rewrite, no buffer reuse in `transform`, `fft` or `pr_core`). These modules stay untouched: `products.blood`, `unfold.blood`, `double.blood`, `wide.blood`. No public signature changed, so no change-log part was written. No compiler fault was found, so `COMPILER-BUGS.md` has no new section.
