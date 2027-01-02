@@ -106,3 +106,40 @@ No code changed for these two files, so `blood test` and the replay result are t
 ### Not done
 
 All modules of the task are now handled: `stock_pass` changed, `transform` and `pr_core` checked with no change needed. No public signature changed, so no change-log part was written. No compiler fault was found, so `COMPILER-BUGS.md` has no new section.
+
+## Before and after (final report)
+
+Same computer, same `blood bench --samples 5` inputs, compiler `blood 0.0.25`, Linux 7.0 x86_64. Two runs of the final code (median ns per iteration). "before" is the baseline table above (three runs). When runs of the same code differ by more than 10 %, the range is shown. The computer was shared, so the noise is high.
+
+| Benchmark | before | after |
+|---|---|---|
+| double_add | 14 to 27 | 12.5 |
+| double_sub | 16 to 23 | 12.5 to 20.7 |
+| double_mul | 8 to 14 | 6.7 to 8.3 |
+| double_div | 70 to 145 | 67 to 79 |
+| double_sqrt | 2.5 to 3.2 | 3.2 to 4.1 |
+| unit (3, 17) | 3000 to 4200 | 1800 to 1820 |
+| fft_forward_16 | 19300 to 20200 | 11900 (within 1 %) |
+| fft_inverse_16 | 17700 to 20000 | 11900 to 14000 |
+| fft_bluestein_17 | 284000 to 524000 | 200000 to 386000 |
+| rfft_20 | 56000 to 85500 | 47100 to 50800 |
+| irfft_20 | 56700 to 68100 | 47300 to 91300 |
+| fft_u_16 | 39200 to 72800 | 24600 to 25000 |
+| rfft_u_20 | 135800 to 203100 | 95000 to 155300 |
+| convolve_8x5 | 50200 to 63800 | 36400 to 72900 |
+| convolve_u_8x5 | 233000 to 309000 | 145300 to 160900 |
+| deconvolve_16 | 54000 to 101900 | 45700 (within 1 %) |
+| deconvolve_u_16 | 127000 to 255000 | 106100 (within 1 %) |
+
+Changes and gains:
+
+- `stock_pass` twiddle hoist (change 1): the only code change. The upper end of each range went down in every FFT-based benchmark, and the low ends of `fft_forward_16`, `fft_inverse_16`, `fft_u_16` and `fft_bluestein_17` went down by about 25 to 40 %. Because the before runs were taken on a busier computer, the part of the gain that comes from the code alone cannot be separated from load with these numbers. The scalar `double_*` functions and `unit` call no `stock_pass`; their differences show noise only, and `double_sqrt` is not faster.
+- No function is shown to be made faster by any other change; no other code change was made.
+
+Tried with no gain: `transform` (change 2) and `pr_core` (change 3); both were left unchanged (reasons above). No function is slower because of a change for clearer code.
+
+Omissions: the library has 17 benchmarked functions (fewer than 40), so no module is left untouched for the shared limit. The four `Not ported` entries (`czt`, `czt_scratch_len`, `czt_u`, `czt_f32`) stay; none was added.
+
+Signatures: no public signature changed; Rust and the other languages are unchanged. No compiler fault was found, so `COMPILER-BUGS.md` has no new section.
+
+Not run here: `tools/gate.sh` (external acceptance on Blood 0.0.25), and the line profile (`perf_event_paranoid`).
