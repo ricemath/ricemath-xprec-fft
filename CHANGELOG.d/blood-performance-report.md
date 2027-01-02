@@ -1,0 +1,1 @@
+- `blood/PERFORMANCE.md` now has the before-and-after table for the 17 benchmarks of `blood/bench/`; no public signature changed.
