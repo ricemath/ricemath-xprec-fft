@@ -7,8 +7,9 @@
 //! computed when the example runs; no result is stored.
 
 use ricemath_xprec_fft::{
-    ComplexDouble, ComplexVariance, Direction, DoubleDouble, Error, deconvolve, deconvolve_f32,
-    deconvolve_scratch_len, deconvolve_u, fft, fft_scratch_len, fft_u, irfft, rfft, rfft_u, unit,
+    ComplexDouble, ComplexVariance, Direction, DoubleDouble, Error, convolve, convolve_scratch_len,
+    convolve_u, deconvolve, deconvolve_f32, deconvolve_scratch_len, deconvolve_u, fft,
+    fft_scratch_len, fft_u, irfft, rfft, rfft_u, unit,
 };
 use std::io::Write;
 
@@ -100,6 +101,7 @@ fn main() {
     hypot_cases(&mut o);
     fourier_cases(&mut o);
     unfold_cases(&mut o);
+    products_cases(&mut o);
 }
 
 /// Unit line of the roots of unity.
@@ -895,4 +897,102 @@ mod hypot_tests {
             }
         }
     }
+}
+
+/// One `convolve` line: the inputs are `a;b;out length;scratch length`.
+fn convolve_line(o: &mut Out, a: &[DoubleDouble], b: &[DoubleDouble], out_len: usize, sc: usize) {
+    let inp = format!("{};{};{out_len};{sc}", dlist(a), dlist(b));
+    let mut out = uzeros(out_len);
+    let r = match convolve(a, b, &mut out, &mut zeros(sc)) {
+        Ok(()) => dlist(&out),
+        Err(e) => err(e),
+    };
+    o.line("convolve", &inp, &r);
+}
+
+/// One `convolve_u` line: `a;b;std_dev_a;std_dev_b;out length;variance length;scratch length`.
+fn convolve_u_line(
+    o: &mut Out,
+    lists: (&[DoubleDouble], &[DoubleDouble]),
+    sds: (&[f64], &[f64]),
+    lens: (usize, usize, usize),
+) {
+    let (a, b) = lists;
+    let (out_len, var_len, sc) = lens;
+    let inp = format!(
+        "{};{};{};{};{out_len};{var_len};{sc}",
+        dlist(a),
+        dlist(b),
+        flist(sds.0),
+        flist(sds.1)
+    );
+    let mut out = uzeros(out_len);
+    let mut var = vec![0.0; var_len];
+    let r = match convolve_u(a, b, sds.0, sds.1, &mut out, &mut var, &mut zeros(sc)) {
+        Ok(()) => format!("{};{}", dlist(&out), flist(&var)),
+        Err(e) => err(e),
+    };
+    o.line("convolve_u", &inp, &r);
+}
+
+/// `convolve_scratch_len`, `convolve` and `convolve_u`: sizes, each error case in the order of the
+/// checks, and edge values.
+fn products_cases(o: &mut Out) {
+    let need = |n: usize, m: usize| convolve_scratch_len(n, m).unwrap_or(0);
+    for (n, m) in [
+        (0_usize, 1_usize),
+        (1, 0),
+        (1, 1),
+        (2, 3),
+        (3, 5),
+        (4, 4),
+        (7, 9),
+        (30, 3),
+        (usize::MAX, 2),
+        (usize::MAX / 2, usize::MAX / 2),
+    ] {
+        let r = convolve_scratch_len(n, m).map_or_else(err, |v| v.to_string());
+        o.line("convolve_scratch_len", &format!("{n};{m}"), &r);
+    }
+    for (n, m) in [
+        (1_usize, 1_usize),
+        (2, 3),
+        (3, 3),
+        (4, 5),
+        (7, 2),
+        (9, 9),
+        (16, 1),
+    ] {
+        let a = reals(n);
+        let b = filter(m);
+        convolve_line(o, &a, &b, n + m - 1, need(n, m) + 1);
+        let many: Vec<f64> = (0..n).map(|i| 0.1 * (fl(i) + 1.0)).collect();
+        convolve_u_line(
+            o,
+            (&a, &b),
+            (&[0.5], &[0.25]),
+            (n + m - 1, n + m - 1, need(n, m)),
+        );
+        convolve_u_line(
+            o,
+            (&a, &b),
+            (&many, &[0.0]),
+            (n + m - 1, n + m - 1, need(n, m)),
+        );
+    }
+    let a4 = reals(4);
+    let b3 = filter(3);
+    let one = DoubleDouble::ONE;
+    let nan = DoubleDouble::from(f64::NAN);
+    convolve_line(o, &[], &b3, 0, 0);
+    convolve_line(o, &a4, &[], 0, 0);
+    convolve_line(o, &[nan, one], &b3, 4, 64);
+    convolve_line(o, &a4, &[one, nan], 5, 64);
+    convolve_line(o, &a4, &b3, 5, need(4, 3));
+    convolve_line(o, &a4, &b3, 6, need(4, 3) - 1);
+    convolve_u_line(o, (&a4, &b3), (&[-0.5], &[0.0]), (6, 6, need(4, 3)));
+    convolve_u_line(o, (&a4, &b3), (&[0.5, 0.5], &[0.0]), (6, 6, need(4, 3)));
+    convolve_u_line(o, (&a4, &b3), (&[0.5], &[f64::NAN]), (6, 6, need(4, 3)));
+    convolve_u_line(o, (&a4, &b3), (&[0.5], &[0.0]), (6, 5, need(4, 3)));
+    convolve_u_line(o, (&a4, &b3), (&[0.5], &[0.0]), (5, 6, need(4, 3)));
 }

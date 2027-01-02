@@ -1,6 +1,6 @@
 # Go library
 
-**Languages:** [Rust](../README.md) | [C](c-api.md) | Go
+**Languages:** [Rust](../README.md) | [C](c-api.md) | Go | [Blood](https://github.com/ricemath/ricemath-xprec-fft/blob/main/blood/README.md)
 
 The Go package `xprecfft` does Fourier transforms, convolutions and deconvolutions with about 32 decimal digits. It is a pure Go port of every function of the Rust library. See [the function pages](pages/functions.md) for plain-word guides.
 

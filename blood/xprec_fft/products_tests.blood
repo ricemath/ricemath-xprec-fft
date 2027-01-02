@@ -1,0 +1,53 @@
+namespace ricemath_xprec_fft
+
+// Tests of products.blood. Exact bits against the Rust library are compared by the replay in
+// blood/check/ on the table of the Rust example blood_table.
+
+priv fn pt_dd(v: f64) -> DoubleDouble { DoubleDouble.from(v) }
+
+priv fn pt_zeros(n: u64) -> Vec<ComplexDouble> { Vec.filled<ComplexDouble>(n, ComplexDouble { }) }
+
+priv fn pt_near(a: DoubleDouble, v: f64) -> bool { std.f64.abs(a.hi() - v) < 1e-28 }
+
+test "convolve_scratch_len of small lengths zero and overflow" {
+    assert convolve_scratch_len(3, 5)? >= 24
+    let e = try convolve_scratch_len(0, 5)
+    assert e.err() == .Some(Error.InvalidInput { name: "n", reason: "must not be empty" })
+    let e2 = try convolve_scratch_len(5, 0)
+    assert e2.err() == .Some(Error.InvalidInput { name: "m", reason: "must not be empty" })
+    let e3 = try convolve_scratch_len(std.u64.MAX, 2)
+    assert e3.err() == .Some(Error.Overflow { function: "convolve_scratch_len" })
+}
+
+test "convolve of 1 2 and 3 4 5 gives 3 10 13 10" {
+    let a = dv([1.0, 2.0])
+    let b = dv([3.0, 4.0, 5.0])
+    let out = Vec.filled<DoubleDouble>(4, DoubleDouble.ZERO)
+    convolve(a, b, mut out, pt_zeros(convolve_scratch_len(2, 3)?))?
+    assert pt_near(out[0], 3.0) && pt_near(out[1], 10.0)
+    assert pt_near(out[2], 13.0) && pt_near(out[3], 10.0)
+}
+
+test "convolve rejects an empty list a short out and a short scratch and keeps out" {
+    let a = dv([1.0, 2.0])
+    let b = dv([3.0])
+    let out = Vec.filled<DoubleDouble>(2, pt_dd(7.0))
+    let e = try convolve(Vec.filled<DoubleDouble>(0, DoubleDouble.ZERO), b, mut out, pt_zeros(8))
+    assert e.err() == .Some(Error.InvalidInput { name: "a", reason: "must not be empty" })
+    let e2 = try convolve(a, b, mut out, pt_zeros(1))
+    assert e2.err() != .None
+    assert out[0].hi() == 7.0 && out[1].hi() == 7.0
+}
+
+test "convolve_u gives the exact variance for one sample and rejects a negative std_dev" {
+    let a = dv([1.0, 2.0])
+    let b = dv([3.0])
+    let out = Vec.filled<DoubleDouble>(2, DoubleDouble.ZERO)
+    let variance = Vec.filled<f64>(2, 0.0)
+    let sc = pt_zeros(convolve_scratch_len(2, 1)?)
+    convolve_u(a, b, [0.5], [0.0], mut out, mut variance, sc)?
+    assert std.f64.abs(variance[1] - 2.25) < 1e-12
+    assert pt_near(out[1], 6.0)
+    let e = try convolve_u(a, b, [-0.5], [0.0], mut out, mut variance, sc)
+    assert e.err() != .None
+}

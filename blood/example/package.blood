@@ -1,0 +1,6 @@
+Package {
+    name: "example"
+    entry: "example.main"
+    deps: [Dep { name: "ricemath_xprec_fft" }]
+    caps: [.Stdio]
+}

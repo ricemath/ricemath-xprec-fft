@@ -227,6 +227,26 @@ priv fn run_unfold(name: str, ab: Vec<str>) -> Option<str> {
     .None
 }
 
+// Runs one Products line. The arguments are split by `;` as the example writes them.
+priv fn run_products(name: str, ab: Vec<str>) -> Option<str> {
+    if name == "convolve_scratch_len" {
+        let r = try ricemath_xprec_fft.convolve_scratch_len(num(ab[0]), num(ab[1]))
+        return match r { .Ok(v) => .Some("$v"), .Err(e) => .Some(err(e)) }
+    }
+    if name == "convolve" {
+        let out = ds_zero(num(ab[2]))
+        let r = try ricemath_xprec_fft.convolve(ds_in(ab[0]), ds_in(ab[1]), mut out, cs_zero(num(ab[3])))
+        return match r { .Ok(v) => .Some(ds_list(out)), .Err(e) => .Some(err(e)) }
+    }
+    if name == "convolve_u" {
+        let out = ds_zero(num(ab[4]))
+        let var = Vec.filled<f64>(num(ab[5]), 0.0)
+        let r = try ricemath_xprec_fft.convolve_u(ds_in(ab[0]), ds_in(ab[1]), words(ab[2]), words(ab[3]), mut out, mut var, cs_zero(num(ab[6])))
+        return match r { .Ok(v) => .Some("${ds_list(out)};${fs_out(var)}"), .Err(e) => .Some(err(e)) }
+    }
+    .None
+}
+
 /// The result text of function `name` for the inputs `args`, or .None for an unknown function.
 priv fn run(name: str, args: str) -> Option<str> {
     let ab = args.split(";")
@@ -278,6 +298,9 @@ priv fn run(name: str, args: str) -> Option<str> {
     if name == "deconvolve_scratch_len" || name == "deconvolve" || name == "deconvolve_f32" || name == "deconvolve_u" {
         return run_unfold(name, ab)
     }
+    if name == "convolve_scratch_len" || name == "convolve" || name == "convolve_u" {
+        return run_products(name, ab)
+    }
     if name == "error_message" { return .Some(make_error(args).message()) }
     .None
 }
@@ -289,7 +312,8 @@ priv fn required() -> Vec<(str, u64)> {
      ("partial_cmp", 12), ("lt", 12), ("le", 12), ("gt", 12), ("ge", 12),
      ("sqrt", 18), ("unit", 44), ("fill_roots", 12), ("error_message", 7), ("hypot", 33384),
      ("fft_scratch_len", 12), ("fft", 33), ("rfft", 24), ("irfft", 12), ("fft_u", 20), ("rfft_u", 19),
-     ("deconvolve_scratch_len", 10), ("deconvolve", 23), ("deconvolve_f32", 23), ("deconvolve_u", 26)]
+     ("deconvolve_scratch_len", 10), ("deconvolve", 23), ("deconvolve_f32", 23), ("deconvolve_u", 26),
+     ("convolve_scratch_len", 10), ("convolve", 13), ("convolve_u", 19)]
 }
 
 priv fn replay(path: str) -> u64 needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
